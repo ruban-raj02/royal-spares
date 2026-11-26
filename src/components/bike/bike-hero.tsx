@@ -43,10 +43,10 @@ export function BikeHero({ bike }: { bike: BikeDetail }) {
                 <ChevronDown className="size-3" />
               </button>
             </li>
-            <li>/</li>
-            <li className="font-semibold text-ink bg-well px-2 py-0.5 rounded border border-line">
+            {/* <li>/</li> */}
+            {/* <li className="font-semibold text-ink bg-well px-2 py-0.5 rounded border border-line">
               {bike.platform}
-            </li>
+            </li> */}
           </ol>
         </nav>
       </div>

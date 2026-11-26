@@ -18,9 +18,9 @@ export function PartOemBadge({
   if (size === "sm") {
     return (
       <div
-        className={`size-full flex flex-col items-center justify-center bg-well/80 border border-line rounded-lg p-1 text-center select-none ${className}`}
+        className={`size-full flex flex-col items-center justify-center bg-well/80 rounded-lg p-1 text-center select-none ${className}`}
       >
-        <Package className="size-3.5 text-heritage/80 shrink-0" />
+        {/* <Package className="size-3.5 text-heritage/80 shrink-0" /> */}
         <span className="font-mono text-[8px] font-bold text-ink mt-0.5 truncate max-w-full">
           #{displayOem}
         </span>
@@ -39,9 +39,9 @@ export function PartOemBadge({
             <Package className="size-8" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stock bg-stock/10 px-2.5 py-0.5 rounded-full mb-1.5">
+            {/* <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stock bg-stock/10 px-2.5 py-0.5 rounded-full mb-1.5">
               <ShieldCheck className="size-3" /> Genuine Factory Component
-            </span>
+            </span> */}
             <p className="font-mono text-xl sm:text-2xl font-extrabold tracking-tight text-ink mt-1">
               OEM #{displayOem}
             </p>
@@ -62,20 +62,20 @@ export function PartOemBadge({
   // Default "md" / "lg" for product cards in catalog & grid
   return (
     <div
-      className={`size-full flex flex-col items-center justify-center bg-gradient-to-b from-well/60 via-canvas to-well/80 border border-line/80 rounded-xl p-3 text-center select-none relative overflow-hidden ${className}`}
+      className={`size-full flex flex-col items-center justify-center bg-gradient-to-b from-well/60 via-canvas to-well/80 border border-line/0 rounded-xl p-3 text-center select-none relative overflow-hidden ${className}`}
     >
-      <div className="size-9 rounded-lg bg-heritage/10 border border-heritage/20 flex items-center justify-center text-heritage mb-2">
+      {/* <div className="size-9 rounded-lg bg-heritage/10 border border-heritage/20 flex items-center justify-center text-heritage mb-2">
         <Package className="size-4.5" />
-      </div>
-      <span className="text-[9px] font-mono uppercase tracking-widest text-mute">
+      </div> */}
+      {/* <span className="text-[9px] font-mono uppercase tracking-widest text-mute">
         ROYAL ENFIELD OEM
-      </span>
+      </span> */}
       <p className="font-mono text-[12px] sm:text-[13px] font-bold text-ink truncate max-w-full mt-0.5 px-1">
         #{displayOem}
       </p>
-      <span className="text-[9px] text-stock font-medium mt-1 inline-flex items-center gap-0.5">
+      {/* <span className="text-[9px] text-stock font-medium mt-1 inline-flex items-center gap-0.5">
         <ShieldCheck className="size-2.5" /> Factory Sealed
-      </span>
+      </span> */}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { WishlistButton } from "@/components/wishlist";
 export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
   const { add, isInCart } = useCart();
   const [suggested, setSuggested] = useState<Part[]>(() =>
-    parts.filter((p) => p.id !== currentPart.id).slice(0, 4)
+    parts.filter((p) => p.id !== currentPart.id).slice(0, 6)
   );
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
         if (json.data && json.data.length > 0) {
           const filtered = (json.data as Part[])
             .filter((p) => p.id !== currentPart.id)
-            .slice(0, 4);
+            .slice(0, 6);
           if (filtered.length > 0) {
             setSuggested(filtered);
           }

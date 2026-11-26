@@ -601,7 +601,7 @@ export function CategoryCatalog({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-mono text-[10px] font-semibold text-mute truncate">
-                            OEM # {p.oem}
+                            # {p.oem}
                           </span>
                         </div>
 
@@ -614,7 +614,7 @@ export function CategoryCatalog({
                         <p className="text-[11px] text-mute truncate mt-0.5">{p.fitsText}</p>
 
                         {/* Badges */}
-                        <div className="mt-1 flex flex-wrap gap-1">
+                        {/* <div className="mt-1 flex flex-wrap gap-1">
                           {p.badges.map((b) => (
                             <span
                               key={b}
@@ -623,7 +623,7 @@ export function CategoryCatalog({
                               {b}
                             </span>
                           ))}
-                        </div>
+                        </div> */}
 
                         <div className="mt-1.5 flex items-baseline gap-2">
                           <span className="text-[15px] font-bold text-ink">{inr(p.price)}</span>
@@ -640,7 +640,7 @@ export function CategoryCatalog({
                     {/* Bottom Status & Add Button */}
                     <div className="pt-2 border-t border-line/60 flex items-center justify-between gap-2">
                       <p className="font-mono text-[10px] text-stock flex items-center gap-1">
-                        <Truck className="size-3 text-stock" /> Next Day Dispatch
+                        <Truck className="size-3 text-stock" /> Ready to Dispatch
                       </p>
 
                       <button

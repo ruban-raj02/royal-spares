@@ -92,10 +92,10 @@ export function ProductGallery({ part }: { part: Part }) {
         </div>
 
         {/* Scale tag */}
-        <div className="absolute bottom-4 right-4 flex items-center gap-1 text-[11px] font-mono text-mute bg-canvas/80 backdrop-blur px-2 py-1 rounded border border-line">
+        {/* <div className="absolute bottom-4 right-4 flex items-center gap-1 text-[11px] font-mono text-mute bg-canvas/80 backdrop-blur px-2 py-1 rounded border border-line">
           <ZoomIn className="size-3" />
           <span>RL-ENG 1:1 OEM</span>
-        </div>
+        </div> */}
       </div>
 
       {/* Thumbnails list */}

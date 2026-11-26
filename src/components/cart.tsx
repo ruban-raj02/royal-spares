@@ -405,7 +405,7 @@ export function CartDrawer() {
             {mobilePinVerified && (
               <p className="text-[11px] text-stock flex items-center gap-1.5 mt-1 font-medium">
                 <Truck className="size-3.5 shrink-0" />
-                <span>Express Delivery to Bengaluru by <strong>Tomorrow, 4:00 PM</strong></span>
+                <span>Express Delivery to Bengaluru by <strong>Tomorrow</strong></span>
               </p>
             )}
           </div>
@@ -542,7 +542,7 @@ export function CartDrawer() {
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-stock font-medium">
                 <Truck className="size-3.5" />
-                <span>Express dispatch via BlueDart Aviation included</span>
+                <span>Express dispatch via Delhivery Express Courier</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">

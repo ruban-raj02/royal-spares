@@ -31,8 +31,8 @@ export function ProductBuyBox({ part }: { part: Part }) {
     fast: boolean;
   }>({
     city: "Bengaluru Central",
-    sla: "Guaranteed delivery by Tomorrow, 4:00 PM",
-    courier: "BlueDart Aviation Priority",
+    sla: "Guaranteed delivery by Tomorrow",
+    courier: "via Delhivery Express Courier",
     fast: true,
   });
   const [isCheckingPin, setIsCheckingPin] = useState(false);
@@ -51,30 +51,30 @@ export function ProductBuyBox({ part }: { part: Part }) {
       const clean = pincode.trim();
       if (clean.startsWith("56")) {
         setPinStatus({
-          city: "Bengaluru Central Hub",
-          sla: "Guaranteed delivery by Tomorrow, 4:00 PM",
-          courier: "BlueDart Aviation Express",
+          city: "Bengaluru",
+          sla: "Guaranteed delivery by Tomorrow",
+          courier: "via Delhivery Express",
           fast: true,
         });
       } else if (clean.startsWith("60") || clean.startsWith("61") || clean.startsWith("62")) {
         setPinStatus({
-          city: "Chennai Factory Logistics Hub",
-          sla: "Guaranteed delivery by Tomorrow, 11:30 AM",
-          courier: "Direct Surface Express",
+          city: "Chennai",
+          sla: "Guaranteed delivery by Tomorrow",
+          courier: "via Delhivery Express",
           fast: true,
         });
       } else if (clean.startsWith("11") || clean.startsWith("12") || clean.startsWith("20")) {
         setPinStatus({
-          city: "Delhi NCR Air Cargo Terminal",
+          city: "Delhi NCR",
           sla: "Guaranteed delivery within 24–48 hours",
-          courier: "BlueDart Aviation Priority",
+          courier: "via Delhivery Express",
           fast: true,
         });
       } else if (clean.startsWith("40") || clean.startsWith("41")) {
         setPinStatus({
-          city: "Mumbai & Pune Metro Depots",
+          city: "Mumbai & Pune",
           sla: "Guaranteed delivery within 24–36 hours",
-          courier: "Air Express Direct",
+          courier: "via Delhivery Express",
           fast: true,
         });
       } else {
@@ -113,7 +113,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
       </div>
 
       {/* Guaranteed Fitment */}
-      <div className="flex items-center gap-2 rounded-card border border-stock/30 bg-stock/5 px-3.5 py-2.5">
+      <div className="flex items-center gap-2 rounded-card border border-stock/20 bg-stock/5 px-3.5 py-2.5">
         <ShieldCheck className="size-4 text-stock shrink-0" />
         <span className="text-[13px] font-medium text-ink">
           {part.matchedBike.name} 100% Fit
@@ -137,8 +137,8 @@ export function ProductBuyBox({ part }: { part: Part }) {
 
       {/* Non-cancellable & Non-refundable Notice */}
       <div className="space-y-0.5 text-[12px]">
-        <p className="font-semibold text-danger">Non-cancellable &amp; Non-refundable</p>
-        <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p>
+        <p className="font-semibold text-danger">NON-CANCELLABLE &amp; NON-REFUNDABLE</p>
+        {/* <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p> */}
       </div>
 
       {/* Actions: Quantity + Add to Bag */}
@@ -248,9 +248,9 @@ export function ProductBuyBox({ part }: { part: Part }) {
             <MapPin className="size-3.5 text-heritage" />
             <span>Estimated Delivery &amp; Pincode</span>
           </span>
-          <span className="rounded bg-stock/15 px-2 py-0.5 text-[11px] font-medium text-stock">
+          {/* <span className="rounded bg-stock/15 px-2 py-0.5 text-[11px] font-medium text-stock">
             Free Shipping
-          </span>
+          </span> */}
         </div>
 
         <form onSubmit={handleCheckPincode} className="flex gap-2">
@@ -280,11 +280,11 @@ export function ProductBuyBox({ part }: { part: Part }) {
               Express Priority Dispatch to <span className="underline">{pinStatus.city}</span>
             </p>
             <p className="text-mute text-[11px] mt-0.5">
-              {pinStatus.sla} via <span className="font-medium text-ink">{pinStatus.courier}</span>
+              {pinStatus.sla} <span className="font-medium text-ink">{pinStatus.courier}</span>
             </p>
-            <p className="text-[11px] text-heritage mt-1">
+            {/* <p className="text-[11px] text-heritage mt-1">
               Order within 2h 42m for dispatch on tonight&apos;s air transit
-            </p>
+            </p> */}
           </div>
         </div>
       </div>
@@ -294,17 +294,17 @@ export function ProductBuyBox({ part }: { part: Part }) {
         <div className="rounded-lg border border-line/70 bg-canvas p-2">
           <ShieldCheck className="mx-auto size-4 text-heritage" />
           <p className="text-[11px] font-semibold text-ink mt-1">100% Genuine</p>
-          <p className="text-[10px] text-mute">OEM Direct Tier-1</p>
+          <p className="text-[10px] text-mute">OEM Direct</p>
         </div>
         <div className="rounded-lg border border-line/70 bg-canvas p-2">
           <RotateCcw className="mx-auto size-4 text-heritage" />
           <p className="text-[11px] font-semibold text-ink mt-1">Warranty Cover</p>
-          <p className="text-[10px] text-mute">Transit Damage SLA</p>
+          <p className="text-[10px] text-mute">Read Policy Carefully</p>
         </div>
         <div className="rounded-lg border border-line/70 bg-canvas p-2">
           <Truck className="mx-auto size-4 text-heritage" />
           <p className="text-[11px] font-semibold text-ink mt-1">Priority Delivery</p>
-          <p className="text-[10px] text-mute">BlueDart Aviation</p>
+          <p className="text-[10px] text-mute">via Delhivery Express</p>
         </div>
       </div>
     </div>

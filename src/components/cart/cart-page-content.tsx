@@ -86,7 +86,7 @@ export function CartPageContent() {
 
   const handleVerifyPin = () => {
     if (pinCode.length >= 6) {
-      setPinCity(pinCode.startsWith("56") ? "Bengaluru Hub" : "Regional Depot");
+      setPinCity(pinCode.startsWith("56") ? "Bengaluru" : "Regional Depot");
       showToast(`PIN Code ${pinCode} verified · Express Delivery Available`);
     } else {
       showToast("Please enter a valid 6-digit PIN code");
@@ -335,7 +335,7 @@ export function CartPageContent() {
                     <span className="text-[12px] font-semibold text-ink">{pinCode} ({pinCity})</span>
                   </div>
                   <p className="text-[12px] text-mute mt-0.5">
-                    BlueDart Air Express by <strong className="text-stock font-semibold">Tomorrow, 4:00 PM</strong>
+                    Delhivery Express Courier by <strong className="text-stock font-semibold">Tomorrow</strong>
                   </p>
                 </div>
               </div>

@@ -44,15 +44,15 @@ export default async function AllPartsPage() {
 
         {/* Directory Header Hero */}
         <div className="mb-6 rounded-card border border-line bg-canvas p-5 md:p-7">
-          <span className="text-[11px] font-mono uppercase tracking-widest text-heritage font-semibold">
+          {/* <span className="text-[11px] font-mono uppercase tracking-widest text-heritage font-semibold">
             ROYAL ENFIELD FACTORY MASTER CATALOG
-          </span>
+          </span> */}
           <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-ink">
             Genuine Spare Parts &amp; Assemblies
           </h1>
           <p className="mt-2 text-sm text-mute max-w-2xl leading-relaxed">
             Browse verified components from all {allCatalogParts.length || 683} factory parts.
-            Engine gaskets, ByBre calipers, Rolon X-Ring chains, sensors, and chassis hardware
+            Engine gaskets, Rolon X-Ring chains, sensors, and chassis hardware
             with zero-tolerance OEM fitment guarantee.
           </p>
         </div>

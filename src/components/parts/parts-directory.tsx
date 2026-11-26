@@ -283,7 +283,7 @@ export function PartsDirectory({
                 <div>
                   <div className="text-[11px] flex items-center justify-between">
                     <span className="font-mono text-mute font-semibold truncate">
-                      OEM #{item.oem}
+                      #{item.oem}
                     </span>
                     <WishlistButton productId={item.partId} size="sm" />
                   </div>

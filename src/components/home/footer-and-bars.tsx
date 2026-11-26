@@ -14,7 +14,7 @@ export function Footer() {
         <div className="lg:hidden">
           <Logo />
           <p className="mt-3 max-w-sm text-[13px] text-mute">
-            Independent distributor of genuine Royal Enfield spare parts and exploded technical schematics. Direct dispatch nationwide.
+            Independent distributor of genuine Royal Enfield spare parts and exploded technical schematics. Direct dispatch all over india.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-8 lg:grid-cols-6">
@@ -49,17 +49,17 @@ export function Footer() {
           <nav className="mt-8 lg:hidden">
             <h3 className="text-[13px] font-semibold text-ink">Regional depots</h3>
             <ul className="mt-3 space-y-2 text-[13px] text-mute">
-              <li>Chennai Depot</li>
-              <li>Bengaluru Depot</li>
-              <li>Delhi NCR Depot</li>
-              <li>Mumbai Depot</li>
+              <li>Chennai</li>
+              <li>Bengaluru</li>
+              <li>Delhi</li>
+              <li>Mumbai</li>
             </ul>
           </nav>
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-[12px] text-mute md:flex-row md:justify-between">
           <p>© 2026 RoyalSpares.in. Genuine Royal Enfield replacement parts. All model names and marks belong to Eicher Motors Ltd.</p>
           <p className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-stock" />
+            {/* <span className="size-1.5 rounded-full bg-stock" /> */}
             Dispatch: Active · Secure checkout
           </p>
         </div>

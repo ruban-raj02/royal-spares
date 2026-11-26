@@ -1079,7 +1079,7 @@ export function AccountDashboard() {
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Email Address (Database ID)</label>
+                  <label className="text-[12px] text-mute font-medium block mb-1">Email Address</label>
                   <input
                     type="email"
                     value={userProfile.email}
@@ -1390,9 +1390,9 @@ export function AccountDashboard() {
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                     {userProfile.name || "Motorcycle Rider"}
                   </h1>
-                  <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
+                  {/* <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
                     {userProfile.clubTier}
-                  </span>
+                  </span> */}
                 </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-mute">
@@ -1980,7 +1980,7 @@ export function AccountDashboard() {
 
             {/* Session info, Delete Account & Sign out */}
             <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-[12px]">
-              <span className="text-mute">Database ID: {currentUser.id.slice(0, 8)}...</span>
+              {/* <span className="text-mute">Database ID: {currentUser.id.slice(0, 8)}...</span> */}
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => setIsDeleteAccountOpen(true)}
@@ -2017,7 +2017,7 @@ export function AccountDashboard() {
           className="w-full flex items-center justify-center gap-2 rounded-control border border-danger/30 bg-danger/5 hover:bg-danger/10 p-3.5 text-[13px] font-semibold text-danger shadow-sm cursor-pointer transition-colors"
         >
           <Trash2 className="size-4 text-danger" />
-          <span>Delete Account from Database</span>
+          <span>Delete Account</span>
         </button>
 
         <div className="rounded-control border border-line bg-well p-3 flex items-center justify-center gap-2 text-center text-[11px] text-mute">

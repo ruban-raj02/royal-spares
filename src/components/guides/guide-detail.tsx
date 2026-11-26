@@ -325,10 +325,10 @@ export function GuideDetail() {
             {/* Author info */}
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-full bg-heritage/15 border border-heritage/30 flex items-center justify-center font-bold text-heritage text-[13px] shrink-0">
-                VK
+                RR
               </div>
               <div>
-                <p className="text-[13px] font-semibold text-ink leading-tight">VK Someshwara Rao</p>
+                <p className="text-[13px] font-semibold text-ink leading-tight">Ruban Raj</p>
                 <p className="text-[11px] text-mute font-normal mt-0.5">
                   Lead Tech Editor · Royal Spares Workshop Lab
                 </p>
