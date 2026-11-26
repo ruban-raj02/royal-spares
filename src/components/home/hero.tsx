@@ -37,7 +37,7 @@ export function Hero() {
         {/* Product showcase — tablet & desktop */}
         <div className="relative hidden rounded-panel border border-line bg-well p-4 md:block">
           <span className="part-ref absolute left-4 top-4 z-10 bg-canvas">Part #570547/C</span>
-          <span className="chip-stock absolute right-4 top-4 z-10 bg-canvas">In stock</span>
+          {/* <span className="chip-stock absolute right-4 top-4 z-10 bg-canvas">In stock</span> */}
           <Photo src="/images/clutch-rotor.webp" alt="Clutch plates and floating brake disc" fit="contain" className="aspect-[4/3] rounded-card bg-transparent" />
           <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4 rounded-card border border-line bg-canvas/90 px-4 py-3 backdrop-blur">
             <div><p className="text-[13px] font-medium">Heavy Duty Clutch &amp; Rotor</p><p className="text-[11px] text-mute">Fits 349cc J-Platform</p></div>

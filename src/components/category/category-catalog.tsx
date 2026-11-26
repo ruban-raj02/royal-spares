@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Truck,
   FileText,
+  Package,
 } from "lucide-react";
 import {
   CategoryDetail,
@@ -25,47 +26,76 @@ import {
   inr,
 } from "@/lib/data";
 import { useCart } from "@/components/cart";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import { isProductMatchingBike } from "@/lib/api";
+import { WishlistButton } from "@/components/wishlist";
 
 export function CategoryCatalog({
   category,
   selectedBikeFilter,
+  initialProducts,
 }: {
   category: CategoryDetail;
   selectedBikeFilter: string;
+  initialProducts?: CategoryProductItem[];
 }) {
-  const { add } = useCart();
-  const allProducts = useMemo(() => getCategoryProducts(category.slug), [category.slug]);
+  const { add, isInCart } = useCart();
+  const [productsList, setProductsList] = useState<CategoryProductItem[]>(
+    initialProducts && initialProducts.length > 0
+      ? initialProducts
+      : getCategoryProducts(category.slug)
+  );
+
+  useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      setProductsList(initialProducts);
+    }
+  }, [initialProducts]);
+
+  const allProducts = productsList;
+
+  // Real sub-category counts computed dynamically from all products
+  const subCategoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: allProducts.length };
+    for (const p of allProducts) {
+      if (p.subCategory) {
+        counts[p.subCategory] = (counts[p.subCategory] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [allProducts]);
 
   // States
   const [selectedSubCat, setSelectedSubCat] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isInStockOnly, setIsInStockOnly] = useState(false);
   const [selectedModels, setSelectedModels] = useState<string[]>(
     selectedBikeFilter !== "all" ? [selectedBikeFilter] : []
   );
-  const [selectedManufacturers, setSelectedManufacturers] = useState<string[]>([]);
   const [selectedMount, setSelectedMount] = useState<"all" | "front" | "rear" | "dual">("all");
   const [maxPrice, setMaxPrice] = useState(4850);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortOption, setSortOption] = useState<"relevance" | "price-asc" | "price-desc" | "discount">("relevance");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [mobileVisibleCount, setMobileVisibleCount] = useState(5);
+  const [mobileVisibleCount, setMobileVisibleCount] = useState(8);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 12;
 
   // Filter definitions
-  const modelOptions = [
-    { name: "Classic 350 (J-Series)", count: 34 },
-    { name: "Interceptor / GT 650", count: 21 },
-    { name: "Himalayan 450 (Sherpa)", count: 18 },
-    { name: "Meteor 350 / Hunter", count: 19 },
-    { name: "Standard 350 / 500 (UCE)", count: 11 },
-  ];
-
-  const manufacturerOptions = [
-    "ByBre (Brembo India)",
-    "RE Genuine Factory",
-    "Endurance Tech",
-    "Bosch ABS India",
-  ];
+  const modelOptions = useMemo(() => {
+    const list = [
+      { name: "Classic 350", slug: "classic-350" },
+      { name: "Bullet 350", slug: "bullet-350" },
+      { name: "Hunter 350", slug: "hunter-350" },
+      { name: "Meteor 350", slug: "meteor-350" },
+      { name: "Himalayan 450", slug: "himalayan-450" },
+      { name: "Interceptor 650", slug: "interceptor-650" },
+      { name: "Continental GT 650", slug: "continental-gt-650" },
+    ];
+    return list.map((m) => ({
+      ...m,
+      count: allProducts.filter((p) => isProductMatchingBike(p, m.slug)).length,
+    }));
+  }, [allProducts]);
 
   // Filter logic
   const filteredProducts = useMemo(() => {
@@ -74,22 +104,17 @@ export function CategoryCatalog({
       if (selectedSubCat !== "all" && item.subCategory !== selectedSubCat) return false;
 
       // Global bike filter from hero
-      if (selectedBikeFilter !== "all" && !item.compatibleBikes.includes(selectedBikeFilter)) {
+      if (
+        selectedBikeFilter !== "all" &&
+        !isProductMatchingBike(item, selectedBikeFilter)
+      ) {
         return false;
       }
 
       // Sidebar bike models
       if (
         selectedModels.length > 0 &&
-        !selectedModels.some((m) => item.compatibleBikes.includes(m))
-      ) {
-        return false;
-      }
-
-      // Manufacturer
-      if (
-        selectedManufacturers.length > 0 &&
-        !selectedManufacturers.includes(item.manufacturer)
+        !selectedModels.some((m) => isProductMatchingBike(item, m))
       ) {
         return false;
       }
@@ -118,7 +143,6 @@ export function CategoryCatalog({
     selectedSubCat,
     selectedBikeFilter,
     selectedModels,
-    selectedManufacturers,
     selectedMount,
     maxPrice,
     searchQuery,
@@ -137,12 +161,31 @@ export function CategoryCatalog({
     return list;
   }, [filteredProducts, sortOption]);
 
+  // Pagination calculation
+  const totalPages = Math.ceil(sortedProducts.length / pageSize) || 1;
+  const pagedProducts = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedProducts.slice(start, start + pageSize);
+  }, [sortedProducts, currentPage, pageSize]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setMobileVisibleCount(8);
+  }, [
+    selectedSubCat,
+    selectedBikeFilter,
+    selectedModels,
+    selectedMount,
+    maxPrice,
+    searchQuery,
+    sortOption,
+  ]);
+
   const resetFilters = () => {
     setSelectedSubCat("all");
     setSearchQuery("");
-    setIsInStockOnly(false);
     setSelectedModels([]);
-    setSelectedManufacturers([]);
     setSelectedMount("all");
     setMaxPrice(4850);
   };
@@ -153,18 +196,13 @@ export function CategoryCatalog({
     );
   };
 
-  const handleToggleManufacturer = (mfr: string) => {
-    setSelectedManufacturers((prev) =>
-      prev.includes(mfr) ? prev.filter((m) => m !== mfr) : [...prev, mfr]
-    );
-  };
-
   return (
     <div className="space-y-5">
       {/* 1. Sub-Category Selector Pills */}
       <div className="no-scrollbar overflow-x-auto pb-1">
         <div className="flex gap-2 min-w-max">
           {category.subCategories.map((sub) => {
+            const count = subCategoryCounts[sub.id] ?? sub.count;
             const isActive = selectedSubCat === sub.id;
             return (
               <button
@@ -182,7 +220,7 @@ export function CategoryCatalog({
                     isActive ? "bg-white/20 text-white" : "bg-well text-mute"
                   }`}
                 >
-                  {sub.count}
+                  {count}
                 </span>
               </button>
             );
@@ -220,13 +258,9 @@ export function CategoryCatalog({
           >
             <SlidersHorizontal className="size-3.5 text-heritage" />
             <span>Filters</span>
-            {(selectedModels.length > 0 ||
-              selectedManufacturers.length > 0 ||
-              selectedMount !== "all") && (
+            {(selectedModels.length > 0 || selectedMount !== "all") && (
               <span className="grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
-                {selectedModels.length +
-                  selectedManufacturers.length +
-                  (selectedMount !== "all" ? 1 : 0)}
+                {selectedModels.length + (selectedMount !== "all" ? 1 : 0)}
               </span>
             )}
           </button>
@@ -277,29 +311,7 @@ export function CategoryCatalog({
             </select>
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute" />
           </div>
-
-          <span className="hidden lg:inline-flex items-center gap-1 font-mono text-[11px] text-stock font-semibold bg-stock/10 px-2.5 py-1 rounded">
-            <ShieldCheck className="size-3" /> 100% Guaranteed Fit
-          </span>
         </div>
-      </div>
-
-      {/* 4. Specification Standard Notification Banner (Image 3) */}
-      <div className="rounded-control border border-line/80 bg-well/60 px-4 py-2.5 flex items-center justify-between gap-3 text-[12px]">
-        <div className="flex items-center gap-2 text-ink/90 min-w-0">
-          <ShieldCheck className="size-4 text-heritage shrink-0" />
-          <span className="truncate">
-            <b className="font-semibold text-ink">Royal Enfield Factory Specification Standard:</b>{" "}
-            All friction materials carry official batch serial stamps and copper-free environmental certification.
-          </span>
-        </div>
-        <button
-          onClick={() => alert("Opening Friction Data Sheet & Material Metrology Certificate")}
-          className="text-link hover:underline shrink-0 font-medium text-[12px] flex items-center gap-1 cursor-pointer"
-        >
-          <span>Friction Data Sheet</span>
-          <ArrowRight className="size-3" />
-        </button>
       </div>
 
       {/* 5. Main Layout: Left Sidebar + Right Products Grid */}
@@ -314,22 +326,6 @@ export function CategoryCatalog({
             >
               <RotateCcw className="size-3" /> Reset all
             </button>
-          </div>
-
-          {/* In-Stock Only */}
-          <div>
-            <label className="flex items-start gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isInStockOnly}
-                onChange={(e) => setIsInStockOnly(e.target.checked)}
-                className="mt-0.5 size-4 accent-heritage rounded cursor-pointer"
-              />
-              <div>
-                <span className="text-[13px] font-medium text-ink block">In-Stock Only</span>
-                <span className="text-[11px] text-mute block">Depot BLR &amp; MAA ready</span>
-              </div>
-            </label>
           </div>
 
           {/* Sub-Categories List */}
@@ -366,40 +362,19 @@ export function CategoryCatalog({
             <div className="space-y-1.5 text-[13px]">
               {modelOptions.map((opt) => (
                 <label
-                  key={opt.name}
+                  key={opt.slug}
                   className="flex items-center justify-between text-mute hover:text-ink cursor-pointer select-none py-0.5"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <input
                       type="checkbox"
-                      checked={selectedModels.includes(opt.name)}
-                      onChange={() => handleToggleModel(opt.name)}
+                      checked={selectedModels.includes(opt.slug)}
+                      onChange={() => handleToggleModel(opt.slug)}
                       className="size-4 accent-heritage rounded cursor-pointer"
                     />
                     <span className="truncate">{opt.name}</span>
                   </div>
                   <span className="text-[12px] text-mute/80">{opt.count}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* OEM Manufacturer */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
-            <h4 className="text-[12px] text-ink font-semibold">OEM Manufacturer</h4>
-            <div className="space-y-1.5 text-[13px]">
-              {manufacturerOptions.map((mfr) => (
-                <label
-                  key={mfr}
-                  className="flex items-center gap-2 text-mute hover:text-ink cursor-pointer select-none py-0.5"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedManufacturers.includes(mfr)}
-                    onChange={() => handleToggleManufacturer(mfr)}
-                    className="size-4 accent-heritage rounded cursor-pointer"
-                  />
-                  <span className="truncate">{mfr}</span>
                 </label>
               ))}
             </div>
@@ -470,7 +445,7 @@ export function CategoryCatalog({
         </aside>
 
         {/* Right Products Container (lg: 9 Cols) */}
-        <div className="lg:col-span-9 space-y-6">
+        <div id="category-parts-view" className="lg:col-span-9 space-y-6">
           {sortedProducts.length === 0 ? (
             <div className="py-20 text-center rounded-panel border border-line bg-canvas p-8">
               <p className="text-[16px] font-semibold text-ink">No components match your filter criteria</p>
@@ -491,13 +466,13 @@ export function CategoryCatalog({
                     : "grid-cols-1"
                 }`}
               >
-                {sortedProducts.map((p) => (
+                {pagedProducts.map((p) => (
                   <article
                     key={p.id}
                     className="card card-hover flex flex-col justify-between p-4 bg-canvas group transition-all"
                   >
                     <div>
-                      {/* Top Bar: OEM code + Stock Count */}
+                      {/* Top Bar: OEM code */}
                       <div className="flex items-center justify-between text-[11px] font-mono">
                         <Link
                           href={`/parts/${p.partId}`}
@@ -505,10 +480,7 @@ export function CategoryCatalog({
                         >
                           OEM # {p.oem}
                         </Link>
-                        <span className="inline-flex items-center gap-1 text-stock font-medium text-[10px]">
-                          <span className="size-1.5 rounded-full bg-stock" />
-                          {p.stockCount} in stock
-                        </span>
+                        <WishlistButton productId={p.partId} size="sm" />
                       </div>
 
                       {/* Image Stage */}
@@ -516,15 +488,21 @@ export function CategoryCatalog({
                         href={`/parts/${p.partId}`}
                         className="relative mt-3 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={p.img}
-                          alt={p.name}
-                          className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <span className="absolute bottom-2 left-2 rounded bg-ink/75 px-1.5 py-0.5 font-mono text-[9px] text-white backdrop-blur">
-                          {p.imageLabel}
-                        </span>
+                        {p.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={p.img}
+                            alt={p.name}
+                            className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <PartOemBadge oem={p.oem} name={p.name} />
+                        )}
+                        {p.img && (
+                          <span className="absolute bottom-2 left-2 rounded bg-ink/75 px-1.5 py-0.5 font-mono text-[9px] text-white backdrop-blur">
+                            {p.imageLabel}
+                          </span>
+                        )}
                       </Link>
 
                       {/* Title & Fitment */}
@@ -568,10 +546,23 @@ export function CategoryCatalog({
                             oem: p.oem,
                           })
                         }
-                        className="btn-primary w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer"
+                        className={`w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer inline-flex items-center justify-center rounded-control transition-colors ${
+                          isInCart(p.partId)
+                            ? "bg-stock text-white hover:bg-stock/90"
+                            : "btn-primary"
+                        }`}
                       >
-                        <ShoppingBag className="size-3.5" />
-                        <span>Add to Bag</span>
+                        {isInCart(p.partId) ? (
+                          <>
+                            <Check className="size-3.5" />
+                            <span>Added to Bag</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag className="size-3.5" />
+                            <span>Add to Bag</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </article>
@@ -591,12 +582,16 @@ export function CategoryCatalog({
                         href={`/parts/${p.partId}`}
                         className="relative size-20 rounded-xl bg-well/50 border border-line p-1.5 shrink-0 flex items-center justify-center overflow-hidden"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={p.img}
-                          alt={p.name}
-                          className="h-full w-full object-contain"
-                        />
+                        {p.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={p.img}
+                            alt={p.name}
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <PartOemBadge oem={p.oem} size="sm" />
+                        )}
                         <span className="absolute bottom-1 left-1 rounded bg-canvas border border-line px-1 py-0.2 font-mono text-[8px] font-bold text-mute uppercase">
                           {p.mountPosition}
                         </span>
@@ -607,10 +602,6 @@ export function CategoryCatalog({
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-mono text-[10px] font-semibold text-mute truncate">
                             OEM # {p.oem}
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-stock font-medium">
-                            <span className="size-1.5 rounded-full bg-stock" />
-                            {p.stockCount} in stock
                           </span>
                         </div>
 
@@ -662,9 +653,21 @@ export function CategoryCatalog({
                             oem: p.oem,
                           })
                         }
-                        className="btn-primary h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer"
+                        className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
+                          isInCart(p.partId)
+                            ? "bg-stock text-white hover:bg-stock/90"
+                            : "btn-primary"
+                        }`}
                       >
-                        <Plus className="size-3" /> Add
+                        {isInCart(p.partId) ? (
+                          <>
+                            <Check className="size-3" /> Added
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="size-3" /> Add
+                          </>
+                        )}
                       </button>
                     </div>
                   </article>
@@ -702,22 +705,57 @@ export function CategoryCatalog({
                 </div>
               </div>
 
-              {/* Desktop & Tablet Pagination (Images 1 & 3) */}
+              {/* Desktop & Tablet Pagination */}
               <div className="hidden md:flex items-center justify-between border-t border-line pt-5 font-mono text-[12px] text-mute">
                 <span>
-                  Showing 1 to {sortedProducts.length} of {sortedProducts.length} Parts (Page 1 of 1)
+                  Showing {Math.min((currentPage - 1) * pageSize + 1, sortedProducts.length)} to{" "}
+                  {Math.min(currentPage * pageSize, sortedProducts.length)} of {sortedProducts.length} Parts (Page {currentPage} of {totalPages})
                 </span>
                 <div className="flex items-center gap-1">
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
+                  <button
+                    onClick={() => {
+                      setCurrentPage((p) => Math.max(1, p - 1));
+                      document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    disabled={currentPage === 1}
+                    aria-label="Previous Page"
+                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
                     &lt;
                   </button>
-                  <button className="grid size-8 place-items-center rounded-control bg-ink text-white font-semibold">
-                    1
-                  </button>
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
-                    2
-                  </button>
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
+
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum = i + 1;
+                    if (totalPages > 5 && currentPage > 3) {
+                      pageNum = Math.min(currentPage - 2 + i, totalPages - 4 + i);
+                    }
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => {
+                          setCurrentPage(pageNum);
+                          document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                        className={`grid size-8 place-items-center rounded-control cursor-pointer transition-colors ${
+                          currentPage === pageNum
+                            ? "bg-ink text-white font-semibold"
+                            : "border border-line bg-canvas text-mute hover:border-ink hover:text-ink"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    onClick={() => {
+                      setCurrentPage((p) => Math.min(totalPages, p + 1));
+                      document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    disabled={currentPage === totalPages}
+                    aria-label="Next Page"
+                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
                     &gt;
                   </button>
                 </div>
@@ -812,12 +850,12 @@ export function CategoryCatalog({
                   </h4>
                   <div className="space-y-2 text-[13px]">
                     {modelOptions.map((opt) => (
-                      <label key={opt.name} className="flex items-center justify-between text-mute">
+                      <label key={opt.slug} className="flex items-center justify-between text-mute">
                         <span className="flex items-center gap-2">
                           <input
                             type="checkbox"
-                            checked={selectedModels.includes(opt.name)}
-                            onChange={() => handleToggleModel(opt.name)}
+                            checked={selectedModels.includes(opt.slug)}
+                            onChange={() => handleToggleModel(opt.slug)}
                             className="size-4 accent-heritage rounded"
                           />
                           {opt.name}

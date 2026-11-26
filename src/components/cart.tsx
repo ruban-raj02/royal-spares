@@ -18,6 +18,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { inr } from "@/lib/data";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
 
 export type CartLine = {
   id: string;
@@ -40,36 +41,19 @@ type Ctx = {
   remove: (id: string) => void;
   updateQty: (id: string, qty: number) => void;
   clearCart: () => void;
+  isInCart: (id?: string) => boolean;
+  getItemQty: (id?: string) => number;
 };
 
 const CartCtx = createContext<Ctx | null>(null);
 
 const STORAGE_KEY = "royalspares_cart_v1";
 
-const defaultInitialLines: CartLine[] = [
-  {
-    id: "p3",
-    name: "Sherpa 450 Oil Filter Cartridge",
-    subtext: "Fits Himalayan 450 (Guaranteed)",
-    price: 340,
-    qty: 1,
-    img: "/images/sherpa-450-oil-filter.jpg",
-    oem: "594012/A",
-  },
-  {
-    id: "p1",
-    name: "Classic 350 Reborn Chain Sprocket Kit",
-    subtext: "520 Pitch X-Ring · Verified OEM",
-    price: 2850,
-    qty: 1,
-    img: "/images/classic-350-chain-sprocket.webp",
-    oem: "570547/C",
-  },
-];
+const defaultInitialLines: CartLine[] = [];
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>(defaultInitialLines);
-  const [last, setLast] = useState<CartLine | null>(defaultInitialLines[0] || null);
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [last, setLast] = useState<CartLine | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -80,15 +64,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (stored !== null) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setLines(parsed);
-          if (parsed.length > 0) {
-            setLast(parsed[parsed.length - 1]);
+          // Filter out legacy mock products (p1, p3) or malformed items
+          const valid = parsed.filter(
+            (item): item is CartLine =>
+              Boolean(item) &&
+              typeof item === "object" &&
+              typeof item.id === "string" &&
+              item.id.trim().length > 0 &&
+              !(item.id === "p1" && item.name?.includes("Reborn Chain Sprocket")) &&
+              !(item.id === "p3" && item.name?.includes("Sherpa 450 Oil Filter")) &&
+              typeof item.name === "string" &&
+              item.name.trim().length > 0 &&
+              typeof item.price === "number" &&
+              !isNaN(item.price) &&
+              isFinite(item.price) &&
+              item.price >= 0 &&
+              typeof item.qty === "number" &&
+              !isNaN(item.qty) &&
+              item.qty > 0
+          );
+          setLines(valid);
+          if (valid.length > 0) {
+            setLast(valid[valid.length - 1]);
           } else {
             setLast(null);
+            localStorage.removeItem(STORAGE_KEY);
           }
         }
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultInitialLines));
       }
     } catch (e) {
       console.error("Cart hydration failed:", e);
@@ -131,18 +133,45 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const add = useCallback((p: Omit<CartLine, "qty">, qty: number = 1) => {
-    const safeQty = typeof qty === "number" && !isNaN(qty) && qty > 0 ? qty : 1;
+    if (!p || typeof p !== "object") return;
+    const safeId = typeof p.id === "string" ? p.id.trim() : "";
+    const safeName = typeof p.name === "string" ? p.name.trim() : "";
+    const safePrice =
+      typeof p.price === "number" && !isNaN(p.price) && isFinite(p.price)
+        ? Math.max(0, p.price)
+        : 0;
+
+    // Validate ID and Name: only genuine items are accepted
+    if (!safeId || !safeName) {
+      console.warn("Invalid product passed to cart add:", p);
+      return;
+    }
+
+    const safeQty =
+      typeof qty === "number" && !isNaN(qty) && isFinite(qty)
+        ? Math.min(99, Math.max(1, Math.floor(qty)))
+        : 1;
+
+    const validatedItem: Omit<CartLine, "qty"> = {
+      id: safeId,
+      name: safeName,
+      price: safePrice,
+      img: typeof p.img === "string" && p.img.trim().length > 0 ? p.img.trim() : undefined,
+      oem: typeof p.oem === "string" && p.oem.trim().length > 0 ? p.oem.trim() : undefined,
+      subtext: typeof p.subtext === "string" && p.subtext.trim().length > 0 ? p.subtext.trim() : undefined,
+    };
+
     setLines((prev) => {
-      const hit = prev.find((l) => l.id === p.id);
+      const hit = prev.find((l) => l.id === safeId);
       let next: CartLine[];
       if (hit) {
         next = prev.map((l) =>
-          l.id === p.id ? { ...l, qty: l.qty + safeQty } : l
+          l.id === safeId ? { ...l, qty: Math.min(99, l.qty + safeQty) } : l
         );
       } else {
-        next = [...prev, { ...p, qty: safeQty }];
+        next = [...prev, { ...validatedItem, qty: safeQty }];
       }
-      const item = next.find((l) => l.id === p.id) ?? null;
+      const item = next.find((l) => l.id === safeId) ?? null;
       setLast(item);
       return next;
     });
@@ -158,13 +187,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateQty = useCallback((id: string, qty: number) => {
+    if (!id) return;
+    const cleanQty = typeof qty === "number" && !isNaN(qty) && isFinite(qty) ? Math.floor(qty) : 0;
     setLines((prev) => {
-      if (qty <= 0) {
+      if (cleanQty <= 0) {
         const next = prev.filter((l) => l.id !== id);
         setLast((curr) => (curr?.id === id ? next[next.length - 1] ?? null : curr));
         return next;
       }
-      return prev.map((l) => (l.id === id ? { ...l, qty } : l));
+      return prev.map((l) => (l.id === id ? { ...l, qty: Math.min(99, cleanQty) } : l));
     });
   }, []);
 
@@ -172,6 +203,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setLines([]);
     setLast(null);
   }, []);
+
+  const isInCart = useCallback(
+    (id?: string) => {
+      if (!id) return false;
+      return lines.some((l) => l.id === id);
+    },
+    [lines]
+  );
+
+  const getItemQty = useCallback(
+    (id?: string) => {
+      if (!id) return 0;
+      const found = lines.find((l) => l.id === id);
+      return found ? found.qty : 0;
+    },
+    [lines]
+  );
 
   const subtotal = useMemo(() => lines.reduce((s, l) => s + l.price * l.qty, 0), [lines]);
   const count = useMemo(() => lines.reduce((s, l) => s + l.qty, 0), [lines]);
@@ -188,8 +236,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       remove,
       updateQty,
       clearCart,
+      isInCart,
+      getItemQty,
     }),
-    [lines, count, subtotal, last, isOpen, add, remove, updateQty, clearCart]
+    [lines, count, subtotal, last, isOpen, add, remove, updateQty, clearCart, isInCart, getItemQty]
   );
 
   return (
@@ -264,12 +314,16 @@ export function CartDrawer() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="size-16 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.img || "/images/classic-350-chain-sprocket.webp"}
-                        alt={item.name}
-                        className="h-full w-full object-contain"
-                      />
+                      {item.img ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={item.img}
+                          alt={item.name}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <PartOemBadge oem={item.oem} size="sm" />
+                      )}
                     </div>
                     <div className="min-w-0">
                       {item.oem && (
@@ -281,7 +335,7 @@ export function CartDrawer() {
                         {item.name}
                       </h4>
                       <p className="text-[11px] text-mute truncate mt-0.5">
-                        {item.subtext || "Fits Himalayan 450 (Guaranteed)"}
+                        {item.subtext || "Genuine Factory OEM Spares"}
                       </p>
                     </div>
                   </div>
@@ -430,12 +484,16 @@ export function CartDrawer() {
               lines.map((item) => (
                 <div key={item.id} className="flex gap-3 rounded-card border border-line bg-offset p-3">
                   <div className="size-16 shrink-0 rounded-control bg-canvas border border-line overflow-hidden grid place-items-center p-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.img || "/images/classic-350-chain-sprocket.webp"}
-                      alt={item.name}
-                      className="h-full w-full object-contain"
-                    />
+                    {item.img ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={item.img}
+                        alt={item.name}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <PartOemBadge oem={item.oem} size="sm" />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">

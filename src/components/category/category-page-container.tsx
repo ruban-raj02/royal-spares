@@ -1,12 +1,18 @@
 "use client";
 import { useState } from "react";
-import { CategoryDetail } from "@/lib/data";
+import { CategoryDetail, CategoryProductItem } from "@/lib/data";
 import { CategoryHero } from "./category-hero";
 import { CategoryCatalog } from "./category-catalog";
 import { CategoryServiceBulletin } from "./category-service-bulletin";
 import { CategoryVinBanner } from "./category-vin-banner";
 
-export function CategoryPageContainer({ category }: { category: CategoryDetail }) {
+export function CategoryPageContainer({
+  category,
+  initialProducts,
+}: {
+  category: CategoryDetail;
+  initialProducts?: CategoryProductItem[];
+}) {
   const [selectedBikeFilter, setSelectedBikeFilter] = useState("all");
 
   return (
@@ -22,6 +28,7 @@ export function CategoryPageContainer({ category }: { category: CategoryDetail }
       <CategoryCatalog
         category={category}
         selectedBikeFilter={selectedBikeFilter}
+        initialProducts={initialProducts}
       />
 
       {/* 3. Official Workshop Service Bulletin (Bleeding & Bedding Guide, PDF Download) */}

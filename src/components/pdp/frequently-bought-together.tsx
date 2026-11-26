@@ -5,7 +5,7 @@ import { Part, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
 
 export function FrequentlyBoughtTogether({ part }: { part: Part }) {
-  const { add } = useCart();
+  const { add, isInCart } = useCart();
   const { bundle } = part;
 
   // Track checked state for bundle items
@@ -166,9 +166,25 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
           </div>
         </div>
 
-        <button onClick={handleAddAll} className="btn-primary w-full sm:w-auto h-11 px-6 text-[14px]">
-          <ShoppingBag className="size-4" />
-          <span>Add All {activeItemsCount} Items to Bag</span>
+        <button
+          onClick={handleAddAll}
+          className={`w-full sm:w-auto h-11 px-6 text-[14px] inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors cursor-pointer ${
+            bundle.items.every((it) => isInCart(it.id)) && isInCart(part.id)
+              ? "bg-stock text-white hover:bg-stock/90"
+              : "btn-primary"
+          }`}
+        >
+          {bundle.items.every((it) => isInCart(it.id)) && isInCart(part.id) ? (
+            <>
+              <Check className="size-4" />
+              <span>Bundle in Bag · Add Again</span>
+            </>
+          ) : (
+            <>
+              <ShoppingBag className="size-4" />
+              <span>Add All {activeItemsCount} Items to Bag</span>
+            </>
+          )}
         </button>
       </div>
     </section>

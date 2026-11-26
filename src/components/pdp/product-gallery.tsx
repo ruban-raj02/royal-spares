@@ -3,6 +3,7 @@ import { useState, useRef } from "react";
 import Image from "next/image";
 import { Compass, ZoomIn, RotateCcw } from "lucide-react";
 import { Part } from "@/lib/data";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
 
 export function ProductGallery({ part }: { part: Part }) {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -32,26 +33,30 @@ export function ProductGallery({ part }: { part: Part }) {
     isDragging.current = false;
   };
 
+  const hasPrimaryImage = Boolean(activeImage.src);
+
   return (
     <div className="flex flex-col gap-3">
       {/* 360 View Mode Action */}
-      <div className="flex items-center justify-end">
-        <button
-          onClick={() => {
-            setIs360Mode(!is360Mode);
-            if (!is360Mode) setActiveIdx(0);
-          }}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors border ${
-            is360Mode
-              ? "bg-heritage text-white border-heritage shadow-sm"
-              : "bg-well text-ink border-line hover:border-ink"
-          }`}
-          aria-label="Toggle 360 View"
-        >
-          <Compass className={`size-3.5 ${is360Mode ? "animate-spin" : ""}`} />
-          <span>{is360Mode ? "360° Active" : "360° View"}</span>
-        </button>
-      </div>
+      {hasPrimaryImage && (
+        <div className="flex items-center justify-end">
+          <button
+            onClick={() => {
+              setIs360Mode(!is360Mode);
+              if (!is360Mode) setActiveIdx(0);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-colors border ${
+              is360Mode
+                ? "bg-heritage text-white border-heritage shadow-sm"
+                : "bg-well text-ink border-line hover:border-ink"
+            }`}
+            aria-label="Toggle 360 View"
+          >
+            <Compass className={`size-3.5 ${is360Mode ? "animate-spin" : ""}`} />
+            <span>{is360Mode ? "360° Active" : "360° View"}</span>
+          </button>
+        </div>
+      )}
 
       {/* Main Image Stage */}
       <div
@@ -69,17 +74,21 @@ export function ProductGallery({ part }: { part: Part }) {
           </div>
         )}
 
-        {/* Primary Product Image with 360 rotation simulation */}
+        {/* Primary Product Image with 360 rotation simulation or OEM Technical Badge */}
         <div
           className="relative size-full max-h-[420px] max-w-[420px] transition-transform duration-75 flex items-center justify-center"
           style={is360Mode ? { transform: `rotateY(${rotation}deg)` } : undefined}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activeImage.src}
-            alt={part.name}
-            className="max-h-full max-w-full object-contain filter drop-shadow-md transition-transform duration-300 group-hover:scale-105"
-          />
+          {hasPrimaryImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={activeImage.src}
+              alt={part.name}
+              className="max-h-full max-w-full object-contain filter drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <PartOemBadge oem={part.oem} name={part.name} size="pdp" />
+          )}
         </div>
 
         {/* Scale tag */}
@@ -90,30 +99,36 @@ export function ProductGallery({ part }: { part: Part }) {
       </div>
 
       {/* Thumbnails list */}
-      <div className="grid grid-cols-4 gap-2 md:gap-3">
-        {part.gallery.map((img, i) => (
-          <button
-            key={img.label + i}
-            onClick={() => {
-              setActiveIdx(i);
-              setIs360Mode(!!img.is360);
-            }}
-            className={`card group flex flex-col items-center p-1.5 transition-all text-left ${
-              activeIdx === i
-                ? "border-heritage ring-2 ring-heritage/20 shadow-sm"
-                : "hover:border-ink opacity-80 hover:opacity-100"
-            }`}
-          >
-            <div className="aspect-square w-full rounded-lg bg-well/60 overflow-hidden p-1 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.src} alt={img.label} className="h-full w-full object-contain" />
-            </div>
-            <span className="mt-1 block truncate w-full text-center text-[10px] font-medium text-mute group-hover:text-ink">
-              {img.label}
-            </span>
-          </button>
-        ))}
-      </div>
+      {part.gallery && part.gallery.length > 1 && (
+        <div className="grid grid-cols-4 gap-2 md:gap-3">
+          {part.gallery.map((img, i) => (
+            <button
+              key={img.label + i}
+              onClick={() => {
+                setActiveIdx(i);
+                setIs360Mode(!!img.is360);
+              }}
+              className={`card group flex flex-col items-center p-1.5 transition-all text-left ${
+                activeIdx === i
+                  ? "border-heritage ring-2 ring-heritage/20 shadow-sm"
+                  : "hover:border-ink opacity-80 hover:opacity-100"
+              }`}
+            >
+              <div className="aspect-square w-full rounded-lg bg-well/60 overflow-hidden p-1 flex items-center justify-center">
+                {img.src ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={img.src} alt={img.label} className="h-full w-full object-contain" />
+                ) : (
+                  <PartOemBadge oem={part.oem} size="sm" />
+                )}
+              </div>
+              <span className="mt-1 block truncate w-full text-center text-[10px] font-medium text-mute group-hover:text-ink">
+                {img.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

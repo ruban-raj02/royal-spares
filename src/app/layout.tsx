@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Manrope } from "next/font/google";
 import { CartProvider } from "@/components/cart";
+import { WishlistProvider } from "@/components/wishlist";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${geist.variable} ${manrope.variable}`}>
       <body>
-        <CartProvider>{children}</CartProvider>
+        <CartProvider>
+          <WishlistProvider>{children}</WishlistProvider>
+        </CartProvider>
       </body>
     </html>
   );

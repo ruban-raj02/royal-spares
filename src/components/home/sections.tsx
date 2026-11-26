@@ -1,9 +1,12 @@
 "use client";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronRight, ArrowUpRight, Funnel, Disc3, Cog, Cable, Zap, Shield, Plus, ShoppingBag } from "lucide-react";
-import { articles, bikes, categories, inr, parts } from "@/lib/data";
+import { ChevronRight, ArrowUpRight, Funnel, Disc3, Cog, Cable, Zap, Shield, Plus, ShoppingBag, Check } from "lucide-react";
+import { articles, bikes, categories, inr, Part } from "@/lib/data";
 import { useCart } from "@/components/cart";
 import { Photo } from "./photo";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import { WishlistButton } from "@/components/wishlist";
 
 const icons = { filter: Funnel, disc: Disc3, cog: Cog, cable: Cable, zap: Zap, shield: Shield } as const;
 
@@ -108,53 +111,115 @@ export function Categories() {
   );
 }
 
-export function PopularParts() {
-  const { add } = useCart();
+export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
+  const { add, isInCart } = useCart();
+  const [popularList, setPopularList] = useState<Part[]>(initialParts || []);
+
+  useEffect(() => {
+    if (initialParts && initialParts.length > 0) {
+      setPopularList(initialParts);
+      return;
+    }
+    // Fetch exactly 8 parts from API if not provided server-side
+    fetch("/api/parts?limit=8&format=part")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data && json.data.length > 0) {
+          setPopularList(json.data.slice(0, 8));
+        }
+      })
+      .catch(() => {});
+  }, [initialParts]);
+
+  const activeParts = popularList.slice(0, 8);
+
   return (
     <section className="shell section !pt-0 lg:!pt-4">
-      <Head title="Popular spare parts" sub="Frequently ordered components available for immediate dispatch" href="/parts/p1" cta="View all 1,280 parts" />
+      <Head
+        title="Popular spare parts"
+        sub="Frequently ordered components available for immediate dispatch"
+        href="/parts"
+        cta="View all 683 parts"
+      />
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
-        {parts.map((p, i) => (
-          <li key={p.id} className={i === 3 ? "md:hidden lg:list-item" : ""}>
-            <div className="card card-hover flex h-full flex-col p-3 lg:p-4 group relative">
-              <div className="block overflow-hidden rounded-xl">
-                <Photo src={p.img} alt={p.name} className="aspect-square rounded-xl lg:aspect-[4/3] transition-transform duration-300 group-hover:scale-105" fit="contain" />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="part-ref truncate">#{p.oem}</span>
-              </div>
-              <h3 className="mt-2 text-[14px] font-medium leading-5 lg:text-[15px] group-hover:text-heritage transition-colors">
-                {p.name}
-              </h3>
-              <p className="mt-1 text-[12px] text-mute">{p.fits.replace(/\s*\([^)]*\)/g, "")}</p>
-              <div className="mt-auto flex items-end justify-between pt-3">
-                <p>
-                  <span className="block text-lg font-semibold leading-6 tracking-tight">{inr(p.price)}</span>
-                  <span className="text-[10px] text-mute">Incl. GST</span>
+        {activeParts.map((p) => {
+          const inCart = isInCart(p.id);
+          return (
+            <li key={p.id}>
+              <div className="card card-hover flex h-full flex-col p-3 lg:p-4 group relative">
+                <div className="block overflow-hidden rounded-xl bg-well/40 p-2 border border-line/60">
+                  {p.img ? (
+                    <Photo
+                      src={p.img}
+                      alt={p.name}
+                      className="aspect-square rounded-xl lg:aspect-[4/3] transition-transform duration-300 group-hover:scale-105"
+                      fit="contain"
+                    />
+                  ) : (
+                    <div className="aspect-square lg:aspect-[4/3]">
+                      <PartOemBadge oem={p.oem} name={p.name} />
+                    </div>
+                  )}
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="part-ref truncate">#{p.oem}</span>
+                  <WishlistButton productId={p.id} size="sm" />
+                </div>
+                <h3 className="mt-2 text-[14px] font-medium leading-5 lg:text-[15px] group-hover:text-heritage transition-colors line-clamp-2">
+                  {p.name}
+                </h3>
+                <p className="mt-1 text-[12px] text-mute truncate">
+                  {p.fits ? p.fits.replace(/\s*\([^)]*\)/g, "") : "Royal Enfield Genuine"}
                 </p>
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem });
-                  }}
-                  className="btn-add cursor-pointer relative z-10"
-                  aria-label={`Add ${p.name} to bag`}
-                >
-                  <Plus className="size-3.5 md:hidden lg:hidden" />
-                  <ShoppingBag className="hidden size-3.5 md:block lg:block" />
-                  Add
-                </button>
+                <div className="mt-auto flex items-end justify-between pt-3">
+                  <p>
+                    <span className="block text-lg font-semibold leading-6 tracking-tight">
+                      {inr(p.price)}
+                    </span>
+                    <span className="text-[10px] text-mute">Incl. GST</span>
+                  </p>
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      add({
+                        id: p.id,
+                        name: p.name,
+                        price: p.price,
+                        img: p.img,
+                        oem: p.oem,
+                        subtext: p.fits,
+                      });
+                    }}
+                    className={`btn-add cursor-pointer relative z-10 transition-colors ${
+                      inCart ? "bg-stock text-white border-stock hover:bg-stock/90" : ""
+                    }`}
+                    aria-label={`Add ${p.name} to bag`}
+                  >
+                    {inCart ? (
+                      <>
+                        <Check className="size-3.5" />
+                        <span>Added</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="size-3.5 md:hidden lg:hidden" />
+                        <ShoppingBag className="hidden size-3.5 md:block lg:block" />
+                        <span>Add</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                {/* Stretched link to make whole card clickable */}
+                <Link
+                  href={`/parts/${p.id}`}
+                  className="absolute inset-0 z-0"
+                  aria-label={p.name}
+                />
               </div>
-              {/* Stretched link to make whole card clickable */}
-              <Link
-                href={`/parts/${p.id}`}
-                className="absolute inset-0 z-0"
-                aria-label={p.name}
-              />
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

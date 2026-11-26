@@ -8,12 +8,12 @@ export const bikes = [
 ];
 
 export const categories = [
-  { slug: "engine-filters", name: "Engine & Filters", short: "Engine & Filters", parts: 142, icon: "filter", blurb: "Spin-on oil filters, high-flow air filter elements, V-twin cylinder head gaskets, OEM spark plugs, and sump plugs.", img: "/images/engine-filters.jpg" },
-  { slug: "brakes-hydraulics", name: "Brakes & Hydraulics", short: "Brakes & Fluids", parts: 88, icon: "disc", blurb: "Original ByBre sintered and organic brake pad sets, floating stainless discs, master cylinder rebuild kits, and ABS sensor cables.", img: "/images/brakes-fluid.jpg" },
-  { slug: "chain-sprockets", name: "Chain & Sprockets", short: "Chain & Sprockets", parts: 64, icon: "cog", blurb: "Rolon / RE factory-sealed X-Ring & O-Ring drive chains, rear alloy sprockets, countershaft sprockets, and rubber cush drive dampers.", img: "/images/chain-sprocket.jpg" },
-  { slug: "cables-controls", name: "Cables & Controls", short: "Cables & Levers", parts: 52, icon: "cable", blurb: "Friction-free PTFE lined clutch cables, dual throttle cables, rotary handlebar switchgear units, and forged ergonomic clip levers.", img: "/images/cable-levers.jpg" },
-  { slug: "electrical-ignition", name: "Electrical & Ignition", short: "Electrical & ECU", parts: 118, icon: "zap", blurb: "Copper wound stator coils, MR units (rectifier/regulator), starter relays, LED headlight modules, oxygen lambda sensors, and ECU loom.", img: "/images/eletrical-ecu.jpg" },
-  { slug: "body-chassis", name: "Body & Chassis", short: "Chassis & Body", parts: 95, icon: "shield", blurb: "Vibration-damped bar end masses, rubber footpeg inserts, fork oil seals, dust boots, factory crash guards, and center stand assemblies.", img: "/images/chasis-body.webp" },
+  { slug: "engine-filters", name: "Engine & Filters", short: "Engine & Filters", parts: 142, icon: "filter", blurb: "Spin-on oil filters, high-flow air filter elements, V-twin cylinder head gaskets, OEM spark plugs, and sump plugs.", img: "/images/engine&filters.png" },
+  { slug: "brakes-hydraulics", name: "Brakes & Hydraulics", short: "Brakes & Fluids", parts: 88, icon: "disc", blurb: "Original ByBre sintered and organic brake pad sets, floating stainless discs, master cylinder rebuild kits, and ABS sensor cables.", img: "/images/brakes&hydraulics.png" },
+  { slug: "chain-sprockets", name: "Chain & Sprockets", short: "Chain & Sprockets", parts: 64, icon: "cog", blurb: "Rolon / RE factory-sealed X-Ring & O-Ring drive chains, rear alloy sprockets, countershaft sprockets, and rubber cush drive dampers.", img: "/images/chain&sprockets.png" },
+  { slug: "cables-controls", name: "Cables & Controls", short: "Cables & Levers", parts: 52, icon: "cable", blurb: "Friction-free PTFE lined clutch cables, dual throttle cables, rotary handlebar switchgear units, and forged ergonomic clip levers.", img: "/images/cables&controls.png" },
+  { slug: "electrical-ignition", name: "Electrical & Ignition", short: "Electrical & ECU", parts: 118, icon: "zap", blurb: "Copper wound stator coils, MR units (rectifier/regulator), starter relays, LED headlight modules, oxygen lambda sensors, and ECU loom.", img: "/images/electrical&ignition.png" },
+  { slug: "body-chassis", name: "Body & Chassis", short: "Chassis & Body", parts: 95, icon: "shield", blurb: "Vibration-damped bar end masses, rubber footpeg inserts, fork oil seals, dust boots, factory crash guards, and center stand assemblies.", img: "/images/body&chasis.png" },
 ];
 
 export interface TorqueSpec {

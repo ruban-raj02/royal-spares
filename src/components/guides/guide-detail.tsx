@@ -140,7 +140,7 @@ const tocItems = [
 ];
 
 export function GuideDetail() {
-  const { add, setIsOpen } = useCart();
+  const { add, setIsOpen, isInCart } = useCart();
   const [activeSection, setActiveSection] = useState("metallurgy");
   const [isTocOpen, setIsTocOpen] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
@@ -808,7 +808,7 @@ export function GuideDetail() {
               {/* 4 Product Cards Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {guideParts.map((part) => {
-                  const isAdded = addedIds[part.id];
+                  const isAdded = isInCart(part.id);
                   return (
                     <div
                       key={part.id}

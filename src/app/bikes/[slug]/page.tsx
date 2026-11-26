@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { bikes, getBikeBySlug } from "@/lib/data";
+import { getPartsForBike } from "@/lib/api";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { BikeHero } from "@/components/bike/bike-hero";
@@ -26,10 +27,6 @@ export async function generateMetadata({
   };
 }
 
-export function generateStaticParams() {
-  return bikes.map((b) => ({ slug: b.slug }));
-}
-
 export default async function BikeSlugPage({
   params,
 }: {
@@ -42,6 +39,8 @@ export default async function BikeSlugPage({
     notFound();
   }
 
+  const initialParts = await getPartsForBike(bike.slug);
+
   return (
     <>
       <Header />
@@ -52,7 +51,7 @@ export default async function BikeSlugPage({
         <BikeHero bike={bike} />
 
         {/* Catalog Main View (Assemblies, Filters Sidebar, Product Grid / List) */}
-        <BikeCatalog bike={bike} />
+        <BikeCatalog bike={bike} initialParts={initialParts} />
 
         {/* Bottom VIN Decoder & Precision Guarantee Banner */}
         <VinDecoderBanner garageSync={bike.garageSync} />

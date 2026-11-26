@@ -16,7 +16,6 @@ import {
   Check,
 } from "lucide-react";
 import { CategoryDetail, categories, bikes } from "@/lib/data";
-import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
 
 const icons = {
   disc: Disc3,
@@ -36,26 +35,19 @@ export function CategoryHero({
   selectedBikeFilter: string;
   onSelectBikeFilter: (bike: string) => void;
 }) {
-  const [isBikeModalOpen, setIsBikeModalOpen] = useState(false);
+  const activeBike = bikes.find(
+    (b) => b.slug === selectedBikeFilter || b.name === selectedBikeFilter
+  );
+  const activeBikeName =
+    selectedBikeFilter === "all"
+      ? "All RE Models"
+      : activeBike
+      ? activeBike.name
+      : selectedBikeFilter;
 
   return (
     <section className="mb-6 md:mb-8 space-y-4">
-      {/* 1. Top Inventory Status Bar (Desktop & Tablet) */}
-      <div className="hidden md:flex items-center justify-between border-b border-line/70 pb-3 text-[12px] text-mute">
-        <div className="flex items-center gap-2">
-          <span className="size-2 rounded-full bg-stock" />
-          <span className="font-semibold text-ink">Central Inventory Depot</span>
-          <span>•</span>
-          <span>Chennai Hub (Zone A)</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span>Sync: 14:02:18 IST</span>
-          <span className="text-line">|</span>
-          <span className="text-stock font-medium">All 16 OEM Items Indexed</span>
-        </div>
-      </div>
-
-      {/* 2. Breadcrumbs (Desktop & Tablet) */}
+      {/* 1. Breadcrumbs (Desktop & Tablet) */}
       <nav aria-label="Breadcrumb" className="hidden md:block">
         <ol className="flex items-center gap-1.5 text-[12px] text-mute">
           <li>
@@ -74,27 +66,13 @@ export function CategoryHero({
         </ol>
       </nav>
 
-      {/* 3. Hero Header Box */}
+      {/* 2. Hero Header Box */}
       <div className="rounded-panel border border-line bg-canvas p-4 md:p-7 shadow-sm relative overflow-hidden">
         {/* Background Subtle Gradient */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-heritage/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
-            {/* Metadata Tags */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
-                {category.eyebrow}
-              </span>
-              <span className="text-[11px] text-mute hidden sm:inline">
-                {category.standards}
-              </span>
-              {/* Mobile badge */}
-              <span className="md:hidden rounded-full bg-stock/10 border border-stock/20 px-2 py-0.5 text-[11px] font-medium text-stock">
-                {category.partsCount} OEM Parts
-              </span>
-            </div>
-
             <h1 className="text-[24px] md:text-[32px] font-bold tracking-tight text-ink leading-tight">
               {category.title}
             </h1>
@@ -102,22 +80,6 @@ export function CategoryHero({
             <p className="text-[13px] md:text-[14px] leading-relaxed text-mute max-w-2xl">
               {category.subtitle}
             </p>
-          </div>
-
-          {/* Quality & Tolerance Specs (Desktop Right Side) */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
-            <div className="rounded-card border border-line bg-well/50 p-3 text-center min-w-[110px]">
-              <span className="text-[11px] font-medium text-mute block">Safety Tested</span>
-              <span className="font-bold text-[16px] text-ink block mt-0.5">
-                {category.safetyTested}
-              </span>
-            </div>
-            <div className="rounded-card border border-line bg-well/50 p-3 text-center min-w-[110px]">
-              <span className="text-[11px] font-medium text-mute block">Tolerance</span>
-              <span className="font-bold text-[16px] text-ink block mt-0.5">
-                {category.tolerance}
-              </span>
-            </div>
           </div>
         </div>
 
@@ -158,9 +120,7 @@ export function CategoryHero({
               </span>
               <span className="font-medium text-ink">
                 Showing parts for{" "}
-                <b className="font-semibold text-heritage">
-                  {selectedBikeFilter === "all" ? "All RE Models" : selectedBikeFilter}
-                </b>
+                <b className="font-semibold text-heritage">{activeBikeName}</b>
               </span>
             </div>
           </div>
@@ -174,34 +134,17 @@ export function CategoryHero({
                 className="field h-8 appearance-none truncate pr-7 pl-2.5 text-[12px] rounded-md bg-canvas border border-line cursor-pointer"
               >
                 <option value="all">All RE Models</option>
-                <option value="Classic 350 (J-Series)">Classic 350 (J-Series)</option>
-                <option value="Interceptor / GT 650">Interceptor / GT 650</option>
-                <option value="Himalayan 450 (Sherpa)">Himalayan 450 (Sherpa)</option>
-                <option value="Meteor 350 / Hunter">Meteor 350 / Hunter</option>
-                <option value="Standard 350 / 500 (UCE)">Standard 350 / 500 (UCE)</option>
+                {bikes.map((b) => (
+                  <option key={b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-mute" />
             </div>
-
-            {/* Garage sync badge */}
-            <button
-              onClick={() => setIsBikeModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium text-ink hover:border-ink cursor-pointer"
-            >
-              <span className="size-1.5 rounded-full bg-stock" />
-              <span>KA-01-MJ-4520</span>
-              <ChevronDown className="size-3 text-mute" />
-            </button>
           </div>
         </div>
       </div>
-
-      {/* Model Switcher Modal */}
-      <BikeModelSwitchModal
-        isOpen={isBikeModalOpen}
-        onClose={() => setIsBikeModalOpen(false)}
-        currentSlug="classic-350"
-      />
     </section>
   );
 }

@@ -28,7 +28,7 @@ export function Footer() {
               <ul className="mt-3 space-y-2">
                 {c.links.map((l) => (
                   <li key={l}>
-                    <Link href="/parts/p1" className="text-[13px] text-mute hover:text-ink">
+                    <Link href="/parts" className="text-[13px] text-mute hover:text-ink">
                       {l}
                     </Link>
                   </li>

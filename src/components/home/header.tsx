@@ -2,10 +2,11 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, User, MapPin, ScanLine, Truck, ArrowRight, X, Bike, ChevronDown, House, ChevronRight } from "lucide-react";
+import { Search, ShoppingBag, User, MapPin, ScanLine, Truck, ArrowRight, X, Bike, ChevronDown, House, ChevronRight, LogOut, Package, CheckCircle2 } from "lucide-react";
 import { useCart } from "@/components/cart";
-import { parts, inr, bikes } from "@/lib/data";
+import { parts, inr, bikes, Part } from "@/lib/data";
 import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
+import { createClient } from "@/lib/supabase/client";
 
 interface NavItem {
   name: string;
@@ -15,7 +16,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: "Shop by bike", href: "/bikes/classic-350", prefix: "/bikes" },
-  { name: "Spare parts", href: "/parts/p1", prefix: "/parts" },
+  { name: "Spare parts", href: "/parts", prefix: "/parts" },
   { name: "Categories", href: "/categories/brakes-hydraulics", prefix: "/categories" },
   { name: "OEM part finder", href: "/#finder", prefix: "/#finder" },
   { name: "Guides", href: "/guides", prefix: "/guides" },
@@ -51,11 +52,47 @@ export function Header() {
   const [activeBikeSlug, setActiveBikeSlug] = useState("classic-350");
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    email?: string;
+    user_metadata?: { full_name?: string };
+  } | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const isDeleted = params.get("deleted") === "true";
+      const flash = sessionStorage.getItem("royalspares_flash_toast");
+      if (isDeleted || flash === "Account deleted") {
+        setToastMessage("Account deleted");
+        sessionStorage.removeItem("royalspares_flash_toast");
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setTimeout(() => setToastMessage(null), 4000);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     setMounted(true);
+    try {
+      const supabase = createClient();
+      supabase.auth.getUser().then(({ data }) => {
+        if (data?.user) {
+          setCurrentUser(data.user);
+        }
+      });
+      const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+        setCurrentUser(session?.user ?? null);
+      });
+      return () => {
+        authListener?.subscription?.unsubscribe();
+      };
+    } catch {
+      // Supabase unavailable in static prerendering
+    }
   }, []);
 
   // Sync active bike across routes and events
@@ -112,14 +149,33 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const searchResults = query.trim()
-    ? parts.filter(
-        (p) =>
-          p.name.toLowerCase().includes(query.toLowerCase()) ||
-          p.oem.toLowerCase().includes(query.toLowerCase()) ||
-          p.fits.toLowerCase().includes(query.toLowerCase())
-      )
-    : [];
+  const [searchResults, setSearchResults] = useState<Part[]>([]);
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetch(`/api/parts?q=${encodeURIComponent(query.trim())}&limit=6&format=part`)
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.data && json.data.length > 0) {
+            setSearchResults(json.data);
+          } else {
+            const local = parts.filter(
+              (p) =>
+                p.name.toLowerCase().includes(query.toLowerCase()) ||
+                p.oem.toLowerCase().includes(query.toLowerCase()) ||
+                p.fits.toLowerCase().includes(query.toLowerCase())
+            );
+            setSearchResults(local);
+          }
+        })
+        .catch(() => {});
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -133,6 +189,12 @@ export function Header() {
 
   return (
     <>
+    {toastMessage && (
+      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-control bg-ink text-white px-4 py-2.5 text-xs font-semibold shadow-xl border border-line/40 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <CheckCircle2 className="size-4 text-stock" />
+        <span>{toastMessage}</span>
+      </div>
+    )}
     <header className="sticky top-0 z-40 border-b border-line bg-offset/80 backdrop-blur-xl">
       {/* Top row */}
       <div className="shell flex h-14 items-center gap-4 lg:h-16 lg:gap-8">
@@ -148,7 +210,7 @@ export function Header() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setIsFocused(true)}
               className="h-10 w-full rounded-[10px] border border-line bg-well pl-9 pr-8 text-[13px] outline-none placeholder:text-mute focus:border-ink focus:bg-canvas transition-colors"
-              placeholder="Search parts, bike model or OEM number (e.g. 570547/C, Chain Kit, ByBre)…"
+              placeholder="Search parts, bike model or OEM number (e.g. 570547/C, Chain Kit)…"
             />
             {query && (
               <button
@@ -179,8 +241,12 @@ export function Header() {
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="size-9 rounded-md bg-white border border-line overflow-hidden p-0.5 shrink-0 flex items-center justify-center">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.img} alt={p.name} className="h-full w-full object-contain" />
+                          {p.img ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={p.img} alt={p.name} className="h-full w-full object-contain" />
+                          ) : (
+                            <Package className="size-4 text-heritage" />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <p className="text-[13px] font-medium text-ink truncate">{p.name}</p>
@@ -191,7 +257,7 @@ export function Header() {
                       </div>
                       <div className="text-right shrink-0 pl-2">
                         <p className="text-[13px] font-semibold text-ink">{inr(p.price)}</p>
-                        <span className="text-[10px] text-stock font-medium">In stock</span>
+                        {/* <span className="text-[10px] text-stock font-medium">In stock</span> */}
                       </div>
                     </Link>
                   </li>
@@ -216,10 +282,29 @@ export function Header() {
           <Link href="/help" className="hidden px-2 text-[13px] text-mute hover:text-ink lg:block">
             Help
           </Link>
-          <Link href="/account" className="hidden items-center gap-1.5 px-2 text-[13px] text-mute hover:text-ink lg:flex">
-            <User className="size-4" />
-            Account
-          </Link>
+
+          {currentUser ? (
+            <Link
+              href="/account"
+              className="hidden items-center gap-2 px-2 text-[13px] font-medium text-ink hover:text-heritage lg:flex"
+            >
+              <div className="size-6 rounded-full bg-heritage text-white text-[10px] font-bold flex items-center justify-center">
+                {currentUser.user_metadata?.full_name
+                  ? currentUser.user_metadata.full_name.slice(0, 2).toUpperCase()
+                  : currentUser.email?.slice(0, 2).toUpperCase() || "RE"}
+              </div>
+              <span className="max-w-[100px] truncate">{currentUser.user_metadata?.full_name?.split(" ")[0] || "Garage"}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden items-center gap-1.5 rounded-control border border-line bg-canvas hover:bg-well px-3 py-1.5 text-[12px] font-medium text-ink transition-colors lg:flex"
+            >
+              <User className="size-3.5 text-mute" />
+              <span>Sign In</span>
+            </Link>
+          )}
+
           <button
             onClick={() => setIsOpen(true)}
             aria-label={`Bag, ${count} items`}
@@ -232,9 +317,26 @@ export function Header() {
               </span>
             )}
           </button>
-          <Link href="/account" aria-label="Account" className="grid size-8 place-items-center rounded-full bg-ink text-[11px] font-medium text-white lg:hidden">
-            RS
-          </Link>
+
+          {currentUser ? (
+            <Link
+              href="/account"
+              aria-label="Account"
+              className="grid size-8 place-items-center rounded-full bg-heritage text-[11px] font-medium text-white lg:hidden"
+            >
+              {currentUser.user_metadata?.full_name
+                ? currentUser.user_metadata.full_name.slice(0, 2).toUpperCase()
+                : currentUser.email?.slice(0, 2).toUpperCase() || "RS"}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              aria-label="Sign In"
+              className="grid size-8 place-items-center rounded-full border border-line bg-canvas text-[11px] font-medium text-ink lg:hidden"
+            >
+              <User className="size-4 text-mute" />
+            </Link>
+          )}
 
           {/* Apple-style Mobile Menu Hamburger Button */}
           <button
@@ -425,16 +527,45 @@ export function Header() {
                 <ChevronRight className="size-4 text-mute" />
               </div>
             </button>
-            <Link
-              href="/account"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between py-3 border-b border-line/60"
-            >
-              <span className="flex items-center gap-3">
-                <User className="size-5 text-heritage" /> Account &amp; Garage
-              </span>
-              <ChevronRight className="size-4 text-mute" />
-            </Link>
+            {currentUser ? (
+              <>
+                <Link
+                  href="/account"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center justify-between py-3 border-b border-line/60"
+                >
+                  <span className="flex items-center gap-3">
+                    <User className="size-5 text-heritage" /> {currentUser.user_metadata?.full_name || "Account & Garage"}
+                  </span>
+                  <ChevronRight className="size-4 text-mute" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const supabase = createClient();
+                    await supabase.auth.signOut();
+                    setCurrentUser(null);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between py-3 border-b border-line/60 text-xs text-mute hover:text-danger w-full text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <LogOut className="size-4 text-mute" /> Sign Out
+                  </span>
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-3 border-b border-line/60 bg-heritage/5 px-3 rounded-control text-heritage font-semibold"
+              >
+                <span className="flex items-center gap-3">
+                  <User className="size-5 text-heritage" /> Sign In / Register Rider Account
+                </span>
+                <ChevronRight className="size-4 text-heritage" />
+              </Link>
+            )}
           </nav>
         </div>
 

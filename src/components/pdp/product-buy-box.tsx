@@ -15,9 +15,12 @@ import {
 } from "lucide-react";
 import { Part, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
+import { WishlistButton } from "@/components/wishlist";
 
 export function ProductBuyBox({ part }: { part: Part }) {
-  const { add } = useCart();
+  const { add, isInCart, getItemQty } = useCart();
+  const inCart = isInCart(part.id);
+  const qtyInCart = getItemQty(part.id);
   const [qty, setQty] = useState(1);
   const [copied, setCopied] = useState(false);
   const [pincode, setPincode] = useState("560001");
@@ -135,7 +138,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
       {/* Non-cancellable & Non-refundable Notice */}
       <div className="space-y-0.5 text-[12px]">
         <p className="font-semibold text-danger">Non-cancellable &amp; Non-refundable</p>
-        <p className="text-mute">Please confirm part number/OEM before ordering.</p>
+        <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p>
       </div>
 
       {/* Actions: Quantity + Add to Bag */}
@@ -170,16 +173,33 @@ export function ProductBuyBox({ part }: { part: Part }) {
                   price: part.price,
                   img: part.img,
                   oem: part.oem,
+                  subtext: part.matchedBike?.name ? `Fits ${part.matchedBike.name}` : undefined,
                 },
                 qty
               )
             }
-            className="btn-primary flex-1 h-12 text-[15px] font-semibold tracking-wide"
+            className={`flex-1 h-12 text-[15px] font-semibold tracking-wide inline-flex items-center justify-center gap-2 rounded-control transition-colors ${
+              inCart
+                ? "bg-stock text-white hover:bg-stock/90"
+                : "btn-primary"
+            }`}
           >
-            <ShoppingBag className="size-4" />
-            <span>Add to Bag — {inr(part.price * qty)}</span>
+            {inCart ? (
+              <>
+                <Check className="size-4" />
+                <span>In Bag ({qtyInCart}) · Add +{qty} ({inr(part.price * qty)})</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="size-4" />
+                <span>Add to Bag — {inr(part.price * qty)}</span>
+              </>
+            )}
           </button>
         </div>
+
+        {/* Save to Wishlist */}
+        <WishlistButton productId={part.id} size="lg" className="w-full h-11 rounded-control" />
 
         {/* Instant Express Checkout */}
         <button
@@ -191,14 +211,15 @@ export function ProductBuyBox({ part }: { part: Part }) {
                 price: part.price,
                 img: part.img,
                 oem: part.oem,
+                subtext: part.matchedBike?.name ? `Fits ${part.matchedBike.name}` : undefined,
               },
               qty
             );
           }}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-control border border-heritage/30 bg-heritage/10 font-medium text-[13px] text-heritage hover:bg-heritage/15 transition-colors"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-control border border-heritage/30 bg-heritage/10 font-medium text-[13px] text-heritage hover:bg-heritage/15 transition-colors cursor-pointer"
         >
           <Zap className="size-4 text-heritage fill-heritage" />
-          <span>Instant Express Checkout (UPI / Card)</span>
+          <span>{inCart ? "Proceed to Checkout" : "Instant Express Checkout (UPI / Card)"}</span>
         </button>
       </div>
 

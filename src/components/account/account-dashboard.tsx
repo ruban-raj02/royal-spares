@@ -2,19 +2,18 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 import {
   Package,
-  Truck,
   MapPin,
-  CreditCard,
   Heart,
   RotateCcw,
-  HelpCircle,
   Headphones,
   MessageSquare,
   ShieldCheck,
   CheckCircle2,
-  Clock,
   ChevronRight,
   Star,
   FileText,
@@ -25,381 +24,621 @@ import {
   Edit3,
   Plus,
   X,
-  ExternalLink,
-  Eye,
-  Check,
-  Download,
   Search,
   ShoppingBag,
   Sliders,
-  Building,
-  Smartphone,
-  Navigation,
   CheckCircle,
   Trash2,
   AlertTriangle,
   PhoneCall,
   Send,
+  Loader2,
 } from "lucide-react";
 import { useCart } from "@/components/cart";
 import { inr } from "@/lib/data";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import { LoginView } from "@/components/auth/login-view";
 
-interface OrderItem {
+interface DbWishlistProduct {
   id: string;
   name: string;
-  spec: string;
-  oem: string;
-  qty: number;
-  price: number;
-  img: string;
+  oem_ref?: string;
+  price_inr?: number;
+  mrp_inr?: number;
+  images?: string[];
+  subtitle?: string;
+  category?: any;
+  pricing?: {
+    price: number;
+    mrp?: number;
+  };
 }
 
-interface Order {
+interface DbWishlistItem {
   id: string;
-  orderNumber: string;
-  placedDate: string;
-  totalAmount: number;
-  shipTo: string;
-  status: "in-transit" | "delivered";
-  statusText: string;
-  deliverySubtext: string;
-  expectedDate: string;
-  courier: string;
-  awb: string;
-  items: OrderItem[];
-  destination: string;
+  product_id: string;
+  user_id?: string;
+  created_at?: string;
+  products?: DbWishlistProduct | DbWishlistProduct[] | null;
 }
 
-interface WishlistItem {
+interface DbOrderItem {
+  id?: string;
+  name?: string;
+  spec?: string;
+  oem?: string;
+  qty?: number;
+  price?: number;
+  img?: string;
+}
+
+interface DbOrder {
   id: string;
-  name: string;
-  oem: string;
-  fits: string;
-  price: number;
-  img: string;
+  order_number?: string;
+  orderNumber?: string;
+  created_at?: string;
+  placedDate?: string;
+  total_amount?: number;
+  total?: number;
+  totalAmount?: number;
+  status?: string;
+  statusText?: string;
+  deliverySubtext?: string;
+  items?: DbOrderItem[] | any;
+  shipping_address?: string;
+  shipTo?: string;
 }
 
 interface AddressItem {
   id: string;
+  user_id?: string;
   label: string;
-  name: string;
-  line: string;
-  city: string;
+  recipient_name: string;
   phone: string;
-  isDefault: boolean;
+  address_line1: string;
+  address_line2?: string | null;
+  landmark?: string | null;
+  city: string;
+  state: string;
+  postal_code: string;
+  country?: string;
+  is_default: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
-const mockOrders: Order[] = [
-  {
-    id: "ord-1",
-    orderNumber: "RS-884920",
-    placedDate: "Nov 12, 2024",
-    totalAmount: 3270,
-    shipTo: "Raghavan Iyer",
-    status: "in-transit",
-    statusText: "In Transit · Expected Delivery Tomorrow by 4:00 PM",
-    deliverySubtext: "Dispatched via BlueDart Express (AWB: BLR9940182)",
-    expectedDate: "Tomorrow by 4:00 PM",
-    courier: "BlueDart Express",
-    awb: "BLR9940182",
-    destination: "Indiranagar, Bengaluru - 560038",
-    items: [
-      {
-        id: "p1",
-        name: "Classic 350 Reborn Chain Sprocket Kit",
-        spec: "520 Pitch X-Ring · Induction Hardened",
-        oem: "RAC00192/4",
-        qty: 1,
-        price: 2850,
-        img: "/images/classic-350-chain-sprocket.webp",
-      },
-      {
-        id: "p3",
-        name: "Engine Oil Filter Cartridge & O-Ring",
-        spec: "J-Series 350cc · 25-Micron Pleated Filter",
-        oem: "888414",
-        qty: 2,
-        price: 210,
-        img: "/images/engine-filters.jpg",
-      },
-    ],
-  },
-  {
-    id: "ord-2",
-    orderNumber: "RS-881042",
-    placedDate: "Oct 26, 2024",
-    totalAmount: 1540,
-    shipTo: "Raghavan Iyer",
-    status: "delivered",
-    statusText: "Delivered on Oct 28, 2024 · Handed directly to resident",
-    deliverySubtext: "Delivered to Indiranagar, Bengaluru",
-    expectedDate: "Delivered Oct 28",
-    courier: "Delhivery Surface",
-    awb: "DEL84729104",
-    destination: "Indiranagar, Bengaluru - 560038",
-    items: [
-      {
-        id: "p2",
-        name: "ByBre Front Caliper Sintered Brake Pad Set",
-        spec: "High Friction Compound · Warranty Active (12 Months)",
-        oem: "KBD00041",
-        qty: 1,
-        price: 1540,
-        img: "/images/brakepad-interceptor.png",
-      },
-    ],
-  },
-];
-
-const mockWishlist: WishlistItem[] = [
-  {
-    id: "w-1",
-    name: "Classic Touring Mirrors (Bar-End Pair)",
-    oem: "1990482",
-    fits: "Classic 350, Hunter 350, Meteor 350",
-    price: 2450,
-    img: "/images/clutch-rotor.webp",
-  },
-  {
-    id: "w-2",
-    name: "Sherpa Performance High-Flow Air Filter",
-    oem: "1990214",
-    fits: "Himalayan 450 (Sherpa Platform)",
-    price: 1850,
-    img: "/images/engine-filters.jpg",
-  },
-  {
-    id: "w-3",
-    name: "Stainless Steel LED Sump Guard / Bash Plate",
-    oem: "1990391",
-    fits: "Interceptor 650 & Continental GT 650",
-    price: 3200,
-    img: "/images/chasis-body.webp",
-  },
-];
-
-const mockAddresses: AddressItem[] = [
-  {
-    id: "addr-1",
-    label: "Home (Primary)",
-    name: "Raghavan Iyer",
-    line: "#42/1, 8th Main Road, HAL 2nd Stage, Near Indiranagar Club, Indiranagar",
-    city: "Bengaluru, Karnataka - 560038",
-    phone: "+91 98450 18274",
-    isDefault: true,
-  },
-  {
-    id: "addr-2",
-    label: "Workshop & Garage",
-    name: "Raghavan Iyer (SpeedCrafters Garage)",
-    line: "Garage Bay 14B, 27th Main Rd, HSR Layout Sector 2",
-    city: "Bengaluru, Karnataka - 560102",
-    phone: "+91 98450 18274",
-    isDefault: false,
-  },
-];
-
 export function AccountDashboard() {
-  const { add, setIsOpen } = useCart();
+  const router = useRouter();
+  const { add, setIsOpen, clearCart } = useCart();
+
+  const [authLoading, setAuthLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
   const [userProfile, setUserProfile] = useState({
-    name: "Raghavan Iyer",
-    email: "raghavan.iyer@gmail.com",
-    phone: "+91 98450 18274",
-    memberSince: "Aug 2022",
-    clubTier: "RE PASSIONATE CLUB",
+    name: "",
+    email: "",
+    phone: "",
+    memberSince: "",
+    clubTier: "ROYAL ENFIELD OWNER",
   });
 
+  const [orders, setOrders] = useState<DbOrder[]>([]);
+  const [wishlist, setWishlist] = useState<DbWishlistItem[]>([]);
+  const [addresses, setAddresses] = useState<AddressItem[]>([]);
+  const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+  const [isLoadingWishlist, setIsLoadingWishlist] = useState(false);
+
   const [whatsappAlerts, setWhatsappAlerts] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [trackingModalOrder, setTrackingModalOrder] = useState<Order | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<DbOrder | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
-  const [deleteCountdown, setDeleteCountdown] = useState<number | null>(null);
-  const deleteTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const [newAddress, setNewAddress] = useState({
+    label: "Home",
+    recipient_name: "",
+    phone: "",
+    address_line1: "",
+    address_line2: "",
+    landmark: "",
+    city: "",
+    state: "",
+    postal_code: "",
+  });
+
   const [activeMobileModal, setActiveMobileModal] = useState<"orders" | "wishlist" | "addresses" | "help" | null>(null);
-  const [wishlist, setWishlist] = useState<WishlistItem[]>(mockWishlist);
-  const [addresses, setAddresses] = useState<AddressItem[]>(mockAddresses);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const handleBuyAgain = (item: OrderItem) => {
+  // Load authenticated user, profile, orders, and wishlist from Supabase DB
+  const loadUserData = useCallback(async () => {
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        setCurrentUser(null);
+        setAuthLoading(false);
+        return;
+      }
+
+      setCurrentUser(user);
+
+      // 1. Fetch Profile from Supabase DB
+      const { data: profileRow, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("Supabase profile fetch error:", profileError);
+      }
+
+      const fullName =
+        profileRow?.full_name ||
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email?.split("@")[0] ||
+        "Motorcycle Rider";
+
+      const userEmail = profileRow?.email || user.email || "";
+      const userPhone =
+        profileRow?.phone ||
+        user.user_metadata?.phone ||
+        user.phone ||
+        "";
+
+      const memberDate = user.created_at
+        ? new Date(user.created_at).toLocaleDateString("en-IN", {
+            month: "short",
+            year: "numeric",
+          })
+        : "Member";
+
+      setUserProfile({
+        name: fullName,
+        email: userEmail,
+        phone: userPhone,
+        memberSince: memberDate,
+        clubTier: "RE OWNER CLUB",
+      });
+
+      // Fetch Addresses from Supabase DB
+      const { data: addressesData, error: addressesError } = await supabase
+        .from("addresses")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: true });
+
+      if (addressesError) {
+        console.error("Supabase addresses fetch error:", addressesError);
+      } else if (addressesData) {
+        setAddresses(addressesData as AddressItem[]);
+      }
+
+      // 2. Fetch Orders from Supabase DB (Real order history)
+      setIsLoadingOrders(true);
+      const { data: ordersData } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (ordersData && Array.isArray(ordersData)) {
+        setOrders(ordersData);
+      } else {
+        setOrders([]);
+      }
+      setIsLoadingOrders(false);
+
+      // 3. Fetch Wishlist from Supabase DB with product details
+      setIsLoadingWishlist(true);
+      const { data: wishlistData } = await supabase
+        .from("wishlist")
+        .select("id, product_id, products(*)")
+        .eq("user_id", user.id);
+
+      if (wishlistData && Array.isArray(wishlistData)) {
+        setWishlist((wishlistData as unknown) as DbWishlistItem[]);
+      } else {
+        setWishlist([]);
+      }
+      setIsLoadingWishlist(false);
+      setAuthLoading(false);
+    } catch (err) {
+      console.error("Error fetching account data:", err);
+      setAuthLoading(false);
+      setIsLoadingOrders(false);
+      setIsLoadingWishlist(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUserData();
+  }, [loadUserData]);
+
+  // Subscribe to auth state changes so dashboard updates immediately on sign-in / sign-out
+  useEffect(() => {
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        loadUserData();
+      } else if (event === "SIGNED_OUT") {
+        setCurrentUser(null);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [loadUserData]);
+
+  // Handle Logout
+  const handleSignOut = async () => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error("Sign out error:", err);
+    }
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("royalspares_auth_token");
+      localStorage.removeItem("royalspares_user");
+      document.cookie = "royalspares_token=; path=/; max-age=0; SameSite=Lax";
+    }
+    showToast("Signed out successfully");
+    setCurrentUser(null);
+    router.push("/login");
+  };
+
+  // Wishlist: Move item to cart and remove from Supabase DB wishlist
+  const handleAddWishlistToCart = async (item: DbWishlistItem) => {
+    if (!currentUser) return;
+    const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+    const name = prod?.name || "Genuine OEM Part";
+    const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
+    const oem = prod?.oem_ref || item.product_id;
+    const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+
+    add({
+      id: item.product_id,
+      name,
+      price,
+      img,
+      oem,
+    });
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("wishlist")
+        .delete()
+        .eq("product_id", item.product_id)
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        console.error("Error deleting from wishlist:", error);
+      } else {
+        setWishlist((prev) => prev.filter((w) => w.product_id !== item.product_id));
+      }
+    } catch (err) {
+      console.error("Error deleting from wishlist:", err);
+    }
+
+    setIsOpen(true);
+    showToast(`Moved ${name} to bag`);
+  };
+
+  // Wishlist: Remove item from Supabase DB
+  const handleRemoveWishlist = async (productId: string) => {
+    if (!currentUser) return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("wishlist")
+        .delete()
+        .eq("product_id", productId)
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        console.error("Error removing wishlist item:", error);
+        showToast("Failed to remove from wishlist");
+        return;
+      }
+
+      setWishlist((prev) => prev.filter((w) => w.product_id !== productId));
+      showToast("Removed part from wishlist");
+    } catch (err) {
+      console.error("Error removing wishlist item:", err);
+      showToast("Failed to remove from wishlist");
+    }
+  };
+
+  // Reorder product item
+  const handleBuyAgain = (item: DbOrderItem) => {
+    if (!item.id || !item.name) return;
     add({
       id: item.id,
       name: item.name,
-      price: item.price,
-      img: item.img,
-      oem: item.oem,
+      price: item.price || 0,
+      img: item.img || "",
+      oem: item.oem || item.id,
     });
     setIsOpen(true);
     showToast(`Added ${item.name} to cart`);
   };
 
-  const handleAddWishlistToCart = (item: WishlistItem) => {
-    add({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      img: item.img,
-      oem: item.oem,
-    });
-    setWishlist((prev) => prev.filter((w) => w.id !== item.id));
-    setIsOpen(true);
-    showToast(`Moved ${item.name} to bag`);
-  };
+  // Save profile changes in Supabase DB
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    try {
+      const supabase = createClient();
+      const updated_at = new Date().toISOString();
 
-  const handleRemoveWishlist = (id: string) => {
-    setWishlist((prev) => prev.filter((w) => w.id !== id));
-    showToast("Removed from wishlist");
-  };
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: userProfile.name.trim(),
+          phone: userProfile.phone.trim(),
+          updated_at,
+        })
+        .eq("id", currentUser.id);
 
-  const handleDownloadInvoice = (orderNumber: string) => {
-    showToast(`Downloading Tax Invoice for #${orderNumber} (PDF)...`);
-  };
+      if (profileError) {
+        console.error("Error updating profile in DB:", profileError);
+        showToast(profileError.message || "Failed to update profile");
+        return;
+      }
 
-  const handleCancelDeleteCountdown = useCallback(() => {
-    if (deleteTimerRef.current) {
-      clearInterval(deleteTimerRef.current);
-      deleteTimerRef.current = null;
+      const { error: authError } = await supabase.auth.updateUser({
+        data: {
+          full_name: userProfile.name.trim(),
+          phone: userProfile.phone.trim(),
+        },
+      });
+
+      if (authError) {
+        console.error("Error updating auth metadata:", authError);
+      }
+
+      setIsEditProfileOpen(false);
+      showToast("Profile details updated successfully");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error updating profile";
+      console.error("Error updating profile:", err);
+      showToast(msg);
+      return;
     }
-    setDeleteCountdown(null);
-    setIsDeleteAccountOpen(false);
-    showToast("Account deletion cancelled");
-  }, []);
+  };
 
-  const handleConfirmDeleteAccount = useCallback(() => {
-    setDeleteCountdown(15);
-    deleteTimerRef.current = setInterval(() => {
-      setDeleteCountdown((prev) => {
-        if (prev === null || prev <= 1) {
-          if (deleteTimerRef.current) clearInterval(deleteTimerRef.current);
-          deleteTimerRef.current = null;
-          return 0;
+  // Add Address to Supabase DB addresses table
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    try {
+      const supabase = createClient();
+      const insertPayload = {
+        user_id: currentUser.id,
+        label: newAddress.label.trim() || "Home",
+        recipient_name: newAddress.recipient_name.trim() || userProfile.name,
+        phone: newAddress.phone.trim() || userProfile.phone,
+        address_line1: newAddress.address_line1.trim(),
+        address_line2: newAddress.address_line2.trim() || null,
+        landmark: newAddress.landmark.trim() || null,
+        city: newAddress.city.trim(),
+        state: newAddress.state.trim(),
+        postal_code: newAddress.postal_code.trim(),
+        is_default: addresses.length === 0,
+      };
+
+      const { data, error } = await supabase
+        .from("addresses")
+        .insert(insertPayload)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Error saving address:", error);
+        showToast(error.message || "Failed to save address");
+        return; // don't close modal or add to state
+      }
+
+      if (data) {
+        setAddresses((prev) => [...prev, data as AddressItem]);
+        setIsAddAddressOpen(false);
+        setNewAddress({
+          label: "Home",
+          recipient_name: "",
+          phone: "",
+          address_line1: "",
+          address_line2: "",
+          landmark: "",
+          city: "",
+          state: "",
+          postal_code: "",
+        });
+        showToast("Delivery address saved");
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error saving address";
+      console.error("Error saving address:", err);
+      showToast(msg);
+      return;
+    }
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    if (!currentUser) return;
+    try {
+      const supabase = createClient();
+      const target = addresses.find((a) => a.id === id);
+      const isDefault = target?.is_default ?? false;
+
+      const { error } = await supabase
+        .from("addresses")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        console.error("Error removing address:", error);
+        showToast(error.message || "Failed to remove address");
+        return;
+      }
+
+      const remaining = addresses.filter((a) => a.id !== id);
+
+      // if the deleted address was the default and others remain, update the first remaining to is_default = true
+      if (isDefault && remaining.length > 0) {
+        const nextDefaultId = remaining[0].id;
+        const { error: updateError } = await supabase
+          .from("addresses")
+          .update({ is_default: true, updated_at: new Date().toISOString() })
+          .eq("id", nextDefaultId)
+          .eq("user_id", currentUser.id);
+
+        if (updateError) {
+          console.error("Error updating default address:", updateError);
+        } else {
+          remaining[0] = { ...remaining[0], is_default: true };
         }
-        return prev - 1;
-      });
-    }, 1000);
-  }, []);
+      }
 
-  /* When countdown reaches 0, execute deletion */
-  useEffect(() => {
-    if (deleteCountdown === 0) {
-      setIsDeleteAccountOpen(false);
-      setDeleteCountdown(null);
-      setUserProfile({
-        name: "Guest User",
-        email: "deleted@royalspares.in",
-        phone: "—",
-        memberSince: "—",
-        clubTier: "ACCOUNT DELETED",
-      });
-      showToast("Your account and personal data have been permanently removed");
+      setAddresses(remaining);
+      showToast("Address removed");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error removing address";
+      console.error("Error removing address:", err);
+      showToast(msg);
+      return;
     }
-  }, [deleteCountdown]);
+  };
 
-  /* Cleanup timer on unmount */
-  useEffect(() => {
-    return () => {
-      if (deleteTimerRef.current) clearInterval(deleteTimerRef.current);
-    };
-  }, []);
+  // Account Deletion: Call Supabase edge function 'delete-account'
+  const handleDeleteAccount = useCallback(async () => {
+    if (!currentUser || isDeleting) return;
+    setIsDeleting(true);
+
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+
+      // Call edge function with user session
+      const { data, error } = await supabase.functions.invoke("delete-account", {
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
+
+      if (error || data?.error) {
+        const errorMsg =
+          error?.message ||
+          (typeof data?.error === "string" ? data.error : data?.error?.message) ||
+          "Failed to delete account. Please try again.";
+        console.error("Supabase delete-account error:", error || data?.error);
+        showToast(errorMsg);
+        setIsDeleting(false);
+        return; // STOP. Do NOT sign out.
+      }
+
+      // If successful: sign out
+      try {
+        await supabase.auth.signOut();
+      } catch (signOutErr) {
+        console.error("Sign out error after account deletion:", signOutErr);
+      }
+
+      // Clear local state: cart, wishlist, cached profile, localStorage items for this user
+      clearCart();
+      setWishlist([]);
+      setCurrentUser(null);
+      setUserProfile({ name: "", email: "", phone: "", memberSince: "", clubTier: "" });
+      setOrders([]);
+      setAddresses([]);
+
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("royalspares_auth_token");
+        localStorage.removeItem("royalspares_user");
+        localStorage.removeItem("royalspares_cart");
+        document.cookie = "royalspares_token=; path=/; max-age=0; SameSite=Lax";
+        sessionStorage.setItem("royalspares_flash_toast", "Account deleted");
+      }
+
+      setIsDeleteAccountOpen(false);
+      setIsDeleting(false);
+
+      // Redirect to home page and show "Account deleted"
+      router.push("/?deleted=true");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      console.error("Delete account error:", err);
+      showToast(msg);
+      setIsDeleting(false);
+    }
+  }, [currentUser, isDeleting, clearCart, router]);
+
+  // 1. Loading state
+  if (authLoading) {
+    return (
+      <div className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center bg-offset">
+        <div className="size-10 rounded-full border-2 border-heritage border-t-transparent animate-spin mb-4" />
+        <p className="text-[14px] font-semibold text-ink">Loading Rider Account...</p>
+        <p className="text-[12px] text-mute mt-1">Retrieving profile, order records, and wishlist from database</p>
+      </div>
+    );
+  }
+
+  // 2. Auth Guard: If user is not logged in, show the login page
+  if (!currentUser) {
+    return (
+      <div className="min-h-[75vh] bg-offset text-ink py-8 md:py-12">
+        <div className="shell max-w-md mx-auto mb-6 text-center">
+          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-heritage bg-heritage/10 px-3 py-1 rounded-full mb-2">
+            Rider Authentication Required
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Sign In to Your Account</h1>
+          <p className="text-[13px] text-mute mt-1">
+            Access your genuine Royal Enfield order history, saved wishlist, and delivery addresses.
+          </p>
+        </div>
+        <LoginView />
+      </div>
+    );
+  }
+
+  // User initials for avatar
+  const initials = userProfile.name
+    ? userProfile.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "RE";
 
   return (
     <div className="min-h-screen bg-offset text-ink pb-24 md:pb-20 lg:pb-16">
-      {/* Toast alert */}
+      {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-4 z-[80] rounded-card bg-ink text-white px-4 py-2.5 shadow-xl text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="size-4 text-emerald-400" />
+          <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 1: TRACK SHIPMENT MODAL (z-[70]) */}
-      {/* ======================================================== */}
-      {trackingModalOrder && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setTrackingModalOrder(null)} />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-lg rounded-t-[24px] sm:rounded-panel border border-line bg-canvas p-5 sm:p-6 shadow-2xl animate-in slide-in-from-bottom duration-200">
-              {/* Grab handle on mobile */}
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-3 sm:hidden" />
-
-              <div className="flex items-center justify-between border-b border-line pb-4">
-                <div>
-                  <span className="text-[11px] font-semibold text-stock">Shipment tracking</span>
-                  <h3 className="text-[17px] font-bold text-ink">Package #{trackingModalOrder.orderNumber}</h3>
-                  <p className="text-[12px] text-mute">{trackingModalOrder.courier} · AWB: {trackingModalOrder.awb}</p>
-                </div>
-                <button
-                  onClick={() => setTrackingModalOrder(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink transition-colors cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              {/* Progress Milestones */}
-              <div className="mt-6 space-y-5">
-                <div className="flex items-start gap-3">
-                  <div className="size-7 rounded-full bg-stock text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    ✓
-                  </div>
-                  <div>
-                    <h5 className="text-[13px] font-semibold text-ink">Order Verified &amp; Packed</h5>
-                    <p className="text-[11px] text-mute">Nov 12, 2024 · 11:20 AM · Chennai Hub</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="size-7 rounded-full bg-stock text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    ✓
-                  </div>
-                  <div>
-                    <h5 className="text-[13px] font-semibold text-ink">In Transit · Dispatched from Central Hub</h5>
-                    <p className="text-[11px] text-mute">Nov 13, 2024 · 04:30 AM · Line-haul Flight BLR-772</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="size-7 rounded-full bg-heritage text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    <Truck className="size-3.5" />
-                  </div>
-                  <div>
-                    <h5 className="text-[13px] font-bold text-heritage">Out for Delivery (Bengaluru Depot)</h5>
-                    <p className="text-[11px] text-mute">Expected: Tomorrow by 4:00 PM · Courier: BlueDart</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 opacity-40">
-                  <div className="size-7 rounded-full border border-line bg-well flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 text-mute">
-                    4
-                  </div>
-                  <div>
-                    <h5 className="text-[13px] font-medium text-mute">Final Delivery</h5>
-                    <p className="text-[11px] text-mute">Indiranagar, Bengaluru - 560038</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-line flex justify-end">
-                <button
-                  onClick={() => setTrackingModalOrder(null)}
-                  className="btn-primary w-full sm:w-auto h-10 px-5 text-[13px] cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL 2: MOBILE ORDERS MODAL / DRAWER (z-[70]) */}
+      {/* MODAL: MOBILE ORDERS MODAL / DRAWER */}
       {/* ======================================================== */}
       {activeMobileModal === "orders" && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
@@ -421,62 +660,81 @@ export function AccountDashboard() {
               </div>
 
               <div className="mt-4 flex-1 overflow-y-auto space-y-4 pr-1">
-                {mockOrders.map((ord) => (
-                  <div key={ord.id} className="rounded-card border border-line bg-well/70 p-3.5 space-y-3">
-                    <div className="flex items-center justify-between border-b border-line/60 pb-2 text-[12px]">
-                      <span className="font-bold text-ink">#{ord.orderNumber}</span>
-                      <span className="text-mute">{ord.placedDate}</span>
-                    </div>
+                {orders.length === 0 ? (
+                  <div className="py-12 text-center text-mute text-xs">
+                    <Package className="mx-auto size-8 text-mute/40 mb-2" />
+                    <p className="font-semibold text-ink text-[13px]">No order history available</p>
+                    <p className="mt-1">You haven&apos;t placed any orders yet.</p>
+                  </div>
+                ) : (
+                  orders.map((ord) => {
+                    const ordId = ord.order_number || ord.orderNumber || ord.id.slice(0, 8).toUpperCase();
+                    const ordDate = ord.created_at
+                      ? new Date(ord.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : ord.placedDate || "Recent";
+                    const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
+                    const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
 
-                    <div className="space-y-2">
-                      {ord.items.map((item) => (
-                        <div key={item.id} className="flex items-center gap-2.5">
-                          <div className="size-11 rounded-md bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                    return (
+                      <div key={ord.id} className="rounded-card border border-line bg-well/70 p-3.5 space-y-3">
+                        <div className="flex items-center justify-between border-b border-line/60 pb-2 text-[12px]">
+                          <span className="font-bold text-ink">#{ordId}</span>
+                          <span className="text-mute">{ordDate}</span>
+                        </div>
+
+                        {items.length > 0 && (
+                          <div className="space-y-2">
+                            {items.map((item, idx) => (
+                              <div key={item.id || idx} className="flex items-center gap-2.5">
+                                <div className="size-11 rounded-md bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
+                                  {item.img ? (
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                                  ) : (
+                                    <PartOemBadge oem={item.oem || "OEM"} size="sm" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[12px] font-semibold text-ink truncate">{item.name}</p>
+                                  <p className="text-[11px] text-mute font-mono">
+                                    OEM #{item.oem || "OEM"} · Qty: {item.qty || 1} · {inr(item.price || 0)}
+                                  </p>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12px] font-semibold text-ink truncate">{item.name}</p>
-                            <p className="text-[11px] text-mute">Qty: {item.qty} · {inr(item.price)}</p>
+                        )}
+
+                        <div className="pt-2 border-t border-line/60 flex items-center justify-between">
+                          <span className="text-[13px] font-bold text-ink">Total: {inr(ordTotal)}</span>
+                          <div className="flex items-center gap-2">
+                            {items[0] && (
+                              <button
+                                onClick={() => handleBuyAgain(items[0])}
+                                className="btn-primary h-7 px-3 text-[11px] gap-1 cursor-pointer"
+                              >
+                                <RotateCcw className="size-3" /> Reorder
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                setActiveMobileModal(null);
+                                setSelectedOrder(ord);
+                              }}
+                              className="btn-secondary h-7 px-2.5 text-[11px] cursor-pointer"
+                            >
+                              Details
+                            </button>
                           </div>
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-2 border-t border-line/60 flex items-center justify-between">
-                      <span className="text-[13px] font-bold text-ink">Total: {inr(ord.totalAmount)}</span>
-                      <div className="flex items-center gap-2">
-                        {ord.status === "in-transit" ? (
-                          <button
-                            onClick={() => {
-                              setActiveMobileModal(null);
-                              setTrackingModalOrder(ord);
-                            }}
-                            className="btn-primary h-7 px-3 text-[11px] gap-1 cursor-pointer"
-                          >
-                            <Navigation className="size-3" /> Track
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleBuyAgain(ord.items[0])}
-                            className="btn-primary h-7 px-3 text-[11px] gap-1 cursor-pointer"
-                          >
-                            <RotateCcw className="size-3" /> Reorder
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setActiveMobileModal(null);
-                            setSelectedOrder(ord);
-                          }}
-                          className="btn-secondary h-7 px-2.5 text-[11px] cursor-pointer"
-                        >
-                          Details
-                        </button>
                       </div>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>
@@ -484,7 +742,7 @@ export function AccountDashboard() {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 3: MOBILE WISHLIST MODAL / DRAWER (z-[70]) */}
+      {/* MODAL: WISHLIST MODAL / DRAWER */}
       {/* ======================================================== */}
       {activeMobileModal === "wishlist" && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
@@ -506,42 +764,70 @@ export function AccountDashboard() {
               </div>
 
               <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                {wishlist.length === 0 ? (
+                {isLoadingWishlist ? (
+                  <div className="py-12 text-center text-mute text-xs">
+                    <Loader2 className="mx-auto size-6 animate-spin text-heritage mb-2" />
+                    <p>Loading saved wishlist from database...</p>
+                  </div>
+                ) : wishlist.length === 0 ? (
                   <div className="py-12 text-center text-mute text-[13px]">
                     <Heart className="mx-auto size-8 text-mute/50 mb-2" />
-                    <p>Your wishlist is currently empty.</p>
+                    <p className="font-semibold text-ink">Your wishlist is empty</p>
+                    <p className="text-[12px] text-mute mt-1">Explore motorcycle spares and save items for your garage.</p>
+                    <Link
+                      href="/categories"
+                      onClick={() => setActiveMobileModal(null)}
+                      className="btn-primary h-8 px-4 text-[12px] mt-4 inline-flex items-center gap-1.5"
+                    >
+                      Browse Spares
+                    </Link>
                   </div>
                 ) : (
-                  wishlist.map((item) => (
-                    <div key={item.id} className="rounded-card border border-line bg-well/70 p-3.5 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="size-14 rounded-lg bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-semibold text-ink truncate">{item.name}</p>
-                          <p className="text-[11px] text-mute font-mono">OEM #{item.oem}</p>
-                          <p className="text-[13px] font-bold text-ink mt-0.5">{inr(item.price)}</p>
-                        </div>
-                      </div>
+                  wishlist.map((item) => {
+                    const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+                    const name = prod?.name || "Genuine OEM Part";
+                    const oem = prod?.oem_ref || item.product_id;
+                    const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
+                    const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
 
-                      <div className="flex flex-col items-end gap-2 shrink-0">
-                        <button
-                          onClick={() => handleAddWishlistToCart(item)}
-                          className="btn-primary h-8 px-3 text-[11px] gap-1 cursor-pointer"
-                        >
-                          <ShoppingBag className="size-3" /> Move to Bag
-                        </button>
-                        <button
-                          onClick={() => handleRemoveWishlist(item.id)}
-                          className="text-[11px] text-danger hover:underline cursor-pointer"
-                        >
-                          Remove
-                        </button>
+                    return (
+                      <div
+                        key={item.id || item.product_id}
+                        className="rounded-card border border-line bg-well/70 p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="size-14 rounded-lg bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
+                            {img ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={img} alt={name} className="h-full w-full object-contain" />
+                            ) : (
+                              <PartOemBadge oem={oem} size="sm" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-ink truncate">{name}</p>
+                            <p className="text-[11px] text-mute font-mono">OEM #{oem}</p>
+                            <p className="text-[13px] font-bold text-ink mt-0.5">{inr(price)}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2 shrink-0">
+                          <button
+                            onClick={() => handleAddWishlistToCart(item)}
+                            className="btn-primary h-8 px-3 text-[11px] gap-1 cursor-pointer"
+                          >
+                            <ShoppingBag className="size-3" /> Move to Bag
+                          </button>
+                          <button
+                            onClick={() => handleRemoveWishlist(item.product_id)}
+                            className="text-[11px] text-danger hover:underline cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -550,7 +836,7 @@ export function AccountDashboard() {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 4: MOBILE ADDRESSES MODAL / DRAWER (z-[70]) */}
+      {/* MODAL: ADDRESSES MODAL / DRAWER */}
       {/* ======================================================== */}
       {activeMobileModal === "addresses" && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
@@ -572,47 +858,58 @@ export function AccountDashboard() {
               </div>
 
               <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                {addresses.map((addr) => (
-                  <div
-                    key={addr.id}
-                    className={`rounded-card border p-3.5 space-y-2 ${
-                      addr.isDefault ? "border-heritage bg-heritage/5 ring-1 ring-heritage" : "border-line bg-well/70"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
-                        {addr.label}
-                        {addr.isDefault && (
-                          <span className="rounded bg-stock/15 text-stock px-1.5 py-0.2 text-[9px] font-semibold">
-                            Default
-                          </span>
-                        )}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setActiveMobileModal(null);
-                          setIsEditProfileOpen(true);
-                        }}
-                        className="text-[12px] text-heritage font-medium hover:underline cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                    </div>
-
-                    <p className="text-[13px] font-medium text-ink">{addr.name}</p>
-                    <p className="text-[12px] text-mute leading-relaxed">{addr.line}, {addr.city}</p>
-                    <p className="text-[12px] text-ink font-medium">{addr.phone}</p>
+                {addresses.length === 0 ? (
+                  <div className="py-8 text-center text-mute text-xs">
+                    <MapPin className="mx-auto size-8 text-mute/40 mb-2" />
+                    <p className="font-semibold text-ink text-[13px]">No delivery addresses saved yet</p>
+                    <p className="mt-1">Add a shipping address for rapid one-click spare checkouts.</p>
                   </div>
-                ))}
+                ) : (
+                  addresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`rounded-card border p-3.5 space-y-2 ${
+                        addr.is_default ? "border-heritage bg-heritage/5 ring-1 ring-heritage" : "border-line bg-well/70"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
+                          {addr.label}
+                          {addr.is_default && (
+                            <span className="rounded bg-stock/15 text-stock px-1.5 py-0.5 text-[9px] font-semibold">
+                              Default
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          onClick={() => handleDeleteAddress(addr.id)}
+                          className="text-[12px] text-danger hover:underline cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+
+                      <p className="text-[13px] font-medium text-ink">{addr.recipient_name}</p>
+                      <p className="text-[12px] text-mute leading-relaxed">
+                        {addr.address_line1}
+                        {addr.address_line2 ? `, ${addr.address_line2}` : ""}
+                        {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                        <br />
+                        {addr.city}, {addr.state} - {addr.postal_code}
+                      </p>
+                      <p className="text-[12px] text-ink font-medium">{addr.phone}</p>
+                    </div>
+                  ))
+                )}
               </div>
 
               <div className="mt-4 pt-3 border-t border-line">
                 <button
                   onClick={() => {
                     setActiveMobileModal(null);
-                    showToast("Add new address form opened");
+                    setIsAddAddressOpen(true);
                   }}
-                  className="btn-secondary w-full h-10 text-[13px] font-semibold gap-1.5 cursor-pointer"
+                  className="btn-primary w-full h-10 text-[13px] font-semibold gap-1.5 cursor-pointer"
                 >
                   <Plus className="size-4" /> Add New Address
                 </button>
@@ -623,7 +920,7 @@ export function AccountDashboard() {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 5: MOBILE HELP CENTER MODAL / DRAWER (z-[70]) */}
+      {/* MODAL: HELP CENTER MODAL */}
       {/* ======================================================== */}
       {activeMobileModal === "help" && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
@@ -634,7 +931,7 @@ export function AccountDashboard() {
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div className="flex items-center gap-2">
                   <Headphones className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">RoyalSpares 24x7 Help Center</h3>
+                  <h3 className="text-[16px] font-bold text-ink">RoyalSpares Rider Support</h3>
                 </div>
                 <button
                   onClick={() => setActiveMobileModal(null)}
@@ -645,61 +942,39 @@ export function AccountDashboard() {
               </div>
 
               <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                {/* Instant WhatsApp Support */}
                 <div className="rounded-card border border-stock/30 bg-stock/5 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[13px] text-stock flex items-center gap-1.5">
-                      <MessageSquare className="size-4" /> Instant WhatsApp Helpline
+                      <MessageSquare className="size-4" /> Technician Help Desk
                     </span>
                     <span className="rounded bg-stock/20 text-stock text-[9px] font-bold px-1.5 py-0.2">Online</span>
                   </div>
                   <p className="text-[12px] text-mute leading-normal">
-                    Connect directly with our technicians for fitment verification and courier status.
+                    Connect directly with our mechanics for chassis fitment, wiring, and OEM compatibility assistance.
                   </p>
-                  <button
-                    onClick={() => {
-                      setActiveMobileModal(null);
-                      showToast("Connecting to WhatsApp desk...");
-                    }}
-                    className="btn-primary h-8 w-full text-[12px] gap-1.5 cursor-pointer"
+                  <a
+                    href="https://wa.me/919845018274?text=Hello%20RoyalSpares%2C%20I%20need%20part%20fitment%20help"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-primary h-8 w-full text-[12px] gap-1.5 cursor-pointer justify-center"
                   >
-                    <Send className="size-3" /> Start WhatsApp Chat
-                  </button>
+                    <Send className="size-3" /> Chat on WhatsApp
+                  </a>
                 </div>
 
-                {/* Direct Dial Desk */}
                 <div className="rounded-card border border-line bg-well p-3.5 flex items-center justify-between">
                   <div>
                     <h5 className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
-                      <PhoneCall className="size-3.5 text-heritage" /> Support Phone Desk
+                      <PhoneCall className="size-3.5 text-heritage" /> Direct Toll-Free Helpline
                     </h5>
-                    <p className="text-[11px] text-mute">Toll-free: 1800-420-7727 (9 AM – 9 PM)</p>
+                    <p className="text-[11px] text-mute">1800-420-7727 (Mon – Sat, 9 AM – 8 PM)</p>
                   </div>
-                  <button
-                    onClick={() => alert("Calling RoyalSpares Toll-Free Desk: 1800-420-7727")}
-                    className="btn-secondary h-8 px-3 text-[11px] cursor-pointer"
+                  <a
+                    href="tel:18004207727"
+                    className="btn-secondary h-8 px-3 text-[11px] cursor-pointer inline-flex items-center"
                   >
                     Call
-                  </button>
-                </div>
-
-                {/* Frequently Asked Inquiries */}
-                <div className="rounded-card border border-line bg-canvas p-3.5 space-y-2">
-                  <h5 className="text-[13px] font-bold text-ink">Popular FAQs</h5>
-                  <ul className="space-y-2 text-[12px] text-mute">
-                    <li className="flex items-center justify-between cursor-pointer hover:text-ink py-1 border-b border-line/60">
-                      <span>How to verify OEM part number compatibility?</span>
-                      <ChevronRight className="size-3.5" />
-                    </li>
-                    <li className="flex items-center justify-between cursor-pointer hover:text-ink py-1 border-b border-line/60">
-                      <span>10-day easy return policy details</span>
-                      <ChevronRight className="size-3.5" />
-                    </li>
-                    <li className="flex items-center justify-between cursor-pointer hover:text-ink py-1">
-                      <span>B2B GST invoice input credit claims</span>
-                      <ChevronRight className="size-3.5" />
-                    </li>
-                  </ul>
+                  </a>
                 </div>
               </div>
             </div>
@@ -708,121 +983,81 @@ export function AccountDashboard() {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 6: DELETE ACCOUNT CONFIRMATION + COUNTDOWN (z-[70]) */}
+      {/* MODAL: DELETE ACCOUNT CONFIRMATION */}
       {/* ======================================================== */}
       {isDeleteAccountOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-ink/50 backdrop-blur-sm transition-opacity"
             onClick={() => {
-              if (deleteCountdown !== null) {
-                handleCancelDeleteCountdown();
-              } else {
-                setIsDeleteAccountOpen(false);
-              }
+              if (!isDeleting) setIsDeleteAccountOpen(false);
             }}
           />
           <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="relative w-full max-w-md rounded-t-[24px] sm:rounded-panel border border-danger/30 bg-canvas p-6 shadow-2xl space-y-4">
               <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-1 sm:hidden" />
 
-              {/* Countdown active */}
-              {deleteCountdown !== null && deleteCountdown > 0 ? (
-                <div className="flex flex-col items-center text-center space-y-5 py-2">
-                  {/* Circular countdown ring */}
-                  <div className="relative size-24">
-                    <svg className="size-24 -rotate-90" viewBox="0 0 96 96">
-                      <circle
-                        cx="48" cy="48" r="42"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        className="text-line"
-                      />
-                      <circle
-                        cx="48" cy="48" r="42"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        className="text-danger transition-all duration-1000 ease-linear"
-                        strokeDasharray={2 * Math.PI * 42}
-                        strokeDashoffset={2 * Math.PI * 42 * (1 - deleteCountdown / 15)}
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <Trash2 className="size-5 text-danger mb-0.5" />
-                      <span className="text-2xl font-bold text-danger tabular-nums">{deleteCountdown}</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className="text-[17px] font-bold text-ink">Account Deletion in Progress</h3>
-                    <p className="text-[13px] text-mute mt-1 leading-relaxed max-w-xs mx-auto">
-                      Your account <strong className="text-ink">{userProfile.email}</strong> will be permanently deleted in{" "}
-                      <strong className="text-danger">{deleteCountdown}s</strong>. All data including orders, garage, and addresses will be erased.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCancelDeleteCountdown}
-                    className="w-full h-11 rounded-control border-2 border-ink bg-canvas text-ink text-[14px] font-bold hover:bg-well transition-colors cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <X className="size-4" />
-                    Cancel — Keep My Account
-                  </button>
+              <div className="flex items-start gap-3 text-danger">
+                <div className="size-10 rounded-full bg-danger/10 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertTriangle className="size-5 text-danger" />
                 </div>
-              ) : (
-                /* Initial confirmation prompt */
-                <>
-                  <div className="flex items-center gap-3 text-danger">
-                    <div className="size-10 rounded-full bg-danger/10 flex items-center justify-center shrink-0">
-                      <AlertTriangle className="size-5 text-danger" />
-                    </div>
-                    <div>
-                      <h3 className="text-[17px] font-bold text-ink">Delete Account &amp; Data?</h3>
-                      <p className="text-[12px] text-mute">Irreversible security action</p>
-                    </div>
-                  </div>
+                <div>
+                  <h3 className="text-[17px] font-bold text-ink">
+                    Delete your account permanently? This cannot be undone.
+                  </h3>
+                  <p className="text-[12px] text-mute mt-1">
+                    Your account and associated database records will be permanently erased.
+                  </p>
+                </div>
+              </div>
 
-                  <div className="rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[12px] text-ink/90 leading-relaxed">
-                    Are you sure you want to permanently delete your RoyalSpares account for <strong>{userProfile.email}</strong>?
-                    All saved garage vehicles, order invoices, delivery addresses, and fitment data will be permanently erased.
-                  </div>
+              <div className="rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[12px] text-ink/90 leading-relaxed">
+                Are you sure you want to permanently delete your account for <strong>{userProfile.email || currentUser?.email}</strong>? All your data across profile, orders, and wishlist will be permanently removed.
+              </div>
 
-                  <div className="flex items-center justify-end gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsDeleteAccountOpen(false)}
-                      className="btn-secondary h-9 px-4 text-[13px] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmDeleteAccount}
-                      className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-control bg-danger text-white text-[13px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-sm"
-                    >
-                      <Trash2 className="size-3.5" />
-                      <span>Permanently Delete</span>
-                    </button>
-                  </div>
-                </>
-              )}
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setIsDeleteAccountOpen(false)}
+                  className="btn-secondary h-10 px-4 text-[13px] cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={handleDeleteAccount}
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-control bg-danger text-white text-[13px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-sm disabled:opacity-50"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Deleting account...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="size-4" />
+                      <span>Delete Account Permanently</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* EDIT PROFILE MODAL (z-[70]) */}
+      {/* ======================================================== */}
+      {/* MODAL: EDIT PROFILE */}
+      {/* ======================================================== */}
       {isEditProfileOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
           <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setIsEditProfileOpen(false)} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="text-[16px] font-bold text-ink">Edit Profile &amp; Contact</h3>
+                <h3 className="text-[16px] font-bold text-ink">Edit Rider Profile</h3>
                 <button
                   onClick={() => setIsEditProfileOpen(false)}
                   className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
@@ -831,14 +1066,7 @@ export function AccountDashboard() {
                 </button>
               </div>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setIsEditProfileOpen(false);
-                  showToast("Profile details saved successfully");
-                }}
-                className="mt-4 space-y-4"
-              >
+              <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
                 <div>
                   <label className="text-[12px] text-mute font-medium block mb-1">Full Name</label>
                   <input
@@ -851,24 +1079,24 @@ export function AccountDashboard() {
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Email Address</label>
+                  <label className="text-[12px] text-mute font-medium block mb-1">Email Address (Database ID)</label>
                   <input
                     type="email"
                     value={userProfile.email}
-                    onChange={(e) => setUserProfile({ ...userProfile, email: e.target.value })}
-                    className="field h-10 text-[13px]"
-                    required
+                    disabled
+                    className="field h-10 text-[13px] bg-well text-mute cursor-not-allowed"
                   />
+                  <p className="text-[11px] text-mute mt-1">Verified login email tied to your database record.</p>
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Phone (with SMS/WhatsApp)</label>
+                  <label className="text-[12px] text-mute font-medium block mb-1">Phone Number</label>
                   <input
                     type="tel"
                     value={userProfile.phone}
+                    placeholder="+91 98765 43210"
                     onChange={(e) => setUserProfile({ ...userProfile, phone: e.target.value })}
                     className="field h-10 text-[13px]"
-                    required
                   />
                 </div>
 
@@ -881,7 +1109,7 @@ export function AccountDashboard() {
                     Cancel
                   </button>
                   <button type="submit" className="btn-primary h-9 px-4 text-[13px] cursor-pointer">
-                    Save Changes
+                    Save to Database
                   </button>
                 </div>
               </form>
@@ -890,7 +1118,154 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* VIEW ORDER DETAILS MODAL (z-[70]) */}
+      {/* ======================================================== */}
+      {/* MODAL: ADD NEW ADDRESS */}
+      {/* ======================================================== */}
+      {isAddAddressOpen && (
+        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setIsAddAddressOpen(false)} />
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-line pb-3">
+                <h3 className="text-[16px] font-bold text-ink">Add Delivery Address</h3>
+                <button
+                  onClick={() => setIsAddAddressOpen(false)}
+                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveAddress} className="mt-4 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">Address Label</label>
+                    <input
+                      type="text"
+                      value={newAddress.label}
+                      placeholder="Home / Workshop / Garage"
+                      onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
+                      className="field h-9 text-[13px]"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">Contact Phone</label>
+                    <input
+                      type="tel"
+                      value={newAddress.phone}
+                      placeholder={userProfile.phone || "+91 98765 43210"}
+                      onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
+                      className="field h-9 text-[13px]"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[12px] text-mute font-medium block mb-1">Recipient Name</label>
+                  <input
+                    type="text"
+                    value={newAddress.recipient_name}
+                    placeholder={userProfile.name || "Recipient Full Name"}
+                    onChange={(e) => setNewAddress({ ...newAddress, recipient_name: e.target.value })}
+                    className="field h-9 text-[13px]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[12px] text-mute font-medium block mb-1">Address Line 1 (House No., Street)</label>
+                  <input
+                    type="text"
+                    value={newAddress.address_line1}
+                    placeholder="e.g. Flat 302, Green Glen Layout"
+                    onChange={(e) => setNewAddress({ ...newAddress, address_line1: e.target.value })}
+                    className="field h-9 text-[13px]"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">Address Line 2 (Optional)</label>
+                    <input
+                      type="text"
+                      value={newAddress.address_line2}
+                      placeholder="Area, Sector"
+                      onChange={(e) => setNewAddress({ ...newAddress, address_line2: e.target.value })}
+                      className="field h-9 text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">Landmark (Optional)</label>
+                    <input
+                      type="text"
+                      value={newAddress.landmark}
+                      placeholder="e.g. Near Water Tank"
+                      onChange={(e) => setNewAddress({ ...newAddress, landmark: e.target.value })}
+                      className="field h-9 text-[13px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">City</label>
+                    <input
+                      type="text"
+                      value={newAddress.city}
+                      placeholder="Bengaluru"
+                      onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
+                      className="field h-9 text-[13px]"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">State</label>
+                    <input
+                      type="text"
+                      value={newAddress.state}
+                      placeholder="Karnataka"
+                      onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })}
+                      className="field h-9 text-[13px]"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[12px] text-mute font-medium block mb-1">PIN Code</label>
+                    <input
+                      type="text"
+                      value={newAddress.postal_code}
+                      placeholder="560001"
+                      onChange={(e) => setNewAddress({ ...newAddress, postal_code: e.target.value })}
+                      className="field h-9 text-[13px]"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddAddressOpen(false)}
+                    className="btn-secondary h-9 px-4 text-[13px] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-primary h-9 px-4 text-[13px] cursor-pointer">
+                    Save Address
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: ORDER DETAILS */}
+      {/* ======================================================== */}
       {selectedOrder && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
           <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setSelectedOrder(null)} />
@@ -899,8 +1274,18 @@ export function AccountDashboard() {
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div>
                   <span className="text-[11px] font-semibold text-mute">Order Details</span>
-                  <h3 className="text-[16px] font-bold text-ink">Order #{selectedOrder.orderNumber}</h3>
-                  <p className="text-[12px] text-mute">Placed on {selectedOrder.placedDate}</p>
+                  <h3 className="text-[16px] font-bold text-ink">
+                    Order #{selectedOrder.order_number || selectedOrder.orderNumber || selectedOrder.id.slice(0, 8).toUpperCase()}
+                  </h3>
+                  <p className="text-[12px] text-mute">
+                    {selectedOrder.created_at
+                      ? new Date(selectedOrder.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "Recent Order"}
+                  </p>
                 </div>
                 <button
                   onClick={() => setSelectedOrder(null)}
@@ -912,63 +1297,70 @@ export function AccountDashboard() {
 
               {/* Items List */}
               <div className="mt-4 space-y-3 max-h-[50vh] overflow-y-auto pr-1">
-                {selectedOrder.items.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-3 p-3 rounded-card border border-line bg-well">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="size-12 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                {Array.isArray(selectedOrder.items) && selectedOrder.items.length > 0 ? (
+                  selectedOrder.items.map((item: DbOrderItem, idx: number) => (
+                    <div
+                      key={item.id || idx}
+                      className="flex items-center justify-between gap-3 p-3 rounded-card border border-line bg-well"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="size-12 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
+                          {item.img ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                          ) : (
+                            <PartOemBadge oem={item.oem || "OEM"} size="sm" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-medium text-ink truncate">{item.name}</p>
+                          <p className="text-[11px] text-mute truncate">
+                            OEM #{item.oem || "OEM"} · Qty: {item.qty || 1}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-ink truncate">{item.name}</p>
-                        <p className="text-[11px] text-mute truncate">OEM #{item.oem} · Qty: {item.qty}</p>
+                      <div className="text-right shrink-0">
+                        <p className="text-[13px] font-bold text-ink">{inr((item.price || 0) * (item.qty || 1))}</p>
+                        <button
+                          onClick={() => handleBuyAgain(item)}
+                          className="text-[12px] font-semibold text-heritage hover:underline cursor-pointer"
+                        >
+                          Buy Again
+                        </button>
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-[13px] font-bold text-ink">{inr(item.price * item.qty)}</p>
-                      <button
-                        onClick={() => handleBuyAgain(item)}
-                        className="text-[12px] font-semibold text-heritage hover:underline cursor-pointer"
-                      >
-                        Buy Again
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="text-[13px] text-mute py-4 text-center">Items recorded in invoice.</p>
+                )}
               </div>
 
               {/* Price Breakdown */}
               <div className="mt-4 pt-3 border-t border-line text-[12px] space-y-1 text-mute">
                 <div className="flex justify-between">
+                  <span>Status:</span>
+                  <span className="text-ink font-semibold">{selectedOrder.status || "Confirmed"}</span>
+                </div>
+                <div className="flex justify-between">
                   <span>Subtotal:</span>
-                  <span className="text-ink font-semibold">{inr(selectedOrder.totalAmount)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Shipping (Standard Ground):</span>
-                  <span className="text-stock font-semibold">FREE (Order promo)</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>GST (18% Input Tax Credit):</span>
-                  <span className="text-ink">Included in price</span>
+                  <span className="text-ink font-semibold">
+                    {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[14px] text-ink font-bold pt-2 border-t border-line/60">
-                  <span>Grand Total:</span>
-                  <span>{inr(selectedOrder.totalAmount)}</span>
+                  <span>Total Amount:</span>
+                  <span>
+                    {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-line flex items-center justify-between">
-                <button
-                  onClick={() => handleDownloadInvoice(selectedOrder.orderNumber)}
-                  className="inline-flex items-center gap-1.5 text-[12px] font-mono font-medium text-mute hover:text-ink cursor-pointer"
-                >
-                  <Download className="size-3.5" /> Invoice (PDF)
-                </button>
+              <div className="mt-5 pt-3 border-t border-line flex items-center justify-end">
                 <button
                   onClick={() => setSelectedOrder(null)}
-                  className="btn-secondary h-9 px-4 text-[13px] cursor-pointer"
+                  className="btn-primary h-9 px-5 text-[13px] cursor-pointer"
                 >
-                  Done
+                  Close
                 </button>
               </div>
             </div>
@@ -976,7 +1368,9 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* TOP USER PROFILE HEADER CARD */}
+      {/* ======================================================== */}
+      {/* TOP USER PROFILE HEADER CARD (DB-DRIVEN) */}
+      {/* ======================================================== */}
       <section className="shell pt-6 md:pt-8 lg:pt-10">
         <div className="rounded-card border border-line bg-canvas p-5 md:p-6 lg:p-7 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -984,7 +1378,7 @@ export function AccountDashboard() {
               {/* Avatar with Verified Shield */}
               <div className="relative">
                 <div className="size-14 sm:size-16 rounded-full bg-heritage text-white flex items-center justify-center font-bold text-lg sm:text-xl shrink-0 shadow-inner">
-                  RI
+                  {initials}
                 </div>
                 <span className="absolute bottom-0 right-0 grid size-5 place-items-center rounded-full bg-canvas border border-line text-stock shadow-sm">
                   <CheckCircle className="size-3.5 text-stock fill-stock/20" />
@@ -993,7 +1387,9 @@ export function AccountDashboard() {
 
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">{userProfile.name}</h1>
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+                    {userProfile.name || "Motorcycle Rider"}
+                  </h1>
                   <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
                     {userProfile.clubTier}
                   </span>
@@ -1001,44 +1397,68 @@ export function AccountDashboard() {
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-mute">
                   <span>{userProfile.email}</span>
-                  <span className="text-line hidden sm:inline">·</span>
-                  <span>{userProfile.phone}</span>
-                  <span className="text-line hidden md:inline">·</span>
-                  <span className="text-[12px] text-mute/80 hidden md:inline">
-                    Member since {userProfile.memberSince}
-                  </span>
+                  {userProfile.phone && (
+                    <>
+                      <span className="text-line hidden sm:inline">·</span>
+                      <span>{userProfile.phone}</span>
+                    </>
+                  )}
+                  {userProfile.memberSince && (
+                    <>
+                      <span className="text-line hidden md:inline">·</span>
+                      <span className="text-[12px] text-mute/80 hidden md:inline">
+                        Member since {userProfile.memberSince}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
-            <button
-              onClick={() => setIsEditProfileOpen(true)}
-              className="btn-secondary h-9 text-[13px] gap-1.5 self-start sm:self-auto cursor-pointer"
-            >
-              <Edit3 className="size-3.5" />
-              <span>Edit Profile</span>
-            </button>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <button
+                onClick={() => setIsEditProfileOpen(true)}
+                className="btn-secondary h-9 text-[13px] gap-1.5 cursor-pointer"
+              >
+                <Edit3 className="size-3.5" />
+                <span>Edit Profile</span>
+              </button>
+              <button
+                onClick={handleSignOut}
+                className="btn-secondary h-9 text-[13px] gap-1.5 cursor-pointer text-mute hover:text-ink"
+                title="Sign Out"
+              >
+                <LogOut className="size-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* MOBILE-ONLY TOP 4 QUICK ACTION TILES (< 768px) */}
+      {/* ======================================================== */}
+      {/* MOBILE-ONLY TOP QUICK TILES (< 768px) */}
+      {/* ======================================================== */}
       <section className="shell mt-4 md:hidden">
         <div className="grid grid-cols-2 gap-3">
-          {/* Tile 1: Your Orders */}
+          {/* Tile 1: Orders */}
           <button
             onClick={() => setActiveMobileModal("orders")}
             className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
           >
             <div className="relative grid size-10 place-items-center rounded-xl bg-heritage/10 text-heritage shrink-0">
               <Package className="size-5" />
-              <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
-                {mockOrders.length}
-              </span>
+              {orders.length > 0 && (
+                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
+                  {orders.length}
+                </span>
+              )}
             </div>
             <div className="min-w-0">
               <span className="text-[13px] font-semibold text-ink block">Your Orders</span>
-              <span className="text-[11px] text-mute block truncate">Track & reorder</span>
+              <span className="text-[11px] text-mute block truncate">
+                {orders.length > 0 ? `${orders.length} orders` : "Order history"}
+              </span>
             </div>
           </button>
 
@@ -1057,7 +1477,9 @@ export function AccountDashboard() {
             </div>
             <div className="min-w-0">
               <span className="text-[13px] font-semibold text-ink block">Wishlist</span>
-              <span className="text-[11px] text-mute block truncate">Saved parts</span>
+              <span className="text-[11px] text-mute block truncate">
+                {wishlist.length > 0 ? `${wishlist.length} saved` : "Saved parts"}
+              </span>
             </div>
           </button>
 
@@ -1075,7 +1497,7 @@ export function AccountDashboard() {
             </div>
           </button>
 
-          {/* Tile 4: Help Center */}
+          {/* Tile 4: Help */}
           <button
             onClick={() => setActiveMobileModal("help")}
             className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
@@ -1084,113 +1506,19 @@ export function AccountDashboard() {
               <Headphones className="size-5" />
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] font-semibold text-ink block">Help Center</span>
-              <span className="text-[11px] text-mute block truncate">24×7 support</span>
+              <span className="text-[13px] font-semibold text-ink block">Help Desk</span>
+              <span className="text-[11px] text-mute block truncate">Direct support</span>
             </div>
           </button>
         </div>
       </section>
 
-      {/* ACTIVE LIVE TRANSIT BANNER CARD (FIXED TRACK SHIPMENT BUTTON ON MOBILE) */}
-      <section className="shell mt-6">
-        <div className="rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm">
-          {/* Header of transit card */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-            <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-stock" />
-              <span className="text-[12px] font-semibold text-stock">
-                In transit · #{mockOrders[0].orderNumber}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="text-[12px] font-semibold text-ink">Total: {inr(mockOrders[0].totalAmount)}</span>
-              <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] text-mute hidden sm:inline">
-                Standard Ground
-              </span>
-            </div>
-          </div>
-
-          {/* Stepper details */}
-          <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg md:text-xl font-bold text-ink">Arriving Tomorrow by 4:00 PM</h2>
-              <p className="text-[12px] text-mute mt-0.5">
-                Classic 350 Sprocket Kit + 1 more OEM part · {mockOrders[0].courier} (AWB: {mockOrders[0].awb})
-              </p>
-            </div>
-          </div>
-
-          {/* Stepper Progress Bar */}
-          <div className="mt-5 space-y-2">
-            <div className="relative h-2 w-full rounded-full bg-well overflow-hidden">
-              <div className="h-full rounded-full bg-heritage transition-all duration-500 w-[65%]" />
-            </div>
-            <div className="flex justify-between text-[11px] text-mute">
-              <span className="flex items-center gap-1 text-stock font-semibold">
-                <Check className="size-3" /> Confirmed
-              </span>
-              <span className="flex items-center gap-1 text-stock font-semibold">
-                <Check className="size-3" /> Shipped (BLR Hub)
-              </span>
-              <span className="flex items-center gap-1 text-heritage font-bold">
-                <Truck className="size-3" /> Out for Delivery
-              </span>
-            </div>
-          </div>
-
-          {/* Product inside transit card */}
-          <div className="mt-5 rounded-control border border-line bg-well p-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="size-12 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mockOrders[0].items[0].img}
-                  alt={mockOrders[0].items[0].name}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-[13px] font-semibold text-ink truncate">
-                  {mockOrders[0].items[0].name} &amp; Oil Filter Assembly
-                </h4>
-                <p className="text-[11px] text-mute truncate">
-                  SKU: RE-DRV-99382 · OEM Certified · Qty: 1 Kit + 2 Consumables
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Action buttons: Responsive & Fixed for Mobile */}
-          <div className="mt-5 flex items-center gap-3">
-            <button
-              onClick={() => setTrackingModalOrder(mockOrders[0])}
-              className="flex-[2] btn-primary h-11 text-[13px] sm:text-[14px] font-semibold gap-2 shadow-sm cursor-pointer justify-center"
-            >
-              <Navigation className="size-4" />
-              <span>Track Order</span>
-            </button>
-
-            <button
-              onClick={() => setSelectedOrder(mockOrders[0])}
-              className="flex-1 btn-secondary h-11 text-[13px] sm:text-[14px] font-medium justify-center cursor-pointer"
-            >
-              <span>Details</span>
-              <ChevronRight className="size-3.5" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* DESKTOP & TABLET: 6-GRID / 4-GRID QUICK ACCESS CARDS */}
+      {/* ======================================================== */}
+      {/* DESKTOP & TABLET: QUICK ACCESS CARDS */}
+      {/* ======================================================== */}
       <section className="shell mt-6 hidden md:block">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-[14px] font-semibold text-ink">Account Overview</h3>
-          <span className="text-[12px] text-mute">Overview &amp; Preferences</span>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Card 1: Your Orders */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1: Orders */}
           <div
             onClick={() => setActiveMobileModal("orders")}
             className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
@@ -1200,382 +1528,419 @@ export function AccountDashboard() {
                 <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
                   <Package className="size-4 text-heritage" />
                 </div>
-                <span className="rounded bg-stock/10 px-2 py-0.5 text-[10px] font-semibold text-stock">
-                  1 Active
+                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
+                  {orders.length} Total
                 </span>
               </div>
               <h4 className="text-[15px] font-semibold text-ink mt-3">Your Orders</h4>
               <p className="text-[12px] text-mute mt-1 leading-normal">
-                Track current shipments, request returns, or reorder genuine OEM assemblies.
+                View your purchase history, invoices, and reorder genuine consumables.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-line/60">
               <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                <span className="size-1.5 rounded-full bg-stock" /> #RS-884920 · Arriving Tomorrow
+                {orders.length > 0 ? `${orders.length} recorded orders` : "No order history available"}
               </span>
             </div>
           </div>
 
-          {/* Card 2: Saved Addresses */}
-          <div
-            onClick={() => setActiveMobileModal("addresses")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <MapPin className="size-4 text-heritage" />
-                </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
-                  2 Saved
-                </span>
-              </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Delivery Addresses</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                Manage delivery locations and set dispatch defaults for doorstep spares.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded truncate max-w-full">
-                Default: Indiranagar, Bengaluru - 560038
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: Payments & GST */}
-          <div className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <CreditCard className="size-4 text-heritage" />
-                </div>
-                <span className="rounded bg-stock/10 px-2 py-0.5 text-[10px] font-semibold text-stock">
-                  GST Active
-                </span>
-              </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Payment Methods</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                Saved UPI accounts, corporate GSTIN, and verified workshop billing handles.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                <ShieldCheck className="size-3 text-stock" /> HDFC •••• 4019 &amp; 1 UPI ID
-              </span>
-            </div>
-          </div>
-
-          {/* Card 4: Wishlist & Saved Parts */}
+          {/* Card 2: Wishlist */}
           <div
             onClick={() => setActiveMobileModal("wishlist")}
             className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
           >
             <div>
               <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <Heart className="size-4 text-heritage" />
+                <div className="size-9 rounded-control bg-pink-50 flex items-center justify-center text-pink-600">
+                  <Heart className="size-4" />
                 </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
-                  {wishlist.length} Spares
+                <span className="rounded bg-pink-50 text-pink-600 px-2 py-0.5 text-[10px] font-semibold">
+                  {wishlist.length} Items
                 </span>
               </div>
               <h4 className="text-[15px] font-semibold text-ink mt-3">Wishlist &amp; Saved Parts</h4>
               <p className="text-[12px] text-mute mt-1 leading-normal">
-                Saved OEM parts, price drops, and reserved assemblies for your next tune-up.
+                Parts saved to your database wishlist for upcoming motorcycle services.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-line/60">
               <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded truncate max-w-full">
-                {wishlist.length} items · Classic Touring Mirrors &amp; Filters
+                {wishlist.length > 0 ? `${wishlist.length} parts in wishlist` : "Wishlist is empty"}
               </span>
             </div>
           </div>
 
-          {/* Card 5: Returns & Refunds (Desktop) */}
-          <div className="card card-hover p-4 bg-canvas border border-line rounded-card hidden lg:flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <RotateCcw className="size-4 text-heritage" />
-                </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
-                  Policy 10D
-                </span>
-              </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Returns &amp; Refunds</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                10-day hassle-free fitment returns &amp; replacement refund status.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                <span className="size-1.5 rounded-full bg-stock" /> No active returns currently pending
-              </span>
-            </div>
-          </div>
-
-          {/* Card 6: Help & Support (Desktop) */}
+          {/* Card 3: Saved Addresses */}
           <div
-            onClick={() => setActiveMobileModal("help")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card hidden lg:flex flex-col justify-between cursor-pointer"
+            onClick={() => setActiveMobileModal("addresses")}
+            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
           >
             <div>
               <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <Headphones className="size-4 text-heritage" />
+                <div className="size-9 rounded-control bg-blue-50 flex items-center justify-center text-blue-600">
+                  <MapPin className="size-4" />
+                </div>
+                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
+                  {addresses.length} Saved
+                </span>
+              </div>
+              <h4 className="text-[15px] font-semibold text-ink mt-3">Delivery Addresses</h4>
+              <p className="text-[12px] text-mute mt-1 leading-normal">
+                Manage doorstep shipping addresses for quick spare parts deliveries.
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-line/60">
+              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded truncate max-w-full">
+                {addresses.length > 0 ? `${addresses.length} saved addresses` : "No saved addresses"}
+              </span>
+            </div>
+          </div>
+
+          {/* Card 4: Help Desk */}
+          <div
+            onClick={() => setActiveMobileModal("help")}
+            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="size-9 rounded-control bg-amber-50 flex items-center justify-center text-amber-600">
+                  <Headphones className="size-4" />
                 </div>
                 <span className="rounded bg-stock/10 px-2 py-0.5 text-[10px] font-semibold text-stock">
-                  Instant
+                  Active
                 </span>
               </div>
               <h4 className="text-[15px] font-semibold text-ink mt-3">Help &amp; Support</h4>
               <p className="text-[12px] text-mute mt-1 leading-normal">
-                24x7 RoyalSpares Desk, fitment questions, and warranty claims.
+                24x7 RoyalSpares Desk, fitment questions, and chassis verification.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-line/60">
               <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                <MessageSquare className="size-3 text-heritage" /> Live Chat &amp; Ticket Desk
+                <MessageSquare className="size-3 text-heritage" /> WhatsApp Desk &amp; Toll-Free
               </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SAVED MOTORCYCLE GARAGE BANNER CARD */}
-      <section className="shell mt-6">
-        <div className="rounded-card border border-line bg-canvas p-4 sm:p-5 flex items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 sm:size-11 rounded-control bg-heritage/10 text-heritage flex items-center justify-center shrink-0">
-              <Bike className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h4 className="text-[14px] sm:text-[15px] font-semibold text-ink truncate">
-                  Interceptor 650 (Mark 2 Chrome)
-                </h4>
-                <span className="rounded bg-well px-1.5 py-0.2 text-[10px] font-medium text-mute hidden sm:inline">
-                  Primary bike
-                </span>
-              </div>
-              <p className="text-[12px] text-mute mt-0.5 truncate">
-                VIN: ME3U3S5C8K1029 · Model Year: 2021 · 648cc Parallel Twin
-              </p>
-            </div>
+      {/* ======================================================== */}
+      {/* REAL ORDER HISTORY (DATABASE-DRIVEN) */}
+      {/* ======================================================== */}
+      <section className="shell mt-8">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-lg font-bold text-ink">Order History</h3>
+            <p className="text-[12px] text-mute">
+              Real orders and part purchases recorded under your database profile.
+            </p>
           </div>
-
-          <Link
-            href="/bikes/interceptor-650"
-            className="btn-secondary h-8 px-3 text-[12px] gap-1 shrink-0 cursor-pointer"
-          >
-            <span>Garage</span>
-            <ChevronRight className="size-3" />
-          </Link>
+          {orders.length > 0 && (
+            <button
+              onClick={() => setActiveMobileModal("orders")}
+              className="link-action text-[13px] cursor-pointer"
+            >
+              View all ({orders.length}) <ChevronRight className="size-3.5" />
+            </button>
+          )}
         </div>
+
+        {isLoadingOrders ? (
+          <div className="rounded-card border border-line bg-canvas p-10 text-center">
+            <Loader2 className="mx-auto size-7 animate-spin text-heritage mb-2" />
+            <p className="text-[13px] text-mute">Querying database order records...</p>
+          </div>
+        ) : orders.length === 0 ? (
+          <div className="rounded-card border border-line bg-canvas p-10 sm:p-12 text-center shadow-sm">
+            <div className="size-14 rounded-2xl bg-well border border-line mx-auto flex items-center justify-center text-mute mb-3">
+              <Package className="size-7 text-mute/50" />
+            </div>
+            <h4 className="text-base font-bold text-ink">No order history available</h4>
+            <p className="text-[13px] text-mute mt-1.5 max-w-sm mx-auto leading-relaxed">
+              You haven&apos;t placed any spare parts orders yet. Once you place an order, its complete details and invoices
+              will appear here.
+            </p>
+            <Link
+              href="/categories"
+              className="btn-primary h-9 px-4 text-[13px] mt-5 inline-flex items-center gap-1.5"
+            >
+              <ShoppingBag className="size-4" />
+              <span>Browse Motorcycle Spares</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {orders.map((ord) => {
+              const ordId = ord.order_number || ord.orderNumber || ord.id.slice(0, 8).toUpperCase();
+              const ordDate = ord.created_at
+                ? new Date(ord.created_at).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })
+                : ord.placedDate || "Recent";
+              const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
+              const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
+
+              return (
+                <div key={ord.id} className="rounded-card border border-line bg-canvas p-5 shadow-sm space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 border-b border-line pb-3 text-[12px]">
+                    <div>
+                      <span className="text-mute block text-[11px]">Order placed</span>
+                      <span className="font-semibold text-ink">{ordDate}</span>
+                    </div>
+                    <div>
+                      <span className="text-mute block text-[11px]">Total amount</span>
+                      <span className="font-semibold text-ink">{inr(ordTotal)}</span>
+                    </div>
+                    <div>
+                      <span className="text-mute block text-[11px]">Ship to</span>
+                      <span className="font-semibold text-ink truncate block">
+                        {ord.shipping_address || ord.shipTo || userProfile.name}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-mute block text-[11px]">Order ID</span>
+                      <span className="font-bold text-ink">#{ordId}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[13px]">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="size-4 text-stock" />
+                      <span className="font-semibold text-ink">{ord.status || "Order Confirmed"}</span>
+                    </div>
+                  </div>
+
+                  {items.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2">
+                      <div className="md:col-span-8 space-y-2">
+                        {items.map((item, idx) => (
+                          <div key={item.id || idx} className="flex items-center gap-3">
+                            <div className="size-12 rounded-lg bg-well border border-line p-1 shrink-0 flex items-center justify-center">
+                              {item.img ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                              ) : (
+                                <PartOemBadge oem={item.oem || "OEM"} size="sm" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-semibold text-ink truncate">{item.name}</p>
+                              <p className="text-[11px] text-mute truncate font-mono">
+                                OEM #{item.oem || "OEM"} · Qty: {item.qty || 1}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="md:col-span-4 flex flex-col items-end gap-2">
+                        {items[0] && (
+                          <button
+                            onClick={() => handleBuyAgain(items[0])}
+                            className="btn-primary h-8 px-4 text-[12px] gap-1.5 w-full sm:w-auto cursor-pointer"
+                          >
+                            <RotateCcw className="size-3.5" />
+                            <span>Buy Again</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setSelectedOrder(ord)}
+                          className="btn-secondary h-8 px-4 text-[12px] w-full sm:w-auto cursor-pointer"
+                        >
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* RECENT ORDERS (Desktop & Tablet) */}
+      {/* ======================================================== */}
+      {/* WISHLIST SECTION (DESKTOP & TABLET - DATABASE DRIVEN) */}
+      {/* ======================================================== */}
       <section className="shell mt-8 hidden md:block">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-lg font-bold text-ink">Recent Orders</h3>
-            <p className="text-[12px] text-mute">View shipment updates, manage items, and re-order genuine consumables.</p>
+            <h3 className="text-lg font-bold text-ink">Saved Wishlist ({wishlist.length})</h3>
+            <p className="text-[12px] text-mute">Spare parts saved to your personal database wishlist.</p>
           </div>
-          <button
-            onClick={() => setActiveMobileModal("orders")}
-            className="link-action text-[13px] cursor-pointer"
-          >
-            View all 14 past orders <ChevronRight className="size-3.5" />
-          </button>
+          {wishlist.length > 0 && (
+            <button
+              onClick={() => setActiveMobileModal("wishlist")}
+              className="link-action text-[13px] cursor-pointer"
+            >
+              Open drawer <ChevronRight className="size-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="space-y-4">
-          {mockOrders.map((ord) => (
-            <div key={ord.id} className="rounded-card border border-line bg-canvas p-5 shadow-sm space-y-4">
-              {/* Order Meta Header Bar */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 border-b border-line pb-3 text-[12px]">
-                <div>
-                  <span className="text-mute block text-[11px]">Order placed</span>
-                  <span className="font-semibold text-ink">{ord.placedDate}</span>
-                </div>
-                <div>
-                  <span className="text-mute block text-[11px]">Total amount</span>
-                  <span className="font-semibold text-ink">{inr(ord.totalAmount)}</span>
-                </div>
-                <div>
-                  <span className="text-mute block text-[11px]">Ship to</span>
-                  <span className="font-semibold text-ink truncate block">{ord.shipTo}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-mute block text-[11px]">Order ID</span>
-                  <span className="font-bold text-ink">#{ord.orderNumber}</span>
-                </div>
-              </div>
+        {isLoadingWishlist ? (
+          <div className="rounded-card border border-line bg-canvas p-8 text-center">
+            <Loader2 className="mx-auto size-6 animate-spin text-heritage mb-2" />
+            <p className="text-[12px] text-mute">Loading wishlist items from database...</p>
+          </div>
+        ) : wishlist.length === 0 ? (
+          <div className="rounded-card border border-line bg-canvas p-8 text-center shadow-sm">
+            <Heart className="mx-auto size-8 text-mute/40 mb-2" />
+            <h4 className="text-sm font-semibold text-ink">Your wishlist is currently empty</h4>
+            <p className="text-[12px] text-mute mt-1 max-w-sm mx-auto">
+              Save parts you need for scheduled servicing or modifications.
+            </p>
+            <Link
+              href="/categories"
+              className="btn-primary h-8 px-4 text-[12px] mt-3 inline-flex items-center gap-1.5"
+            >
+              Explore Motorcycle Spares
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {wishlist.map((item) => {
+              const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+              const name = prod?.name || "Genuine OEM Part";
+              const oem = prod?.oem_ref || item.product_id;
+              const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
+              const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
 
-              {/* Status banner */}
-              <div className="flex items-center justify-between text-[13px]">
-                <div className="flex items-center gap-2">
-                  {ord.status === "in-transit" ? (
-                    <Truck className="size-4 text-link" />
-                  ) : (
-                    <CheckCircle2 className="size-4 text-stock" />
-                  )}
-                  <span className="font-semibold text-ink">{ord.statusText}</span>
-                </div>
-                <span className="text-[12px] text-mute">{ord.deliverySubtext}</span>
-              </div>
-
-              {/* Items in this order */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2">
-                <div className="md:col-span-8 space-y-2">
-                  {ord.items.map((item) => (
-                    <div key={item.id} className="flex items-center gap-3">
-                      <div className="size-12 rounded-lg bg-well border border-line p-1 shrink-0 flex items-center justify-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-ink truncate">{item.name}</p>
-                        <p className="text-[11px] text-mute truncate">{item.spec} · Qty: {item.qty}</p>
-                      </div>
+              return (
+                <div
+                  key={item.id || item.product_id}
+                  className="rounded-card border border-line bg-canvas p-4 flex flex-col justify-between shadow-sm"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="size-16 rounded-lg bg-well border border-line p-1 flex items-center justify-center shrink-0">
+                      {img ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={img} alt={name} className="h-full w-full object-contain" />
+                      ) : (
+                        <PartOemBadge oem={oem} size="sm" />
+                      )}
                     </div>
-                  ))}
-                </div>
+                    <div className="min-w-0 flex-1">
+                      <h5 className="text-[13px] font-semibold text-ink truncate">{name}</h5>
+                      <p className="text-[11px] text-mute font-mono">OEM #{oem}</p>
+                      <p className="text-[14px] font-bold text-ink mt-1">{inr(price)}</p>
+                    </div>
+                  </div>
 
-                {/* Action buttons */}
-                <div className="md:col-span-4 flex flex-col items-end gap-2">
-                  {ord.status === "in-transit" ? (
-                    <>
-                      <button
-                        onClick={() => setTrackingModalOrder(ord)}
-                        className="btn-primary h-8 px-4 text-[12px] gap-1.5 w-full sm:w-auto cursor-pointer"
-                      >
-                        <Navigation className="size-3.5" />
-                        <span>Track Package</span>
-                      </button>
-                      <button
-                        onClick={() => setSelectedOrder(ord)}
-                        className="btn-secondary h-8 px-4 text-[12px] w-full sm:w-auto cursor-pointer"
-                      >
-                        View Details
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => handleBuyAgain(ord.items[0])}
-                        className="btn-primary h-8 px-4 text-[12px] gap-1.5 w-full sm:w-auto cursor-pointer"
-                      >
-                        <RotateCcw className="size-3.5" />
-                        <span>Buy Again</span>
-                      </button>
-                      <button
-                        onClick={() => showToast("Opening verified review form...")}
-                        className="btn-secondary h-8 px-4 text-[12px] gap-1.5 w-full sm:w-auto cursor-pointer"
-                      >
-                        <Star className="size-3.5" />
-                        <span>Leave a Review</span>
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    onClick={() => handleDownloadInvoice(ord.orderNumber)}
-                    className="inline-flex items-center gap-1 text-[12px] text-mute hover:text-ink cursor-pointer mt-1"
-                  >
-                    <Download className="size-3" /> Invoice PDF
-                  </button>
+                  <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2">
+                    <button
+                      onClick={() => handleAddWishlistToCart(item)}
+                      className="btn-primary h-8 px-3 text-[11px] gap-1 cursor-pointer flex-1 justify-center"
+                    >
+                      <ShoppingBag className="size-3" /> Move to Bag
+                    </button>
+                    <button
+                      onClick={() => handleRemoveWishlist(item.product_id)}
+                      className="text-[11px] text-danger hover:underline cursor-pointer px-2 py-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* TWO COLUMN LOWER SECTION: Shipping Address & Security/Preferences */}
+      {/* ======================================================== */}
+      {/* LOWER SECTION: Shipping Address & Account Preferences */}
+      {/* ======================================================== */}
       <section className="shell mt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Default Shipping Address */}
+          {/* Left Column: Delivery Addresses */}
           <div className="lg:col-span-6 rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
                 <MapPin className="size-4 text-heritage" />
-                <h3 className="text-[15px] font-bold text-ink">Default Shipping Address</h3>
-                <span className="rounded bg-stock/10 px-1.5 py-0.2 text-[10px] font-semibold text-stock">
-                  Default
-                </span>
+                <h3 className="text-[15px] font-bold text-ink">Delivery Addresses</h3>
               </div>
-            </div>
-
-            <div className="rounded-control border border-line bg-well p-4 space-y-2">
-              <p className="text-[14px] font-bold text-ink">{userProfile.name}</p>
-              <p className="text-[13px] text-mute leading-relaxed font-normal">
-                #42/1, 8th Main Road, HAL 2nd Stage, Near Indiranagar Club, Indiranagar, Bengaluru, Karnataka - 560038
-              </p>
-              <p className="text-[12px] text-ink font-semibold mt-2">{userProfile.phone}</p>
-            </div>
-
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[12px]">
               <button
-                onClick={() => setIsEditProfileOpen(true)}
-                className="btn-secondary h-8 px-3 text-[12px] cursor-pointer"
+                onClick={() => setIsAddAddressOpen(true)}
+                className="text-heritage font-semibold hover:underline cursor-pointer flex items-center gap-1 text-[12px]"
               >
-                Edit Address
+                <Plus className="size-3" /> Add New
               </button>
+            </div>
 
-              <div className="flex items-center gap-4">
+            {addresses.length === 0 ? (
+              <div className="rounded-control border border-line bg-well p-5 text-center text-mute text-xs">
+                <MapPin className="mx-auto size-6 text-mute/50 mb-1.5" />
+                <p className="font-medium text-ink">No delivery addresses saved yet</p>
+                <p className="mt-0.5 text-[11px]">Add an address for streamlined spare parts checkout.</p>
                 <button
-                  onClick={() => setActiveMobileModal("addresses")}
-                  className="text-mute hover:text-ink cursor-pointer"
+                  onClick={() => setIsAddAddressOpen(true)}
+                  className="btn-secondary h-8 px-3 text-[11px] mt-3 cursor-pointer inline-flex items-center gap-1"
                 >
-                  Manage All ({addresses.length})
-                </button>
-                <button
-                  onClick={() => showToast("Adding new delivery address...")}
-                  className="text-heritage font-semibold hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Plus className="size-3" /> Add New
+                  <Plus className="size-3" /> Add Delivery Address
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                {addresses.map((addr) => (
+                  <div
+                    key={addr.id}
+                    className="rounded-control border border-line bg-well p-4 space-y-1.5 relative group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-bold text-ink flex items-center gap-1.5">
+                        {addr.label}
+                        {addr.is_default && (
+                          <span className="rounded bg-stock/15 text-stock px-1.5 py-0.5 text-[9px] font-semibold">
+                            Default
+                          </span>
+                        )}
+                      </span>
+                      <button
+                        onClick={() => handleDeleteAddress(addr.id)}
+                        className="text-[11px] text-danger hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <p className="text-[13px] font-medium text-ink">{addr.recipient_name}</p>
+                    <p className="text-[12px] text-mute leading-relaxed">
+                      {addr.address_line1}
+                      {addr.address_line2 ? `, ${addr.address_line2}` : ""}
+                      {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                      <br />
+                      {addr.city}, {addr.state} - {addr.postal_code}
+                    </p>
+                    <p className="text-[12px] text-ink font-semibold">{addr.phone}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Right Column: Security & Preferences */}
+          {/* Right Column: Preferences & Database Deletion */}
           <div className="lg:col-span-6 rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm space-y-3">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
                 <Sliders className="size-4 text-heritage" />
-                <h3 className="text-[15px] font-bold text-ink">Security &amp; Preferences</h3>
+                <h3 className="text-[15px] font-bold text-ink">Preferences &amp; Security</h3>
               </div>
             </div>
 
             <div className="divide-y divide-line/70">
-              {/* Item 1 */}
-              <div
-                onClick={() => showToast("2FA Authenticator verified")}
-                className="py-3 flex items-center justify-between gap-3 hover:bg-well/50 p-2 rounded-lg transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-full bg-well flex items-center justify-center text-mute shrink-0">
-                    <Lock className="size-4" />
-                  </div>
-                  <div>
-                    <h5 className="text-[13px] font-semibold text-ink">Login &amp; Password</h5>
-                    <p className="text-[12px] text-mute">Last changed 4 months ago · 2FA Active</p>
-                  </div>
-                </div>
-                <ChevronRight className="size-4 text-mute" />
-              </div>
-
-              {/* Item 2 */}
-              <div className="py-3 flex items-center justify-between gap-3 hover:bg-well/50 p-2 rounded-lg transition-colors">
+              {/* WhatsApp Alerts */}
+              <div className="py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="size-8 rounded-full bg-well flex items-center justify-center text-mute shrink-0">
                     <Bell className="size-4" />
                   </div>
                   <div>
-                    <h5 className="text-[13px] font-semibold text-ink">WhatsApp Dispatch &amp; Tracking Alerts</h5>
-                    <p className="text-[12px] text-mute">Updates delivered to {userProfile.phone}</p>
+                    <h5 className="text-[13px] font-semibold text-ink">WhatsApp Dispatch &amp; Order Alerts</h5>
+                    <p className="text-[12px] text-mute">
+                      Updates sent to {userProfile.phone || userProfile.email}
+                    </p>
                   </div>
                 </div>
                 <button
@@ -1583,7 +1948,7 @@ export function AccountDashboard() {
                     setWhatsappAlerts(!whatsappAlerts);
                     showToast(whatsappAlerts ? "WhatsApp alerts muted" : "WhatsApp alerts enabled");
                   }}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
+                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                     whatsappAlerts ? "bg-heritage" : "bg-line"
                   }`}
                 >
@@ -1595,9 +1960,9 @@ export function AccountDashboard() {
                 </button>
               </div>
 
-              {/* Item 3 */}
+              {/* Rider Garage */}
               <div
-                onClick={() => showToast("Managing saved bikes in garage")}
+                onClick={() => router.push("/categories")}
                 className="py-3 flex items-center justify-between gap-3 hover:bg-well/50 p-2 rounded-lg transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -1605,8 +1970,8 @@ export function AccountDashboard() {
                     <Bike className="size-4" />
                   </div>
                   <div>
-                    <h5 className="text-[13px] font-semibold text-ink">Saved Motorcycle Garage</h5>
-                    <p className="text-[12px] text-mute">Interceptor 650 (2021) · Mark 2 Chrome</p>
+                    <h5 className="text-[13px] font-semibold text-ink">Motorcycle Garage Fitment</h5>
+                    <p className="text-[12px] text-mute">Filter catalog parts by Royal Enfield model</p>
                   </div>
                 </div>
                 <ChevronRight className="size-4 text-mute" />
@@ -1615,7 +1980,7 @@ export function AccountDashboard() {
 
             {/* Session info, Delete Account & Sign out */}
             <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-[12px]">
-              <span className="text-mute">Session active on 2 devices</span>
+              <span className="text-mute">Database ID: {currentUser.id.slice(0, 8)}...</span>
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => setIsDeleteAccountOpen(true)}
@@ -1624,7 +1989,7 @@ export function AccountDashboard() {
                   <Trash2 className="size-3 text-danger" /> Delete Account
                 </button>
                 <button
-                  onClick={() => showToast("Signed out successfully")}
+                  onClick={handleSignOut}
                   className="inline-flex items-center gap-1 text-mute hover:text-ink cursor-pointer"
                 >
                   <LogOut className="size-3" /> Sign Out
@@ -1635,129 +2000,26 @@ export function AccountDashboard() {
         </div>
       </section>
 
-      {/* MOBILE-ONLY PREFERENCES LIST, LOGOUT & DELETE ACCOUNT (< 768px) */}
-      <section className="shell mt-6 md:hidden space-y-4">
-        <div className="rounded-card border border-line bg-canvas divide-y divide-line/70 shadow-sm">
-          <div
-            onClick={() => setActiveMobileModal("orders")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <FileText className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">All Orders &amp; Purchase History</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => setActiveMobileModal("addresses")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <MapPin className="size-4 text-heritage" />
-              <div>
-                <span className="text-[13px] font-medium text-ink block">Saved Delivery Addresses</span>
-                <span className="text-[11px] text-mute">Default: Indiranagar, Bangalore</span>
-              </div>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => showToast("Managing cards & UPI handles")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <CreditCard className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">Saved Cards &amp; UPI Accounts</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => showToast("Verified GSTIN: 29AABCU9603R1ZM")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Building className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">GST Invoices &amp; Business Details</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => showToast("Zero active returns currently pending")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <RotateCcw className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">Returns &amp; Refunds</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => {
-              setWhatsappAlerts(!whatsappAlerts);
-              showToast(whatsappAlerts ? "WhatsApp alerts muted" : "WhatsApp alerts enabled");
-            }}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Bell className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">Notifications &amp; WhatsApp Alerts</span>
-            </div>
-            <span
-              className={`text-[11px] font-medium px-2 py-0.5 rounded ${
-                whatsappAlerts ? "bg-stock/10 text-stock" : "bg-well text-mute"
-              }`}
-            >
-              {whatsappAlerts ? "On" : "Off"}
-            </span>
-          </div>
-
-          <div
-            onClick={() => setActiveMobileModal("help")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Headphones className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">24x7 Customer Support &amp; Help</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-
-          <div
-            onClick={() => showToast("Opening privacy & password settings")}
-            className="p-3.5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <Lock className="size-4 text-heritage" />
-              <span className="text-[13px] font-medium text-ink">Privacy &amp; Account Settings</span>
-            </div>
-            <ChevronRight className="size-4 text-mute" />
-          </div>
-        </div>
-
-        {/* Mobile Log Out Button */}
+      {/* ======================================================== */}
+      {/* MOBILE-ONLY LOGOUT & DELETE ACCOUNT (< 768px) */}
+      {/* ======================================================== */}
+      <section className="shell mt-6 md:hidden space-y-3">
         <button
-          onClick={() => showToast("Signed out successfully")}
+          onClick={handleSignOut}
           className="w-full flex items-center justify-center gap-2 rounded-control border border-line bg-canvas p-3.5 text-[13px] font-semibold text-ink hover:bg-well shadow-sm cursor-pointer transition-colors"
         >
           <LogOut className="size-4 text-mute" />
           <span>Log Out</span>
         </button>
 
-        {/* Mobile Delete Account Button */}
         <button
           onClick={() => setIsDeleteAccountOpen(true)}
           className="w-full flex items-center justify-center gap-2 rounded-control border border-danger/30 bg-danger/5 hover:bg-danger/10 p-3.5 text-[13px] font-semibold text-danger shadow-sm cursor-pointer transition-colors"
         >
           <Trash2 className="size-4 text-danger" />
-          <span>Delete Account</span>
+          <span>Delete Account from Database</span>
         </button>
 
-        {/* Mobile Trust Guarantee Banner */}
         <div className="rounded-control border border-line bg-well p-3 flex items-center justify-center gap-2 text-center text-[11px] text-mute">
           <ShieldCheck className="size-4 text-stock" />
           <span>100% Genuine OEM Spares Guarantee · Secure Payments</span>

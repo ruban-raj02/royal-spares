@@ -1,17 +1,34 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ShoppingBag, Plus, Check, ArrowRight } from "lucide-react";
+import { ShoppingBag, Plus, Check, ArrowRight, Package } from "lucide-react";
 import { Part, parts, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
 import { Photo } from "@/components/home/photo";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import { WishlistButton } from "@/components/wishlist";
 
 export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
-  const { add } = useCart();
-  const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
+  const { add, isInCart } = useCart();
+  const [suggested, setSuggested] = useState<Part[]>(() =>
+    parts.filter((p) => p.id !== currentPart.id).slice(0, 4)
+  );
 
-  // Suggest up to 4 other parts from catalog
-  const suggested = parts.filter((p) => p.id !== currentPart.id).slice(0, 4);
+  useEffect(() => {
+    fetch("/api/parts?limit=6&format=part")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data && json.data.length > 0) {
+          const filtered = (json.data as Part[])
+            .filter((p) => p.id !== currentPart.id)
+            .slice(0, 4);
+          if (filtered.length > 0) {
+            setSuggested(filtered);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [currentPart.id]);
 
   const handleAdd = (part: Part) => {
     add({
@@ -20,11 +37,8 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       price: part.price,
       img: part.img,
       oem: part.oem,
+      subtext: part.fits,
     });
-    setAddedIds((prev) => ({ ...prev, [part.id]: true }));
-    setTimeout(() => {
-      setAddedIds((prev) => ({ ...prev, [part.id]: false }));
-    }, 1800);
   };
 
   return (
@@ -51,7 +65,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       {/* Suggested Products Grid */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
         {suggested.map((p) => {
-          const isAdded = addedIds[p.id];
+          const isAdded = isInCart(p.id);
           return (
             <article
               key={p.id}
@@ -59,18 +73,25 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
             >
               <div>
                 <Link href={`/parts/${p.id}`} className="block overflow-hidden rounded-xl bg-well/40 p-2 border border-line/60">
-                  <Photo
-                    src={p.img}
-                    alt={p.name}
-                    className="aspect-square rounded-xl lg:aspect-[4/3] transition-transform duration-300 group-hover:scale-105"
-                    fit="contain"
-                  />
+                  {p.img ? (
+                    <Photo
+                      src={p.img}
+                      alt={p.name}
+                      className="aspect-square rounded-xl lg:aspect-[4/3] transition-transform duration-300 group-hover:scale-105"
+                      fit="contain"
+                    />
+                  ) : (
+                    <div className="aspect-square lg:aspect-[4/3]">
+                      <PartOemBadge oem={p.oem} name={p.name} />
+                    </div>
+                  )}
                 </Link>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <Link href={`/parts/${p.id}`} className="part-ref truncate hover:underline text-[11px]">
                     #{p.oem}
                   </Link>
+                  <WishlistButton productId={p.id} size="sm" />
                 </div>
 
                 <Link href={`/parts/${p.id}`} className="block mt-1.5">

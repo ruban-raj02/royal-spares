@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { getPartByIdOrSlug, parts } from "@/lib/data";
+import { getUnifiedPart } from "@/lib/api";
+
+// Heavy server cache for individual product pages (24h ISR)
+export const revalidate = 86400;
 import { Header, TrustStrip } from "@/components/home/header";
 import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { ProductGallery } from "@/components/pdp/product-gallery";
@@ -19,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const part = getPartByIdOrSlug(id);
+  const part = await getUnifiedPart(id);
   if (!part) return { title: "Part Not Found — RoyalSpares.in" };
 
   return {
@@ -33,21 +36,13 @@ export async function generateMetadata({
   };
 }
 
-export function generateStaticParams() {
-  return parts.flatMap((p) => [
-    { id: p.id },
-    { id: p.slug },
-    { id: p.oem.replace(/\//g, "-") },
-  ]);
-}
-
 export default async function PartDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const part = getPartByIdOrSlug(id);
+  const part = await getUnifiedPart(id);
 
   if (!part) {
     notFound();

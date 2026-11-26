@@ -1,6 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   SlidersHorizontal,
@@ -19,13 +20,34 @@ import {
 } from "lucide-react";
 import { BikeDetail, CatalogPartItem, getBikeCatalogParts, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
+import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import { WishlistButton } from "@/components/wishlist";
 
-export function BikeCatalog({ bike }: { bike: BikeDetail }) {
-  const { add } = useCart();
-  const allParts = useMemo(() => getBikeCatalogParts(bike.slug), [bike.slug]);
+export function BikeCatalog({
+  bike,
+  initialParts,
+}: {
+  bike: BikeDetail;
+  initialParts?: CatalogPartItem[];
+}) {
+  const { add, isInCart } = useCart();
+  const searchParams = useSearchParams();
+  const initialAssembly = searchParams.get("assembly") || "all";
+
+  const [allParts, setAllParts] = useState<CatalogPartItem[]>(
+    initialParts && initialParts.length > 0
+      ? initialParts
+      : getBikeCatalogParts(bike.slug)
+  );
+
+  useEffect(() => {
+    if (initialParts && initialParts.length > 0) {
+      setAllParts(initialParts);
+    }
+  }, [initialParts]);
 
   // States
-  const [selectedAssembly, setSelectedAssembly] = useState("all");
+  const [selectedAssembly, setSelectedAssembly] = useState(initialAssembly);
   const [searchQuery, setSearchQuery] = useState("");
   const [isReadyDispatchOnly, setIsReadyDispatchOnly] = useState(false);
   const [selectedTrims, setSelectedTrims] = useState<string[]>(["All Editions (2021-2025)"]);
@@ -34,8 +56,27 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortOption, setSortOption] = useState<"recommended" | "price-asc" | "price-desc" | "discount">("recommended");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [mobileVisibleCount, setMobileVisibleCount] = useState(5);
+  const [mobileVisibleCount, setMobileVisibleCount] = useState(6);
   const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 12;
+
+  // Real assembly counts computed dynamically from all parts for this bike
+  const assemblyCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: allParts.length,
+      transmission: 0,
+      engine: 0,
+      brakes: 0,
+      electrical: 0,
+      suspension: 0,
+    };
+    for (const item of allParts) {
+      if (item.assembly && counts[item.assembly] !== undefined) {
+        counts[item.assembly]++;
+      }
+    }
+    return counts;
+  }, [allParts]);
 
   // Filter options definitions
   const trimOptions = [
@@ -98,6 +139,19 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
     return list;
   }, [filteredParts, sortOption]);
 
+  // Pagination calculation
+  const totalPages = Math.ceil(sortedParts.length / pageSize) || 1;
+  const pagedParts = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedParts.slice(start, start + pageSize);
+  }, [sortedParts, currentPage, pageSize]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setMobileVisibleCount(6);
+  }, [selectedAssembly, searchQuery, isReadyDispatchOnly, selectedBrands, priceMax, sortOption]);
+
   const resetFilters = () => {
     setSelectedAssembly("all");
     setSearchQuery("");
@@ -105,6 +159,7 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
     setSelectedTrims(["All Editions (2021-2025)"]);
     setSelectedBrands([]);
     setPriceMax(12500);
+    setCurrentPage(1);
   };
 
   const handleToggleTrim = (trim: string) => {
@@ -118,12 +173,14 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
           : [...cleaned, trim];
       });
     }
+    setCurrentPage(1);
   };
 
   const handleToggleBrand = (brand: string) => {
     setSelectedBrands((prev) =>
       prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
     );
+    setCurrentPage(1);
   };
 
   return (
@@ -132,6 +189,7 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
       <div className="no-scrollbar overflow-x-auto pb-1">
         <div className="flex gap-2 min-w-max">
           {bike.assemblies.map((asm) => {
+            const count = assemblyCounts[asm.id] ?? asm.count;
             const isActive = selectedAssembly === asm.id;
             return (
               <button
@@ -152,7 +210,7 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                     isActive ? "bg-white/20 text-white" : "bg-well text-mute"
                   }`}
                 >
-                  {asm.count}
+                  {count}
                 </span>
               </button>
             );
@@ -351,20 +409,21 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                     : "grid-cols-1"
                 }`}
               >
-                {sortedParts.map((item) => (
+                {pagedParts.map((item) => (
                   <article
                     key={item.id}
                     className="card card-hover flex flex-col justify-between p-4 bg-canvas group transition-all"
                   >
                     <div>
                       {/* Top Bar: OEM Ref */}
-                      <div className="text-[11px]">
+                      <div className="text-[11px] flex items-center justify-between">
                         <Link
                           href={`/parts/${item.partId}`}
                           className="text-mute group-hover:text-ink font-semibold truncate hover:underline"
                         >
                           OEM # {item.oem}
                         </Link>
+                        <WishlistButton productId={item.partId} size="sm" />
                       </div>
 
                       {/* Product Image Stage */}
@@ -372,12 +431,16 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                         href={`/parts/${item.partId}`}
                         className="relative mt-3 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.img}
-                          alt={item.name}
-                          className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
-                        />
+                        {item.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.img}
+                            alt={item.name}
+                            className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <PartOemBadge oem={item.oem} name={item.name} />
+                        )}
                       </Link>
 
                       {/* Title & Description */}
@@ -392,7 +455,7 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
 
                       {/* Fitment Status */}
                       <div className="mt-2.5 text-[11px] text-stock font-medium">
-                        <span className="truncate">100% compatible for {bike.name}</span>
+                        <span className="truncate">Compatible for {bike.name}</span>
                       </div>
                     </div>
 
@@ -420,10 +483,23 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                             oem: item.oem,
                           })
                         }
-                        className="btn-primary w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer"
+                        className={`w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer inline-flex items-center justify-center rounded-control transition-colors ${
+                          isInCart(item.partId)
+                            ? "bg-stock text-white hover:bg-stock/90"
+                            : "btn-primary"
+                        }`}
                       >
-                        <ShoppingBag className="size-3.5" />
-                        <span>Add to Bag</span>
+                        {isInCart(item.partId) ? (
+                          <>
+                            <Check className="size-3.5" />
+                            <span>Added to Bag</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag className="size-3.5" />
+                            <span>Add to Bag</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </article>
@@ -443,12 +519,16 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                         href={`/parts/${item.partId}`}
                         className="relative size-20 rounded-xl bg-well/50 border border-line p-1.5 shrink-0 flex items-center justify-center overflow-hidden"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.img}
-                          alt={item.name}
-                          className="h-full w-full object-contain"
-                        />
+                        {item.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.img}
+                            alt={item.name}
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <PartOemBadge oem={item.oem} size="sm" />
+                        )}
                       </Link>
 
                       {/* Right Details */}
@@ -500,9 +580,21 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                             oem: item.oem,
                           })
                         }
-                        className="btn-primary h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer"
+                        className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
+                          isInCart(item.partId)
+                            ? "bg-stock text-white hover:bg-stock/90"
+                            : "btn-primary"
+                        }`}
                       >
-                        <Plus className="size-3" /> Add
+                        {isInCart(item.partId) ? (
+                          <>
+                            <Check className="size-3" /> Added
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="size-3" /> Add
+                          </>
+                        )}
                       </button>
                     </div>
                   </article>
@@ -539,20 +631,45 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                 </div>
               </div>
 
-              {/* Desktop & Tablet Pagination (Images 1 & 2) */}
+              {/* Desktop & Tablet Pagination */}
               <div className="hidden md:flex items-center justify-between border-t border-line pt-5 text-[12px] text-mute">
-                <span>Showing 1 to {sortedParts.length} of {sortedParts.length} Parts (Page 1 of 1)</span>
+                <span>
+                  Showing {(currentPage - 1) * pageSize + 1} to{" "}
+                  {Math.min(currentPage * pageSize, sortedParts.length)} of {sortedParts.length}{" "}
+                  Parts (Page {currentPage} of {totalPages})
+                </span>
                 <div className="flex items-center gap-1">
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink disabled:opacity-40 disabled:hover:border-line cursor-pointer"
+                  >
                     &lt;
                   </button>
-                  <button className="grid size-8 place-items-center rounded-control bg-ink text-white font-semibold">
-                    1
-                  </button>
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
-                    2
-                  </button>
-                  <button className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink cursor-pointer">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum = i + 1;
+                    if (totalPages > 5 && currentPage > 3) {
+                      pageNum = Math.min(currentPage - 2 + i, totalPages);
+                    }
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`grid size-8 place-items-center rounded-control font-semibold cursor-pointer ${
+                          currentPage === pageNum
+                            ? "bg-ink text-white"
+                            : "border border-line bg-canvas text-mute hover:border-ink hover:text-ink"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink disabled:opacity-40 disabled:hover:border-line cursor-pointer"
+                  >
                     &gt;
                   </button>
                 </div>
@@ -592,23 +709,29 @@ export function BikeCatalog({ bike }: { bike: BikeDetail }) {
                   <div className="space-y-2 text-[13px]">
                     {bike.assemblies
                       .filter((a) => a.id !== "all")
-                      .map((asm) => (
-                        <label
-                          key={asm.id}
-                          className="flex items-center justify-between text-mute"
-                        >
-                          <span className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedAssembly === asm.id}
-                              onChange={() => setSelectedAssembly(asm.id)}
-                              className="size-4 accent-heritage rounded"
-                            />
-                            {asm.name}
-                          </span>
-                          <span className="text-[12px] text-mute/80">{asm.count}</span>
-                        </label>
-                      ))}
+                      .map((asm) => {
+                        const count = assemblyCounts[asm.id] ?? asm.count;
+                        return (
+                          <label
+                            key={asm.id}
+                            className="flex items-center justify-between text-mute cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedAssembly === asm.id}
+                                onChange={() => {
+                                  setSelectedAssembly(selectedAssembly === asm.id ? "all" : asm.id);
+                                  setCurrentPage(1);
+                                }}
+                                className="size-4 accent-heritage rounded"
+                              />
+                              {asm.name}
+                            </span>
+                            <span className="text-[12px] text-mute/80">{count}</span>
+                          </label>
+                        );
+                      })}
                   </div>
                 </div>
 
