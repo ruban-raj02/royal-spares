@@ -19,6 +19,11 @@ import {
 } from "lucide-react";
 import { inr } from "@/lib/data";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
+import {
+  PinDeliveryInfo,
+  checkDeliveryPincode,
+  getSavedDeliveryPin,
+} from "@/lib/pincode-client";
 
 export type CartLine = {
   id: string;
@@ -259,8 +264,42 @@ export function useCart() {
 export function CartDrawer() {
   const { lines, count, subtotal, isOpen, setIsOpen, remove, updateQty } = useCart();
   const router = useRouter();
-  const [mobilePin, setMobilePin] = useState("560001");
-  const [mobilePinVerified, setMobilePinVerified] = useState(true);
+  const [mobilePin, setMobilePin] = useState("");
+  const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isCheckingPin, setIsCheckingPin] = useState(false);
+
+  useEffect(() => {
+    const saved = getSavedDeliveryPin();
+    if (saved) {
+      setMobilePin(saved.pincode);
+      setPinInfo(saved);
+    }
+    const handlePinChange = (e: Event) => {
+      const detail = (e as CustomEvent<PinDeliveryInfo>).detail;
+      if (detail) {
+        setMobilePin(detail.pincode);
+        setPinInfo(detail);
+        setPinError(null);
+      }
+    };
+    window.addEventListener("pincode-change", handlePinChange);
+    return () => window.removeEventListener("pincode-change", handlePinChange);
+  }, []);
+
+  const handleVerifyMobilePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsCheckingPin(true);
+    setPinError(null);
+    const { data, error } = await checkDeliveryPincode(mobilePin);
+    setIsCheckingPin(false);
+    if (error || !data) {
+      setPinInfo(null);
+      setPinError(error || "Invalid PIN code");
+    } else {
+      setPinInfo(data);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -402,31 +441,46 @@ export function CartDrawer() {
             <span className="text-[12px] font-medium text-mute block">
               Check delivery estimate by PIN code
             </span>
-            <div className="flex items-center gap-2">
+            <form onSubmit={handleVerifyMobilePin} className="flex items-center gap-2">
               <div className="relative flex-1">
                 <MapPin className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-mute" />
                 <input
                   type="text"
+                  inputMode="numeric"
                   maxLength={6}
                   value={mobilePin}
-                  onChange={(e) => setMobilePin(e.target.value)}
+                  onChange={(e) => {
+                    setMobilePin(e.target.value.replace(/\D/g, ""));
+                    if (pinError) setPinError(null);
+                  }}
                   className="field h-8 pl-8 text-[12px]"
-                  placeholder="560001"
+                  placeholder="Enter 6-digit PIN code"
                 />
               </div>
               <button
-                type="button"
-                onClick={() => setMobilePinVerified(true)}
-                className="btn-secondary h-8 px-3 text-[11px] font-medium cursor-pointer"
+                type="submit"
+                disabled={isCheckingPin}
+                className="btn-secondary h-8 px-3 text-[11px] font-medium cursor-pointer disabled:opacity-50"
               >
-                Verify
+                {isCheckingPin ? "Checking..." : "Verify"}
               </button>
-            </div>
+            </form>
 
-            {mobilePinVerified && (
+            {pinError && (
+              <p className="text-[11px] text-danger mt-1 font-medium">{pinError}</p>
+            )}
+
+            {!pinError && pinInfo && (
               <p className="text-[11px] text-stock flex items-center gap-1.5 mt-1 font-medium">
                 <Truck className="size-3.5 shrink-0" />
-                <span>Express Delivery to Bengaluru by <strong>Tomorrow</strong></span>
+                <span>
+                  {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
+                  {pinInfo.eta === "Tomorrow" ? (
+                    <>by <strong>Tomorrow</strong></>
+                  ) : (
+                    <>in <strong>{pinInfo.eta}</strong></>
+                  )}
+                </span>
               </p>
             )}
           </div>

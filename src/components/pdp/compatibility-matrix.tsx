@@ -13,9 +13,9 @@ export function CompatibilityMatrix({ part }: { part: Part }) {
       : compatibility.filter((item) => item.status !== "incompatible");
 
   return (
-    <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-8">
+    <section className="mt-5 rounded-panel border border-line bg-canvas p-3.5 md:p-5">
       {/* Header */}
-      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-4">
+      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-3">
         <div>
           <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
             Verified Vehicle Compatibility

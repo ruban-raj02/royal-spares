@@ -24,6 +24,11 @@ import { inr, Part } from "@/lib/data";
 import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { useWishlist } from "@/components/wishlist";
+import {
+  PinDeliveryInfo,
+  checkDeliveryPincode,
+  getSavedDeliveryPin,
+} from "@/lib/pincode-client";
 
 const BIKE_RULES = [
   { slug: "classic-350", name: "Classic 350", pattern: /classic/i },
@@ -65,11 +70,31 @@ export function CartPageContent() {
   const { lines, subtotal, count, remove, updateQty, add, isInCart } = useCart();
   const { isInWishlist, toggleWishlist, currentUser } = useWishlist();
 
-  const [pinCode, setPinCode] = useState("560001");
-  const [pinCity, setPinCity] = useState("Bengaluru (Indiranagar)");
+  const [pinCode, setPinCode] = useState("");
+  const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isCheckingPin, setIsCheckingPin] = useState(false);
   const [needB2bInvoice, setNeedB2bInvoice] = useState(false);
   const [isBikeModalOpen, setIsBikeModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = getSavedDeliveryPin();
+    if (saved) {
+      setPinCode(saved.pincode);
+      setPinInfo(saved);
+    }
+    const handlePinChange = (e: Event) => {
+      const detail = (e as CustomEvent<PinDeliveryInfo>).detail;
+      if (detail) {
+        setPinCode(detail.pincode);
+        setPinInfo(detail);
+        setPinError(null);
+      }
+    };
+    window.addEventListener("pincode-change", handlePinChange);
+    return () => window.removeEventListener("pincode-change", handlePinChange);
+  }, []);
 
   // Dynamic recommendations
   const [recommendations, setRecommendations] = useState<Part[]>([]);
@@ -84,12 +109,20 @@ export function CartPageContent() {
   const grandTotal = subtotal;
   const gstAmount = Math.round(grandTotal * 0.18 * 100) / 100;
 
-  const handleVerifyPin = () => {
-    if (pinCode.length >= 6) {
-      setPinCity(pinCode.startsWith("56") ? "Bengaluru" : "Regional Depot");
-      showToast(`PIN Code ${pinCode} verified · Express Delivery Available`);
+  const handleVerifyPin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsCheckingPin(true);
+    setPinError(null);
+    const { data, error } = await checkDeliveryPincode(pinCode);
+    setIsCheckingPin(false);
+    if (error || !data) {
+      setPinInfo(null);
+      const errMsg = error || "Please enter a valid 6-digit Indian PIN code";
+      setPinError(errMsg);
+      showToast(errMsg);
     } else {
-      showToast("Please enter a valid 6-digit PIN code");
+      setPinInfo(data);
+      showToast(`${data.deliveryType} to ${data.city}, ${data.state} (${data.eta})`);
     }
   };
 
@@ -185,9 +218,9 @@ export function CartPageContent() {
         </div>
       </div>
 
-      <div className="shell pt-5 md:pt-7">
+      <div className="shell pt-4 md:pt-5">
         {/* Title */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-line pb-3">
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-ink">Shopping Bag</h1>
@@ -202,11 +235,11 @@ export function CartPageContent() {
         </div>
 
         {/* Two-column layout */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* LEFT COLUMN */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-4">
             {/* Cart items */}
-            <div className="space-y-4">
+            <div className="space-y-2.5 md:space-y-3">
               {lines.length === 0 ? (
                 <div className="rounded-card border border-line bg-canvas p-12 text-center shadow-sm">
                   <div className="size-16 rounded-full bg-well mx-auto flex items-center justify-center text-mute mb-3">
@@ -334,7 +367,7 @@ export function CartPageContent() {
                     </article>
 
                     {/* Desktop & Tablet Card */}
-                    <div className="hidden sm:block rounded-card border border-line bg-canvas p-4 md:p-5 shadow-sm space-y-4 transition-all">
+                    <div className="hidden sm:block rounded-card border border-line bg-canvas p-3.5 md:p-4 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         {/* Thumbnail & details */}
                         <div className="flex items-start gap-4 min-w-0">
@@ -436,39 +469,67 @@ export function CartPageContent() {
             </div>
 
             {/* Delivery destination */}
-            <div className="rounded-card border border-line bg-canvas p-4 md:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-card border border-line bg-canvas p-3.5 md:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="size-9 rounded-control bg-well text-heritage flex items-center justify-center shrink-0">
                   <MapPin className="size-4" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[12px] text-mute">Delivery destination:</span>
-                    <span className="text-[12px] font-semibold text-ink">{pinCode} ({pinCity})</span>
-                  </div>
-                  <p className="text-[12px] text-mute mt-0.5">
-                    Delhivery Express Courier by <strong className="text-stock font-semibold">Tomorrow</strong>
-                  </p>
+                  {pinInfo ? (
+                    <>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[12px] text-mute">Delivery destination:</span>
+                        <span className="text-[12px] font-semibold text-ink">
+                          {pinInfo.pincode} ({pinInfo.city}, {pinInfo.state})
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-stock mt-0.5 font-medium">
+                        {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
+                        {pinInfo.eta === "Tomorrow" ? (
+                          <>by <strong>Tomorrow</strong></>
+                        ) : (
+                          <>in <strong>{pinInfo.eta}</strong></>
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[12px] font-semibold text-ink block">
+                        Check delivery estimate by PIN code
+                      </span>
+                      <p className={`text-[12px] mt-0.5 ${pinError ? "text-danger font-medium" : "text-mute"}`}>
+                        {pinError || "Enter your 6-digit PIN code to verify delivery estimate."}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <form onSubmit={handleVerifyPin} className="flex items-center gap-2">
                 <input
                   type="text"
+                  inputMode="numeric"
                   maxLength={6}
                   value={pinCode}
-                  onChange={(e) => setPinCode(e.target.value)}
+                  onChange={(e) => {
+                    setPinCode(e.target.value.replace(/\D/g, ""));
+                    if (pinError) setPinError(null);
+                  }}
                   className="field h-9 w-28 text-[12px] text-center"
                   placeholder="PIN code"
                 />
-                <button onClick={handleVerifyPin} className="btn-secondary h-9 px-3 text-[12px] cursor-pointer">
-                  Change
+                <button
+                  type="submit"
+                  disabled={isCheckingPin}
+                  className="btn-secondary h-9 px-3 text-[12px] cursor-pointer disabled:opacity-50"
+                >
+                  {isCheckingPin ? "Checking..." : pinInfo ? "Update" : "Verify"}
                 </button>
-              </div>
+              </form>
             </div>
 
             {/* Recommended for your cart (dynamic) */}
-            <div className="rounded-card border border-line bg-canvas p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-line pb-3">
+            <div className="rounded-card border border-line bg-canvas p-3.5 md:p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-line pb-2.5">
                 <div>
                   <h3 className="text-[15px] font-bold text-ink">Maintenance Consumables</h3>
                   <p className="text-[12px] text-mute">
@@ -493,11 +554,11 @@ export function CartPageContent() {
                   No additional recommendations available.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   {recommendations.map((p) => (
                     <div
                       key={p.id}
-                      className="card card-hover p-3.5 bg-canvas border border-line rounded-card flex flex-col justify-between"
+                      className="card card-hover p-3 bg-canvas flex flex-col justify-between"
                     >
                       <div>
                         {p.oem && (
@@ -505,7 +566,7 @@ export function CartPageContent() {
                         )}
                         <Link
                           href={`/parts/${p.id}`}
-                          className="text-[13px] font-semibold text-ink mt-1 leading-snug line-clamp-2 block hover:text-heritage transition-colors"
+                          className="card-title text-[13px] font-semibold text-ink mt-1 leading-snug line-clamp-2 block"
                         >
                           {p.name}
                         </Link>
@@ -543,8 +604,8 @@ export function CartPageContent() {
           </div>
 
           {/* RIGHT COLUMN: Order Summary */}
-          <div className="lg:col-span-4 sticky top-20 space-y-5">
-            <div className="rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm space-y-4">
+          <div className="lg:col-span-4 sticky top-20 space-y-4">
+            <div className="rounded-card border border-line bg-canvas p-4 md:p-5 space-y-3">
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <h3 className="text-lg font-bold text-ink">Order Summary</h3>
                 <span className="text-[12px] text-mute">INR (₹)</span>

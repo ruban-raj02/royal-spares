@@ -53,9 +53,9 @@ export default async function PartDetailPage({
       <Header />
       <TrustStrip />
 
-      <main className="shell section !pt-4 pb-24 md:pb-32">
+      <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
         {/* Breadcrumbs Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-4 md:mb-6">
+        <nav aria-label="Breadcrumb" className="mb-3 md:mb-4">
           <ol className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] md:text-[13px] text-mute">
             {part.breadcrumbs.map((crumb, idx) => {
               const isLast = idx === part.breadcrumbs.length - 1;
@@ -78,7 +78,7 @@ export default async function PartDetailPage({
         </nav>
 
         {/* Top Fold: Gallery (Left) + Buy Box (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* Gallery Column (6 cols on lg) */}
           <div className="lg:col-span-6 lg:sticky lg:top-24">
             <ProductGallery part={part} />

@@ -46,7 +46,7 @@ export function CategoryHero({
       : selectedBikeFilter;
 
   return (
-    <section className="mb-6 md:mb-8 space-y-4">
+    <section className="mb-4 md:mb-6 space-y-3">
       {/* 1. Breadcrumbs (Desktop & Tablet) */}
       <nav aria-label="Breadcrumb" className="hidden md:block">
         <ol className="flex items-center gap-1.5 text-[12px] text-mute">
@@ -67,7 +67,7 @@ export function CategoryHero({
       </nav>
 
       {/* 2. Hero Header Box */}
-      <div className="rounded-panel border border-line bg-canvas p-4 md:p-7 shadow-sm relative overflow-hidden">
+      <div className="rounded-panel border border-line bg-canvas p-4 md:p-5 relative overflow-hidden">
         {/* Background Subtle Gradient */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-heritage/5 rounded-full blur-3xl pointer-events-none" />
 

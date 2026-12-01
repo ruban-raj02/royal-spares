@@ -132,9 +132,9 @@ export function TechSpecsAndContents({ part }: { part: Part }) {
   const howToUsePoints = getHowToUse(part);
 
   return (
-    <section className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+    <section className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
       {/* How to Use Card (4 Points) */}
-      <div className="rounded-panel border border-line bg-canvas p-4 md:p-7 flex flex-col justify-between">
+      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-line pb-4">
             <div className="flex items-center gap-2">
@@ -171,7 +171,7 @@ export function TechSpecsAndContents({ part }: { part: Part }) {
       </div>
 
       {/* Inside Factory Package Card */}
-      <div className="rounded-panel border border-line bg-canvas p-4 md:p-7 flex flex-col justify-between">
+      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-line pb-4">
             <div className="flex items-center gap-2">

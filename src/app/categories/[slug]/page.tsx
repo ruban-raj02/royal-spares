@@ -43,7 +43,7 @@ export default async function CategorySlugPage({
       <Header />
       <TrustStrip />
 
-      <main className="shell section !pt-4 pb-20 md:pb-28">
+      <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
         <CategoryPageContainer category={category} initialProducts={initialProducts} />
       </main>
 

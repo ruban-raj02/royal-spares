@@ -6,11 +6,11 @@ export function WorkshopReviews({ part }: { part: Part }) {
   const { reviews } = part;
 
   return (
-    <section className="mt-8 space-y-6">
+    <section className="mt-5 space-y-4">
       {/* Reviews Container */}
-      <div className="rounded-panel border border-line bg-canvas p-4 md:p-8">
+      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5">
         {/* Header */}
-        <div className="border-b border-line pb-4">
+        <div className="border-b border-line pb-3">
           <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
             Verified Workshop Reviews
           </h2>
@@ -56,11 +56,11 @@ export function WorkshopReviews({ part }: { part: Part }) {
         </div>
 
         {/* Reviews List */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
           {reviews.items.map((rev, idx) => (
             <div
               key={idx}
-              className="card p-4 md:p-5 flex flex-col justify-between bg-well/30 border-line/80 hover:border-ink/40 transition-colors"
+              className="card p-3.5 flex flex-col justify-between bg-well/30"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -91,9 +91,9 @@ export function WorkshopReviews({ part }: { part: Part }) {
                     {rev.role} · {rev.city}
                   </p>
                 </div>
-                <span className="text-[10px] font-semibold text-stock bg-stock/10 px-1.5 py-0.5 rounded">
+                {/* <span className="text-[10px] font-semibold text-stock bg-stock/10 px-1.5 py-0.5 rounded">
                   Verified
-                </span>
+                </span> */}
               </div>
             </div>
           ))}

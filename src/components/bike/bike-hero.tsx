@@ -68,7 +68,7 @@ export function BikeHero({ bike }: { bike: BikeDetail }) {
       </div>
 
       {/* 3. Hero Card Stage (Desktop & Tablet) */}
-      <div className="relative mt-3 overflow-hidden rounded-panel border border-line bg-canvas p-5 md:p-7 shadow-sm">
+      <div className="relative mt-2 overflow-hidden rounded-panel border border-line bg-canvas p-4 md:p-5">
         {/* Background Watermark */}
         <div className="absolute right-6 bottom-3 font-mono text-[64px] md:text-[96px] font-black tracking-tighter text-black/[0.03] select-none pointer-events-none leading-none">
           {bike.watermark}

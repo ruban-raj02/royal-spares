@@ -24,9 +24,9 @@ export default async function AllPartsPage() {
       <Header />
       <TrustStrip />
 
-      <main className="shell section !pt-4 pb-20 md:pb-28">
+      <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-4">
+        <nav aria-label="Breadcrumb" className="mb-3">
           <ol className="flex items-center gap-1.5 text-[12px] md:text-[13px] text-mute">
             <li>
               <Link href="/" className="hover:text-ink transition-colors">
@@ -43,7 +43,7 @@ export default async function AllPartsPage() {
         </nav>
 
         {/* Directory Header Hero */}
-        <div className="mb-6 rounded-card border border-line bg-canvas p-5 md:p-7">
+        <div className="mb-4 rounded-card border border-line bg-canvas p-4 md:p-5">
           {/* <span className="text-[11px] font-mono uppercase tracking-widest text-heritage font-semibold">
             ROYAL ENFIELD FACTORY MASTER CATALOG
           </span> */}

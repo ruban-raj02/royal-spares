@@ -42,9 +42,9 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
   };
 
   return (
-    <section className="mt-12 rounded-panel border border-line bg-canvas p-4 md:p-8">
+    <section className="mt-5 rounded-panel border border-line bg-canvas p-3.5 md:p-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-line pb-4 gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-line pb-3 gap-2">
         <div>
           <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
             Suggested Products
@@ -63,13 +63,13 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       </div>
 
       {/* Suggested Products Grid */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-3">
         {suggested.map((p) => {
           const isAdded = isInCart(p.id);
           return (
             <article
               key={p.id}
-              className="card card-hover flex flex-col justify-between p-3 lg:p-4 bg-canvas group transition-all"
+              className="card card-hover flex flex-col justify-between p-2.5 lg:p-3 bg-canvas group"
             >
               <div>
                 <Link href={`/parts/${p.id}`} className="block overflow-hidden rounded-xl bg-well/40 p-2 border border-line/60">
@@ -77,7 +77,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
                     <Photo
                       src={p.img}
                       alt={p.name}
-                      className="aspect-square rounded-xl lg:aspect-[4/3] transition-transform duration-300 group-hover:scale-105"
+                      className="aspect-square rounded-xl lg:aspect-[4/3]"
                       fit="contain"
                     />
                   ) : (
@@ -87,7 +87,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
                   )}
                 </Link>
 
-                <div className="mt-3 flex items-center justify-between gap-2">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
                   <Link href={`/parts/${p.id}`} className="part-ref truncate hover:underline text-[11px]">
                     #{p.oem}
                   </Link>
@@ -95,7 +95,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
                 </div>
 
                 <Link href={`/parts/${p.id}`} className="block mt-1.5">
-                  <h3 className="text-[13px] lg:text-[14px] font-semibold text-ink line-clamp-2 leading-snug group-hover:text-heritage transition-colors">
+                  <h3 className="text-[13px] lg:text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
                     {p.name}
                   </h3>
                 </Link>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Copy,
@@ -16,6 +16,11 @@ import {
 import { Part, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
 import { WishlistButton } from "@/components/wishlist";
+import {
+  PinDeliveryInfo,
+  checkDeliveryPincode,
+  getSavedDeliveryPin,
+} from "@/lib/pincode-client";
 
 export function ProductBuyBox({ part }: { part: Part }) {
   const { add, isInCart, getItemQty } = useCart();
@@ -23,19 +28,28 @@ export function ProductBuyBox({ part }: { part: Part }) {
   const qtyInCart = getItemQty(part.id);
   const [qty, setQty] = useState(1);
   const [copied, setCopied] = useState(false);
-  const [pincode, setPincode] = useState("560001");
-  const [pinStatus, setPinStatus] = useState<{
-    city: string;
-    sla: string;
-    courier: string;
-    fast: boolean;
-  }>({
-    city: "Bengaluru Central",
-    sla: "Guaranteed delivery by Tomorrow",
-    courier: "via Delhivery Express Courier",
-    fast: true,
-  });
+  const [pincode, setPincode] = useState("");
+  const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
   const [isCheckingPin, setIsCheckingPin] = useState(false);
+
+  useEffect(() => {
+    const saved = getSavedDeliveryPin();
+    if (saved) {
+      setPincode(saved.pincode);
+      setPinInfo(saved);
+    }
+    const handlePinChange = (e: Event) => {
+      const detail = (e as CustomEvent<PinDeliveryInfo>).detail;
+      if (detail) {
+        setPincode(detail.pincode);
+        setPinInfo(detail);
+        setPinError(null);
+      }
+    };
+    window.addEventListener("pincode-change", handlePinChange);
+    return () => window.removeEventListener("pincode-change", handlePinChange);
+  }, []);
 
   const handleCopyOem = () => {
     navigator.clipboard.writeText(part.oem);
@@ -43,49 +57,18 @@ export function ProductBuyBox({ part }: { part: Part }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleCheckPincode = (e: React.FormEvent) => {
+  const handleCheckPincode = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsCheckingPin(true);
-    setTimeout(() => {
-      setIsCheckingPin(false);
-      const clean = pincode.trim();
-      if (clean.startsWith("56")) {
-        setPinStatus({
-          city: "Bengaluru",
-          sla: "Guaranteed delivery by Tomorrow",
-          courier: "via Delhivery Express",
-          fast: true,
-        });
-      } else if (clean.startsWith("60") || clean.startsWith("61") || clean.startsWith("62")) {
-        setPinStatus({
-          city: "Chennai",
-          sla: "Guaranteed delivery by Tomorrow",
-          courier: "via Delhivery Express",
-          fast: true,
-        });
-      } else if (clean.startsWith("11") || clean.startsWith("12") || clean.startsWith("20")) {
-        setPinStatus({
-          city: "Delhi NCR",
-          sla: "Guaranteed delivery within 24–48 hours",
-          courier: "via Delhivery Express",
-          fast: true,
-        });
-      } else if (clean.startsWith("40") || clean.startsWith("41")) {
-        setPinStatus({
-          city: "Mumbai & Pune",
-          sla: "Guaranteed delivery within 24–36 hours",
-          courier: "via Delhivery Express",
-          fast: true,
-        });
-      } else {
-        setPinStatus({
-          city: `All-India Regional Dispatch (${clean || "PIN"})`,
-          sla: "Standard Courier Delivery within 2–4 business days",
-          courier: "Tracked Express Courier",
-          fast: false,
-        });
-      }
-    }, 300);
+    setPinError(null);
+    const { data, error } = await checkDeliveryPincode(pincode);
+    setIsCheckingPin(false);
+    if (error || !data) {
+      setPinInfo(null);
+      setPinError(error || "Please enter a valid 6-digit Indian PIN code.");
+    } else {
+      setPinInfo(data);
+    }
   };
 
   return (
@@ -257,9 +240,13 @@ export function ProductBuyBox({ part }: { part: Part }) {
           <div className="relative flex-1">
             <input
               type="text"
+              inputMode="numeric"
               value={pincode}
               maxLength={6}
-              onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => {
+                setPincode(e.target.value.replace(/\D/g, ""));
+                if (pinError) setPinError(null);
+              }}
               placeholder="Enter 6-digit PIN code"
               className="field h-9 text-[13px] pl-3 pr-8"
             />
@@ -267,26 +254,38 @@ export function ProductBuyBox({ part }: { part: Part }) {
           <button
             type="submit"
             disabled={isCheckingPin}
-            className="btn-secondary h-9 text-[12px] px-3 font-medium"
+            className="btn-secondary h-9 text-[12px] px-3 font-medium cursor-pointer disabled:opacity-50"
           >
             {isCheckingPin ? "Checking..." : "Check"}
           </button>
         </form>
 
-        <div className="text-[12px] text-ink/90 flex items-start gap-2 pt-1">
-          <Truck className="size-4 text-stock shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium text-ink">
-              Express Priority Dispatch to <span className="underline">{pinStatus.city}</span>
-            </p>
-            <p className="text-mute text-[11px] mt-0.5">
-              {pinStatus.sla} <span className="font-medium text-ink">{pinStatus.courier}</span>
-            </p>
-            {/* <p className="text-[11px] text-heritage mt-1">
-              Order within 2h 42m for dispatch on tonight&apos;s air transit
-            </p> */}
+        {pinError && (
+          <p className="text-[12px] text-danger font-medium pt-0.5">{pinError}</p>
+        )}
+
+        {!pinError && pinInfo ? (
+          <div className="text-[12px] text-ink/90 flex items-start gap-2 pt-1">
+            <Truck className="size-4 text-stock shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-stock">
+                {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
+                {pinInfo.eta === "Tomorrow" ? (
+                  <>by <strong>Tomorrow</strong></>
+                ) : (
+                  <>in <strong>{pinInfo.eta}</strong></>
+                )}
+              </p>
+              <p className="text-mute text-[11px] mt-0.5">
+                PIN {pinInfo.pincode} verified · Tracked Courier Dispatch
+              </p>
+            </div>
           </div>
-        </div>
+        ) : !pinError ? (
+          <p className="text-[11px] text-mute pt-0.5">
+            Enter your 6-digit PIN code to check delivery estimate.
+          </p>
+        ) : null}
       </div>
 
       {/* 3 Trust Pillars */}

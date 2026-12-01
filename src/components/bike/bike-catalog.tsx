@@ -323,9 +323,9 @@ export function BikeCatalog({
       </div>
 
       {/* 3. Main Catalog Layout: Left Sidebar + Right Products List */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Sidebar Filters (Desktop Only, 3 Cols) */}
-        <aside className="hidden lg:block lg:col-span-3 rounded-card border border-line bg-canvas p-5 space-y-6">
+        <aside className="hidden lg:block lg:col-span-3 rounded-card border border-line bg-canvas p-4 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <span className="text-[13px] font-semibold text-ink">Filters</span>
             <button
@@ -402,7 +402,7 @@ export function BikeCatalog({
             <>
               {/* Desktop & Tablet Product Cards Grid (Images 1 & 2) */}
               <div
-                className={`hidden md:grid gap-4 ${
+                className={`hidden md:grid gap-2.5 lg:gap-3 ${
                   viewMode === "grid"
                     ? "grid-cols-2 lg:grid-cols-3"
                     : "grid-cols-1"
@@ -411,14 +411,14 @@ export function BikeCatalog({
                 {pagedParts.map((item) => (
                   <article
                     key={item.id}
-                    className="card card-hover flex flex-col justify-between p-4 bg-canvas group transition-all"
+                    className="card card-hover flex flex-col justify-between p-3 bg-canvas group"
                   >
                     <div>
                       {/* Top Bar: OEM Ref */}
                       <div className="text-[11px] flex items-center justify-between">
                         <Link
                           href={`/parts/${item.partId}`}
-                          className="text-mute group-hover:text-ink font-semibold truncate hover:underline"
+                          className="text-mute font-semibold truncate hover:underline"
                         >
                           OEM # {item.oem}
                         </Link>
@@ -428,14 +428,14 @@ export function BikeCatalog({
                       {/* Product Image Stage */}
                       <Link
                         href={`/parts/${item.partId}`}
-                        className="relative mt-3 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
+                        className="relative mt-2.5 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60"
                       >
                         {item.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
                             src={item.img}
                             alt={item.name}
-                            className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+                            className="h-full w-full object-contain"
                           />
                         ) : (
                           <PartOemBadge oem={item.oem} name={item.name} />
@@ -443,8 +443,8 @@ export function BikeCatalog({
                       </Link>
 
                       {/* Title & Description */}
-                      <Link href={`/parts/${item.partId}`} className="block mt-3">
-                        <h3 className="text-[14px] font-semibold text-ink line-clamp-1 leading-snug group-hover:text-heritage transition-colors">
+                      <Link href={`/parts/${item.partId}`} className="block mt-2.5">
+                        <h3 className="text-[14px] font-semibold text-ink line-clamp-1 leading-snug">
                           {item.name}
                         </h3>
                       </Link>
@@ -506,16 +506,16 @@ export function BikeCatalog({
               </div>
 
               {/* Mobile Product List (Amazon-style horizontal card) */}
-              <div className="md:hidden space-y-3">
+              <div className="md:hidden space-y-2.5">
                 {sortedParts.slice(0, mobileVisibleCount).map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
+                    className="card card-hover overflow-hidden flex items-stretch"
                   >
                     {/* Left Side: Full-height Image */}
                     <Link
                       href={`/parts/${item.partId}`}
-                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
+                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2 flex items-center justify-center overflow-hidden"
                     >
                       {item.img ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
@@ -530,7 +530,7 @@ export function BikeCatalog({
                     </Link>
 
                     {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Ready to Dispatch & Add */}
-                    <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                    <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between gap-1.5">
                       <div className="space-y-1">
                         {/* 1. OEM */}
                         <div className="flex items-center justify-between gap-1.5">

@@ -209,8 +209,8 @@ export function PartsDirectory({
           </span>
 
           {/* Desktop Grid / List Toggle */}
-          <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
-            <button
+          {/* <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5"> */}
+            {/* <button
               onClick={() => setViewMode("grid")}
               className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
                 viewMode === "grid" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
@@ -218,8 +218,8 @@ export function PartsDirectory({
               aria-label="Grid view"
             >
               <LayoutGrid className="size-4" />
-            </button>
-            <button
+            </button> */}
+            {/* <button
               onClick={() => setViewMode("list")}
               className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
                 viewMode === "list" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
@@ -227,8 +227,8 @@ export function PartsDirectory({
               aria-label="List view"
             >
               <List className="size-4" />
-            </button>
-          </div>
+            </button> */}
+          {/* </div> */}
 
           {/* Sort Dropdown */}
           <div className="relative">
@@ -271,8 +271,8 @@ export function PartsDirectory({
           <div
             className={`grid ${
               viewMode === "grid"
-                ? "grid-cols-2 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
-                : "grid-cols-1 gap-3"
+                ? "grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-4"
+                : "grid-cols-1 gap-2.5"
             }`}
           >
             {pagedParts.map((item) => {
@@ -284,7 +284,7 @@ export function PartsDirectory({
               return (
               <article
                 key={item.id}
-                className="card card-hover flex flex-col justify-between p-2.5 md:p-4 bg-canvas group transition-all relative"
+                className="card card-hover flex flex-col justify-between p-2.5 md:p-3 bg-canvas group relative"
               >
                 <div>
                   {/* 1. Image */}
@@ -292,14 +292,14 @@ export function PartsDirectory({
                     href={`/parts/${item.partId}`}
                     prefetch={true}
                     onClick={() => handlePartClick(item)}
-                    className="relative aspect-[4/3] w-full rounded-lg md:rounded-xl bg-well/40 p-1.5 md:p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
+                    className="relative aspect-[4/3] w-full rounded-lg md:rounded-xl bg-well/40 p-1.5 md:p-2 overflow-hidden flex items-center justify-center border border-line/60"
                   >
                     {item.img ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={item.img}
                         alt={item.name}
-                        className="h-full w-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
                       <PartOemBadge oem={item.oem} name={item.name} />
@@ -326,7 +326,7 @@ export function PartsDirectory({
                     onClick={() => handlePartClick(item)}
                     className="block mt-1"
                   >
-                    <h3 className="text-[12.5px] md:text-[14px] font-semibold text-ink line-clamp-2 min-h-[2.6em] leading-snug group-hover:text-heritage transition-colors">
+                    <h3 className="text-[12.5px] md:text-[14px] font-semibold text-ink line-clamp-2 min-h-[2.6em] leading-snug">
                       {item.name}
                     </h3>
                   </Link>

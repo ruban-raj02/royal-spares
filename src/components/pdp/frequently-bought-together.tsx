@@ -167,9 +167,9 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
     bundleItems.every((it) => isInCart(it.id));
 
   return (
-    <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-8">
+    <section className="mt-5 rounded-panel border border-line bg-canvas p-3.5 md:p-5">
       {/* Header */}
-      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-4">
+      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-3">
         <div>
           <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
             Frequently Bought Together with Kit #{part.oem}
@@ -190,9 +190,9 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
       </div>
 
       {/* Interactive Bundle Cards Row */}
-      <div className="mt-6 flex flex-col lg:flex-row items-center gap-4">
+      <div className="mt-4 flex flex-col lg:flex-row items-center gap-3">
         {/* Main Product Card */}
-        <div className="card flex-1 w-full p-4 border-heritage/40 bg-heritage/5 ring-1 ring-heritage/20 flex flex-col justify-between">
+        <div className="card flex-1 w-full p-3 border-heritage/40 bg-heritage/5 ring-1 ring-heritage/20 flex flex-col justify-between">
           <div className="flex items-start gap-3">
             <div className="relative size-20 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
               {part.img ? (
@@ -239,7 +239,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
 
                   <div
                     onClick={() => toggleItem(it.id)}
-                    className={`card flex-1 w-full p-4 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`card card-hover flex-1 w-full p-3 cursor-pointer flex flex-col justify-between ${
                       isChecked
                         ? "border-heritage/40 bg-canvas ring-1 ring-heritage/20"
                         : "border-line bg-well/40 opacity-70"
