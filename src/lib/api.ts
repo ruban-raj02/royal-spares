@@ -243,18 +243,9 @@ export function adaptWorkerProductToPart(p: WorkerProduct): Part {
     bundle: {
       title: "Recommended Complements",
       subtitle: `Frequently ordered alongside OEM #${p.oem_ref}`,
-      discountText: "Save on bundle",
-      bundleSavings: 150,
-      items: [
-        {
-          id: "b1",
-          name: "Motul Synthetic Drivetrain Lubricant",
-          oem: "MOTUL-7100",
-          price: 520,
-          img: "/images/chain-sprocket.jpg",
-          checked: true,
-        },
-      ],
+      discountText: "",
+      bundleSavings: 0,
+      items: [],
     },
     reviews: {
       rating: avgRating,

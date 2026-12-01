@@ -314,10 +314,10 @@ export function LoginView() {
             <span>Back to Parts Catalog</span>
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-mute bg-well border border-line px-2.5 py-1 rounded-full">
+          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-mute bg-well border border-line px-2.5 py-1 rounded-full">
             <span className="size-1.5 rounded-full bg-stock animate-pulse" />
             Depot Dispatch Active
-          </span>
+          </span> */}
         </div>
 
         {/* Main Grid: Responsive Split on Desktop, Centered on Tablet/Mobile */}
@@ -331,16 +331,16 @@ export function LoginView() {
             </div>
 
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 rounded-control border border-heritage/20 bg-heritage/5 px-2.5 py-1 text-[11px] font-medium text-heritage">
+              {/* <div className="inline-flex items-center gap-2 rounded-control border border-heritage/20 bg-heritage/5 px-2.5 py-1 text-[11px] font-medium text-heritage">
                 <ShieldCheck className="size-3.5" />
                 <span>OFFICIAL OEM DISTRIBUTOR</span>
-              </div>
+              </div> */}
 
               <h1 className="mt-4 text-2xl xl:text-3xl font-semibold tracking-tight text-ink leading-snug">
                 One Account for All Genuine Royal Enfield Spares.
               </h1>
               <p className="mt-2 text-sm text-mute leading-relaxed">
-                Access exploded microfiches, track BlueDart depot dispatches in real-time, and guarantee exact fitment for your motorcycle.
+                Access royal enfield genuine OE spare parts, track Delhivery depot dispatches in real-time, and guaranteed exact fitment for your motorcycle.
               </p>
 
               {/* Value proposition list */}
@@ -350,8 +350,8 @@ export function LoginView() {
                     <Check className="size-3.5" />
                   </span>
                   <div>
-                    <strong className="font-semibold text-ink block">Direct Depot Inventory</strong>
-                    <span className="text-mute text-xs">Bengaluru, Chennai, Delhi NCR, and Mumbai hubs.</span>
+                    <strong className="font-semibold text-ink block">Next Day Dispatch</strong>
+                    <span className="text-mute text-xs">Fast and Reliable Delivery Across India.</span>
                   </div>
                 </li>
 
@@ -400,7 +400,7 @@ export function LoginView() {
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                     {mode === "signin" && "Sign in to your account"}
-                    {mode === "signup" && "Create your rider account"}
+                    {mode === "signup" && "Create your  account"}
                     {mode === "forgot" && "Reset your password"}
                     {mode === "verify-pending" && "Verify your email"}
                   </h2>
@@ -607,7 +607,7 @@ export function LoginView() {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Vikramaditya Singh"
+                        placeholder="e.g. Ruban Raj"
                         className="h-11 w-full rounded-control border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-mute focus:border-ink focus:outline-none transition-colors"
                       />
                     </div>
@@ -713,7 +713,7 @@ export function LoginView() {
                     <>
                       <span>
                         {mode === "signin" && "Sign In to Workshop"}
-                        {mode === "signup" && "Create Rider Account"}
+                        {mode === "signup" && "Create Account"}
                         {mode === "forgot" && "Send Reset Link"}
                       </span>
                       <ArrowRight className="size-4" />

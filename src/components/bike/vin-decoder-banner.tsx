@@ -89,7 +89,7 @@ export function VinDecoderBanner({ garageSync = "KA-01-MJ-4520" }: { garageSync?
         <div>
           <h4 className="text-[16px] font-bold text-ink">Fitment Guarantee</h4>
           <p className="mt-1 text-[12px] leading-relaxed text-mute">
-            Every part shipped for <b className="text-ink font-medium">{garageSync}</b> is physically verified against factory parts fiche. If it doesn&apos;t fit your motorcycle, we offer instant replacement.
+            Every part shipped is physically verified against factory parts fiche. If it doesn&apos;t fit your motorcycle, we offer  replacement, Read our <a href="/" className="text-heritage underline cursor-pointer">Cancellation Policy</a> carefully.
           </p>
         </div>
 

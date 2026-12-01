@@ -1742,4 +1742,60 @@ export function getCategoryProducts(slug?: string): CategoryProductItem[] {
   return categoryProducts;
 }
 
+const FIT_MODEL_PATTERNS: { label: string; pattern: RegExp }[] = [
+  { label: "Classic 350", pattern: /classic\s*350|classic\s*reborn/i },
+  { label: "Bullet 350", pattern: /bullet\s*350|standard\s*350/i },
+  { label: "Super Meteor 650", pattern: /super\s*meteor/i },
+  { label: "Meteor 350", pattern: /\bmeteor\s*350/i },
+  { label: "Hunter 350", pattern: /hunter\s*350|\bhunter\b/i },
+  { label: "Himalayan 450", pattern: /himalayan\s*450|sherpa\s*450/i },
+  { label: "Himalayan 411", pattern: /himalayan\s*41[01]/i },
+  { label: "Scram 411", pattern: /scram\s*411/i },
+  { label: "Guerrilla 450", pattern: /guerrilla\s*450/i },
+  { label: "Interceptor 650", pattern: /interceptor/i },
+  { label: "Continental GT 650", pattern: /continental\s*gt|gt\s*650/i },
+  { label: "Classic 500", pattern: /classic\s*500/i },
+  { label: "Bullet 500", pattern: /bullet\s*500/i },
+  { label: "Thunderbird", pattern: /thunderbird/i },
+];
+
+/** Formats vehicle compatibility into a concise uniform "Fits ..." label for product cards. */
+export function formatShortFitText(
+  fitText?: string,
+  nameText?: string,
+  activeBikeName?: string
+): string {
+  if (activeBikeName) {
+    return `Fits ${activeBikeName}`;
+  }
+
+  const combined = `${fitText || ""} ${nameText || ""}`.toLowerCase();
+
+  if (
+    combined.includes("all royal enfield") ||
+    combined.includes("all re models") ||
+    combined.includes("all models") ||
+    combined.includes("universal") ||
+    combined.includes("multi-platform") ||
+    combined.includes("all disc brake") ||
+    combined.includes("all chain-drive")
+  ) {
+    return "Fits All RE Models";
+  }
+
+  const matched = FIT_MODEL_PATTERNS.filter((m) => m.pattern.test(combined)).map((m) => m.label);
+  if (matched.length === 1) return `Fits ${matched[0]}`;
+  if (matched.length === 2) return `Fits ${matched[0]}, ${matched[1]}`;
+  if (matched.length > 2) return `Fits ${matched[0]} +${matched.length - 1}`;
+
+  if (combined.includes("j-series")) return "Fits J-Series 350";
+  if (combined.includes("650 twin") || combined.includes("648cc") || combined.includes("twin-engine")) {
+    return "Fits 650 Twins";
+  }
+  if (combined.includes("uce")) return "Fits RE UCE Models";
+
+  return "Fits Royal Enfield";
+}
+
+
 

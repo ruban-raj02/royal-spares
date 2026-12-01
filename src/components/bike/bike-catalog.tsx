@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Sparkles,
   ShieldCheck,
-  Zap,
   X,
   Truck,
 } from "lucide-react";
@@ -506,96 +505,108 @@ export function BikeCatalog({
                 ))}
               </div>
 
-              {/* Mobile Product List (Clean Horizontal Tiles, Image 3) */}
+              {/* Mobile Product List (Amazon-style horizontal card) */}
               <div className="md:hidden space-y-3">
                 {sortedParts.slice(0, mobileVisibleCount).map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-card border border-line bg-canvas p-3.5 shadow-sm space-y-2.5"
+                    className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
                   >
-                    <div className="flex gap-3">
-                      {/* Left Thumbnail with OEM badge */}
-                      <Link
-                        href={`/parts/${item.partId}`}
-                        className="relative size-20 rounded-xl bg-well/50 border border-line p-1.5 shrink-0 flex items-center justify-center overflow-hidden"
-                      >
-                        {item.img ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={item.img}
-                            alt={item.name}
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <PartOemBadge oem={item.oem} size="sm" />
-                        )}
-                      </Link>
+                    {/* Left Side: Full-height Image */}
+                    <Link
+                      href={`/parts/${item.partId}`}
+                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
+                    >
+                      {item.img ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={item.img}
+                          alt={item.name}
+                          className="h-full w-full max-h-36 object-contain"
+                        />
+                      ) : (
+                        <PartOemBadge oem={item.oem} name={item.name} />
+                      )}
+                    </Link>
 
-                      {/* Right Details */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-semibold text-mute truncate">
-                            OEM # {item.oem}
-                          </span>
-                          <span className="text-[10px] font-semibold text-stock truncate">
-                            100% compatible for {bike.name}
-                          </span>
+                    {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Ready to Dispatch & Add */}
+                    <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="space-y-1">
+                        {/* 1. OEM */}
+                        <div className="flex items-center justify-between gap-1.5">
+                          <Link
+                            href={`/parts/${item.partId}`}
+                            className="part-ref text-[10px] truncate hover:underline"
+                          >
+                            OEM #{item.oem}
+                          </Link>
+                          <WishlistButton productId={item.partId} size="sm" />
                         </div>
 
-                        <Link href={`/parts/${item.partId}`} className="block mt-0.5">
-                          <h4 className="text-[13px] font-bold text-ink line-clamp-1 leading-snug">
+                        {/* 2. Name */}
+                        <Link href={`/parts/${item.partId}`} className="block">
+                          <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
                             {item.name}
                           </h4>
                         </Link>
 
-                        <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                          <span className="text-[15px] font-bold text-ink">{inr(item.price)}</span>
-                          <span className="text-[12px] text-mute line-through">
-                            {inr(item.mrp)}
-                          </span>
+                        {/* 3. Fits */}
+                        <p className="text-[11px] text-stock font-medium flex items-center gap-1 truncate">
+                          <Check className="size-3 shrink-0" />
+                          <span className="truncate">Fits {bike.name}</span>
+                        </p>
+
+                        {/* 4. Price */}
+                        <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
+                          <span className="text-[16px] font-bold text-ink">{inr(item.price)}</span>
                           {item.mrp > item.price && (
-                            <span className="text-[11px] font-semibold text-stock">
-                              save {item.discountPct}% upto {inr(item.mrp - item.price)}
+                            <span className="font-mono text-[11px] text-mute line-through">
+                              {inr(item.mrp)}
+                            </span>
+                          )}
+                          {item.discountPct > 0 && (
+                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-stock">
+                              {item.discountPct}% OFF
                             </span>
                           )}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Bottom Status & Add Action */}
-                    <div className="pt-2 border-t border-line/60 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1 text-[11px] text-stock font-medium">
-                          <Zap className="size-3 text-stock fill-stock" /> Next Day Delivery
+                      {/* 5. Ready to Dispatch & Add Button */}
+                      <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
+                        <p className="font-mono text-[10px] text-stock flex items-center gap-1 truncate">
+                          <Truck className="size-3 text-stock shrink-0" />
+                          <span className="truncate">Ready to Dispatch</span>
                         </p>
-                      </div>
 
-                      <button
-                        onClick={() =>
-                          add({
-                            id: item.partId,
-                            name: item.name,
-                            price: item.price,
-                            img: item.img,
-                            oem: item.oem,
-                          })
-                        }
-                        className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
-                          isInCart(item.partId)
-                            ? "bg-stock text-white hover:bg-stock/90"
-                            : "btn-primary"
-                        }`}
-                      >
-                        {isInCart(item.partId) ? (
-                          <>
-                            <Check className="size-3" /> Added
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="size-3" /> Add
-                          </>
-                        )}
-                      </button>
+                        <button
+                          onClick={() =>
+                            add({
+                              id: item.partId,
+                              name: item.name,
+                              price: item.price,
+                              img: item.img,
+                              oem: item.oem,
+                              subtext: item.description || item.fitmentLabel,
+                            })
+                          }
+                          className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
+                            isInCart(item.partId)
+                              ? "bg-stock text-white hover:bg-stock/90"
+                              : "btn-primary"
+                          }`}
+                        >
+                          {isInCart(item.partId) ? (
+                            <>
+                              <Check className="size-3" /> Added
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="size-3" /> Add
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}

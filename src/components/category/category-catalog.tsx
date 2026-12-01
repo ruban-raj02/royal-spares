@@ -22,6 +22,7 @@ import {
 import {
   CategoryDetail,
   CategoryProductItem,
+  formatShortFitText,
   getCategoryProducts,
   inr,
 } from "@/lib/data";
@@ -569,106 +570,116 @@ export function CategoryCatalog({
                 ))}
               </div>
 
-              {/* Mobile Product List (Clean Horizontal Cards, Image 2) */}
+              {/* Mobile Product List (Amazon-style horizontal card) */}
               <div className="md:hidden space-y-3">
                 {sortedProducts.slice(0, mobileVisibleCount).map((p) => (
                   <article
                     key={p.id}
-                    className="rounded-card border border-line bg-canvas p-3.5 shadow-sm space-y-2.5"
+                    className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
                   >
-                    <div className="flex gap-3">
-                      {/* Left Thumbnail with Badge */}
-                      <Link
-                        href={`/parts/${p.partId}`}
-                        className="relative size-20 rounded-xl bg-well/50 border border-line p-1.5 shrink-0 flex items-center justify-center overflow-hidden"
-                      >
-                        {p.img ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={p.img}
-                            alt={p.name}
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <PartOemBadge oem={p.oem} size="sm" />
-                        )}
-                        <span className="absolute bottom-1 left-1 rounded bg-canvas border border-line px-1 py-0.2 font-mono text-[8px] font-bold text-mute uppercase">
-                          {p.mountPosition}
-                        </span>
-                      </Link>
+                    {/* Left Side: Full-height Image */}
+                    <Link
+                      href={`/parts/${p.partId}`}
+                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
+                    >
+                      {p.img ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={p.img}
+                          alt={p.name}
+                          className="h-full w-full max-h-36 object-contain"
+                        />
+                      ) : (
+                        <PartOemBadge oem={p.oem} name={p.name} />
+                      )}
+                    </Link>
 
-                      {/* Right Details */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-mono text-[10px] font-semibold text-mute truncate">
-                            # {p.oem}
-                          </span>
+                    {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Ready to Dispatch & Add */}
+                    <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                      <div className="space-y-1">
+                        {/* 1. OEM */}
+                        <div className="flex items-center justify-between gap-1.5">
+                          <Link
+                            href={`/parts/${p.partId}`}
+                            className="part-ref text-[10px] truncate hover:underline"
+                          >
+                            OEM #{p.oem}
+                          </Link>
+                          <WishlistButton productId={p.partId} size="sm" />
                         </div>
 
-                        <Link href={`/parts/${p.partId}`} className="block mt-0.5">
-                          <h4 className="text-[13px] font-bold text-ink line-clamp-1 leading-snug">
+                        {/* 2. Name */}
+                        <Link href={`/parts/${p.partId}`} className="block">
+                          <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
                             {p.name}
                           </h4>
                         </Link>
 
-                        <p className="text-[11px] text-mute truncate mt-0.5">{p.fitsText}</p>
+                        {/* 3. Fits */}
+                        <p className="text-[11px] text-stock font-medium flex items-center gap-1 truncate">
+                          <Check className="size-3 shrink-0" />
+                          <span className="truncate">
+                            {formatShortFitText(
+                              p.fitsText,
+                              p.name,
+                              selectedModels.length === 1
+                                ? modelOptions.find((m) => m.slug === selectedModels[0])?.name
+                                : undefined
+                            )}
+                          </span>
+                        </p>
 
-                        {/* Badges */}
-                        {/* <div className="mt-1 flex flex-wrap gap-1">
-                          {p.badges.map((b) => (
-                            <span
-                              key={b}
-                              className="rounded bg-well px-1.5 py-0.2 font-mono text-[9px] text-mute border border-line"
-                            >
-                              {b}
+                        {/* 4. Price */}
+                        <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
+                          <span className="text-[16px] font-bold text-ink">{inr(p.price)}</span>
+                          {p.mrp > p.price && (
+                            <span className="font-mono text-[11px] text-mute line-through">
+                              {inr(p.mrp)}
                             </span>
-                          ))}
-                        </div> */}
-
-                        <div className="mt-1.5 flex items-baseline gap-2">
-                          <span className="text-[15px] font-bold text-ink">{inr(p.price)}</span>
-                          <span className="font-mono text-[11px] text-mute line-through">
-                            {inr(p.mrp)}
-                          </span>
-                          <span className="rounded bg-stock/10 px-1 py-0.2 font-mono text-[10px] font-bold text-stock">
-                            {p.discountPct}% OFF
-                          </span>
+                          )}
+                          {p.discountPct > 0 && (
+                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-stock">
+                              {p.discountPct}% OFF
+                            </span>
+                          )}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Bottom Status & Add Button */}
-                    <div className="pt-2 border-t border-line/60 flex items-center justify-between gap-2">
-                      <p className="font-mono text-[10px] text-stock flex items-center gap-1">
-                        <Truck className="size-3 text-stock" /> Ready to Dispatch
-                      </p>
+                      {/* 5. Ready to Dispatch & Add Button */}
+                      <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
+                        <p className="font-mono text-[10px] text-stock flex items-center gap-1 truncate">
+                          <Truck className="size-3 text-stock shrink-0" />
+                          <span className="truncate">Ready to Dispatch</span>
+                        </p>
 
-                      <button
-                        onClick={() =>
-                          add({
-                            id: p.partId,
-                            name: p.name,
-                            price: p.price,
-                            img: p.img,
-                            oem: p.oem,
-                          })
-                        }
-                        className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
-                          isInCart(p.partId)
-                            ? "bg-stock text-white hover:bg-stock/90"
-                            : "btn-primary"
-                        }`}
-                      >
-                        {isInCart(p.partId) ? (
-                          <>
-                            <Check className="size-3" /> Added
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="size-3" /> Add
-                          </>
-                        )}
-                      </button>
+                        <button
+                          onClick={() =>
+                            add({
+                              id: p.partId,
+                              name: p.name,
+                              price: p.price,
+                              img: p.img,
+                              oem: p.oem,
+                              subtext: p.description || p.fitsText,
+                            })
+                          }
+                          className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
+                            isInCart(p.partId)
+                              ? "bg-stock text-white hover:bg-stock/90"
+                              : "btn-primary"
+                          }`}
+                        >
+                          {isInCart(p.partId) ? (
+                            <>
+                              <Check className="size-3" /> Added
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="size-3" /> Add
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Settings2, ChevronDown, BadgeCheck, Search } from "lucide-react";
 
 const models = [
-  { label: "Classic 350 Reborn (J-Series)", slug: "classic-350" },
+  { label: "Classic 350", slug: "classic-350" },
   { label: "Bullet 350", slug: "bullet-350" },
   { label: "Hunter 350", slug: "hunter-350" },
   { label: "Himalayan 450", slug: "himalayan-450" },
@@ -134,7 +134,7 @@ export function Finder() {
         </div>
 
         <p className="mt-4 flex items-center gap-2 text-[12px] text-mute" aria-live="polite">
-          <BadgeCheck className="size-4 text-stock" />
+          {/* <BadgeCheck className="size-4 text-stock" /> */}
           <span className="font-medium text-ink">
             {selectedModel.label} · {year}
           </span>{" "}

@@ -15,7 +15,7 @@ import {
   Package,
   Check,
 } from "lucide-react";
-import { CatalogPartItem, inr } from "@/lib/data";
+import { CatalogPartItem, formatShortFitText, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
@@ -269,30 +269,30 @@ export function PartsDirectory({
       ) : (
         <>
           <div
-            className={`grid gap-4 ${
+            className={`grid ${
               viewMode === "grid"
-                ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-                : "grid-cols-1"
+                ? "grid-cols-2 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
+                : "grid-cols-1 gap-3"
             }`}
           >
-            {pagedParts.map((item) => (
+            {pagedParts.map((item) => {
+              const selectedBikeLabel =
+                selectedBike !== "all"
+                  ? BIKE_TABS.find((b) => b.id === selectedBike)?.label
+                  : undefined;
+              const fitText = formatShortFitText(item.fitmentLabel, item.name, selectedBikeLabel);
+              return (
               <article
                 key={item.id}
-                className="card card-hover flex flex-col justify-between p-4 bg-canvas group transition-all relative"
+                className="card card-hover flex flex-col justify-between p-2.5 md:p-4 bg-canvas group transition-all relative"
               >
                 <div>
-                  <div className="text-[11px] flex items-center justify-between">
-                    <span className="font-mono text-mute font-semibold truncate">
-                      #{item.oem}
-                    </span>
-                    <WishlistButton productId={item.partId} size="sm" />
-                  </div>
-
+                  {/* 1. Image */}
                   <Link
                     href={`/parts/${item.partId}`}
                     prefetch={true}
                     onClick={() => handlePartClick(item)}
-                    className="relative mt-3 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
+                    className="relative aspect-[4/3] w-full rounded-lg md:rounded-xl bg-well/40 p-1.5 md:p-2 overflow-hidden flex items-center justify-center border border-line/60 group-hover:border-ink/30 transition-colors"
                   >
                     {item.img ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -306,32 +306,48 @@ export function PartsDirectory({
                     )}
                   </Link>
 
+                  {/* 2. OEM */}
+                  <div className="mt-2 text-[10px] md:text-[11px] flex items-center justify-between gap-1">
+                    <Link
+                      href={`/parts/${item.partId}`}
+                      prefetch={true}
+                      onClick={() => handlePartClick(item)}
+                      className="part-ref truncate hover:underline"
+                    >
+                      OEM #{item.oem}
+                    </Link>
+                    <WishlistButton productId={item.partId} size="sm" />
+                  </div>
+
+                  {/* 3. Title (line-clamp-2) */}
                   <Link
                     href={`/parts/${item.partId}`}
                     prefetch={true}
                     onClick={() => handlePartClick(item)}
-                    className="block mt-3"
+                    className="block mt-1"
                   >
-                    <h3 className="text-[14px] font-semibold text-ink line-clamp-1 leading-snug group-hover:text-heritage transition-colors">
+                    <h3 className="text-[12.5px] md:text-[14px] font-semibold text-ink line-clamp-2 min-h-[2.6em] leading-snug group-hover:text-heritage transition-colors">
                       {item.name}
                     </h3>
                   </Link>
-                  <p className="mt-1 text-[12px] text-mute line-clamp-2 leading-relaxed">
-                    {item.description}
-                  </p>
 
-                  <div className="mt-2 text-[11px] text-stock font-medium truncate">
-                    {item.fitmentLabel}
-                  </div>
+                  {/* 4. Fits */}
+                  <p className="mt-1 text-[11px] md:text-[12px] text-stock font-medium flex items-center gap-1 truncate">
+                    <Check className="size-3 shrink-0" />
+                    <span className="truncate">{fitText}</span>
+                  </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-line/70">
-                  <div className="flex items-baseline flex-wrap gap-2">
-                    <span className="text-[17px] font-bold text-ink">{inr(item.price)}</span>
-                    <span className="text-[12px] text-mute line-through">{inr(item.mrp)}</span>
+                {/* 5. Price & 6. Add to Bag */}
+                <div className="mt-2 pt-2 md:mt-3 md:pt-2.5 border-t border-line/70">
+                  <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5">
+                    <span className="text-[15px] md:text-[17px] font-bold text-ink">{inr(item.price)}</span>
                     {item.mrp > item.price && (
-                      <span className="text-[11px] font-semibold text-stock">
-                        save {item.discountPct}%
+                      <span className="text-[11px] md:text-[12px] text-mute line-through">{inr(item.mrp)}</span>
+                    )}
+                    {item.mrp > item.price && item.discountPct > 0 && (
+                      <span className="text-[10px] md:text-[11px] font-semibold text-stock">
+                        {item.discountPct}% OFF
                       </span>
                     )}
                   </div>
@@ -344,9 +360,10 @@ export function PartsDirectory({
                         price: item.price,
                         img: item.img,
                         oem: item.oem,
+                        subtext: item.description || fitText,
                       })
                     }
-                    className={`w-full h-9 mt-2.5 text-[12px] font-semibold gap-1.5 cursor-pointer relative z-10 inline-flex items-center justify-center rounded-control transition-colors ${
+                    className={`w-full h-8 md:h-9 mt-2 text-[11.5px] md:text-[12px] font-semibold gap-1.5 cursor-pointer relative z-10 inline-flex items-center justify-center rounded-control transition-colors ${
                       isInCart(item.partId)
                         ? "bg-stock text-white hover:bg-stock/90"
                         : "btn-primary"
@@ -366,7 +383,8 @@ export function PartsDirectory({
                   </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
 
           {/* Pagination Controls */}

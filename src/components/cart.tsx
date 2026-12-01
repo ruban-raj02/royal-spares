@@ -301,7 +301,7 @@ export function CartDrawer() {
         </div>
 
         {/* Sheet Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-3.5">
+        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
           {lines.length === 0 ? (
             <div className="py-12 text-center">
               <ShoppingBag className="mx-auto size-10 text-mute/50 mb-2" />
@@ -310,66 +310,87 @@ export function CartDrawer() {
             </div>
           ) : (
             lines.map((item) => (
-              <div key={item.id} className="rounded-card border border-line bg-well/70 p-3.5 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="size-16 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
-                      {item.img ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={item.img}
-                          alt={item.name}
-                          className="h-full w-full object-contain"
-                        />
-                      ) : (
-                        <PartOemBadge oem={item.oem} size="sm" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      {item.oem && (
-                        <span className="font-mono text-[10px] text-mute block">
-                          OEM # {item.oem}
+              <div
+                key={item.id}
+                className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
+              >
+                {/* Left Side: Full-height Image */}
+                <Link
+                  href={`/parts/${item.id}`}
+                  onClick={() => setIsOpen(false)}
+                  className="relative w-24 shrink-0 bg-well/40 border-r border-line/60 p-2 flex items-center justify-center overflow-hidden"
+                >
+                  {item.img ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={item.img}
+                      alt={item.name}
+                      className="h-full w-full max-h-24 object-contain"
+                    />
+                  ) : (
+                    <PartOemBadge oem={item.oem} size="sm" />
+                  )}
+                </Link>
+
+                {/* Right Side: OEM, Name, Subtext, Price + Qty */}
+                <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between gap-1.5">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-1">
+                      {item.oem ? (
+                        <span className="part-ref text-[10px] truncate">
+                          OEM #{item.oem}
                         </span>
+                      ) : (
+                        <span />
                       )}
-                      <h4 className="text-[13px] font-semibold text-ink truncate mt-0.5">
+                      <button
+                        onClick={() => remove(item.id)}
+                        className="text-mute hover:text-danger p-0.5 shrink-0 cursor-pointer"
+                        aria-label={`Remove ${item.name}`}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+
+                    <Link
+                      href={`/parts/${item.id}`}
+                      onClick={() => setIsOpen(false)}
+                      className="block"
+                    >
+                      <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
                         {item.name}
                       </h4>
-                      <p className="text-[11px] text-mute truncate mt-0.5">
-                        {item.subtext || "Genuine Factory OEM Spares"}
-                      </p>
-                    </div>
+                    </Link>
+
+                    <p className="text-[11px] text-mute truncate">
+                      {item.subtext || "Genuine Factory OEM Spares"}
+                    </p>
                   </div>
 
-                  <button
-                    onClick={() => remove(item.id)}
-                    className="text-mute hover:text-danger p-1 shrink-0 cursor-pointer"
-                    aria-label={`Remove ${item.name}`}
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-[15px] font-bold text-ink">
-                    {inr(item.price * item.qty)}
-                  </span>
-
-                  <div className="flex items-center rounded-control border border-line bg-canvas">
-                    <button
-                      onClick={() => updateQty(item.id, item.qty - 1)}
-                      className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
-                    >
-                      <Minus className="size-3" />
-                    </button>
-                    <span className="w-7 text-center text-[12px] font-semibold text-ink">
-                      {item.qty}
+                  <div className="pt-1.5 border-t border-line/60 flex items-center justify-between gap-2">
+                    <span className="text-[15px] font-bold text-ink">
+                      {inr(item.price * item.qty)}
                     </span>
-                    <button
-                      onClick={() => updateQty(item.id, item.qty + 1)}
-                      className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
-                    >
-                      <Plus className="size-3" />
-                    </button>
+
+                    <div className="flex items-center rounded-control border border-line bg-canvas">
+                      <button
+                        onClick={() => updateQty(item.id, item.qty - 1)}
+                        className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="size-3" />
+                      </button>
+                      <span className="w-6 text-center text-[12px] font-semibold text-ink">
+                        {item.qty}
+                      </span>
+                      <button
+                        onClick={() => updateQty(item.id, item.qty + 1)}
+                        className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="size-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -422,7 +443,7 @@ export function CartDrawer() {
                 {shippingCost === 0 ? (
                   <span className="text-stock font-bold">FREE (Above ₹999)</span>
                 ) : (
-                  <span>₹50.00 (Free above ₹999)</span>
+                  <span className="font-semibold">Calculated at Checkout</span>
                 )}
               </span>
             </div>
@@ -446,7 +467,7 @@ export function CartDrawer() {
             disabled={lines.length === 0}
             className="btn-primary w-full h-11 text-[13px] font-semibold gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <span>Proceed to Fine-tune &amp; Checkout</span>
+            <span>Proceed to Checkout Page</span>
             <ArrowRight className="size-4" />
           </button>
         </div>

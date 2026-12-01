@@ -78,17 +78,17 @@ export function CategoryVinBanner({ category }: { category: CategoryDetail }) {
               Fitment &amp; Pressure Tested
             </h4>
             <p className="mt-1 text-[12px] text-mute leading-relaxed">
-              Every component is batch-verified to Royal Enfield factory torque specifications and ISO-4925 standards. Guaranteed leak-free installation with hassle-free 10-day exchange.
+              Every component is batch-verified to Royal Enfield factory torque specifications and ISO-4925 standards.
             </p>
           </div>
         </div>
 
         <div className="pt-2.5 border-t border-line/70 flex items-center justify-between text-[11px] font-medium text-mute">
           <span className="flex items-center gap-1 text-stock">
-            <CheckCircle2 className="size-3.5 text-stock" /> 100% Genuine ByBre / RE
+            <CheckCircle2 className="size-3.5 text-stock" /> 100% Genuine RE
           </span>
           <span className="flex items-center gap-1 text-ink">
-            <Truck className="size-3.5 text-heritage" /> Safe Express Transit
+            <Truck className="size-3.5 text-heritage" /> Safe Express Transit via Delhivery
           </span>
         </div>
       </div>

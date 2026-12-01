@@ -77,7 +77,7 @@ export function Categories() {
           const I = icons[c.icon as keyof typeof icons];
           return (
             <li key={c.slug} className="h-full">
-              <Link href={`/categories/${c.slug}`} className="card card-hover flex h-full items-start gap-2.5 sm:gap-3 p-3 md:p-4">
+              <Link href={`/categories/${c.slug}`} className="card card-hover flex h-full items-center gap-2.5 sm:gap-3 p-3 md:p-4">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control bg-well"><I className="size-4" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] sm:text-[14px] font-medium leading-snug text-ink">{c.name}</span>
@@ -139,7 +139,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
         title="Popular spare parts"
         sub="Frequently ordered components available for immediate dispatch"
         href="/parts"
-        cta="View all 683 parts"
+        cta="View all parts"
       />
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
         {activeParts.map((p) => {

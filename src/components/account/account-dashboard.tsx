@@ -33,9 +33,10 @@ import {
   PhoneCall,
   Send,
   Loader2,
+  Check,
 } from "lucide-react";
 import { useCart } from "@/components/cart";
-import { inr } from "@/lib/data";
+import { formatShortFitText, inr } from "@/lib/data";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { LoginView } from "@/components/auth/login-view";
 
@@ -47,10 +48,13 @@ interface DbWishlistProduct {
   mrp_inr?: number;
   images?: string[];
   subtitle?: string;
-  category?: any;
+  description?: string;
+  category?: { bike?: string } | any;
+  fitment?: { headline?: string };
   pricing?: {
     price: number;
     mrp?: number;
+    discountPercentage?: number;
   };
 }
 
@@ -788,44 +792,106 @@ export function AccountDashboard() {
                     const name = prod?.name || "Genuine OEM Part";
                     const oem = prod?.oem_ref || item.product_id;
                     const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
+                    const mrp = prod?.pricing?.mrp ?? prod?.mrp_inr ?? price;
+                    const discountPct =
+                      prod?.pricing?.discountPercentage ??
+                      (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
                     const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+                    const fitLabel = formatShortFitText(
+                      prod?.fitment?.headline || prod?.category?.bike,
+                      name
+                    );
 
                     return (
-                      <div
+                      <article
                         key={item.id || item.product_id}
-                        className="rounded-card border border-line bg-well/70 p-3.5 flex items-center justify-between gap-3"
+                        className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="size-14 rounded-lg bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
-                            {img ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={img} alt={name} className="h-full w-full object-contain" />
-                            ) : (
-                              <PartOemBadge oem={oem} size="sm" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-ink truncate">{name}</p>
-                            <p className="text-[11px] text-mute font-mono">OEM #{oem}</p>
-                            <p className="text-[13px] font-bold text-ink mt-0.5">{inr(price)}</p>
-                          </div>
-                        </div>
+                        {/* Left Side: Full-height Image */}
+                        <Link
+                          href={`/parts/${item.product_id}`}
+                          onClick={() => setActiveMobileModal(null)}
+                          className="relative w-28 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
+                        >
+                          {img ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={img}
+                              alt={name}
+                              className="h-full w-full max-h-36 object-contain"
+                            />
+                          ) : (
+                            <PartOemBadge oem={oem} name={name} />
+                          )}
+                        </Link>
 
-                        <div className="flex flex-col items-end gap-2 shrink-0">
-                          <button
-                            onClick={() => handleAddWishlistToCart(item)}
-                            className="btn-primary h-8 px-3 text-[11px] gap-1 cursor-pointer"
-                          >
-                            <ShoppingBag className="size-3" /> Move to Bag
-                          </button>
-                          <button
-                            onClick={() => handleRemoveWishlist(item.product_id)}
-                            className="text-[11px] text-danger hover:underline cursor-pointer"
-                          >
-                            Remove
-                          </button>
+                        {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Remove & Move to Bag */}
+                        <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
+                          <div className="space-y-1">
+                            {/* 1. OEM */}
+                            <div className="flex items-center justify-between gap-1.5">
+                              <Link
+                                href={`/parts/${item.product_id}`}
+                                onClick={() => setActiveMobileModal(null)}
+                                className="part-ref text-[10px] truncate hover:underline"
+                              >
+                                OEM #{oem}
+                              </Link>
+                            </div>
+
+                            {/* 2. Name */}
+                            <Link
+                              href={`/parts/${item.product_id}`}
+                              onClick={() => setActiveMobileModal(null)}
+                              className="block"
+                            >
+                              <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
+                                {name}
+                              </h4>
+                            </Link>
+
+                            {/* 3. Fits */}
+                            <p className="text-[11px] text-stock font-medium flex items-center gap-1 truncate">
+                              <Check className="size-3 shrink-0" />
+                              <span className="truncate">{fitLabel}</span>
+                            </p>
+
+                            {/* 4. Price */}
+                            <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
+                              <span className="text-[16px] font-bold text-ink">{inr(price)}</span>
+                              {mrp > price && (
+                                <span className="font-mono text-[11px] text-mute line-through">
+                                  {inr(mrp)}
+                                </span>
+                              )}
+                              {discountPct > 0 && (
+                                <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-stock">
+                                  {discountPct}% OFF
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* 5. Remove & Move to Bag */}
+                          <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
+                            <button
+                              onClick={() => handleRemoveWishlist(item.product_id)}
+                              className="text-[11px] text-danger font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Trash2 className="size-3" />
+                              <span>Remove</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddWishlistToCart(item)}
+                              className="btn-primary h-8 px-3 text-[12px] font-semibold shrink-0 gap-1 cursor-pointer"
+                            >
+                              <ShoppingBag className="size-3" />
+                              <span>Add</span>
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      </article>
                     );
                   })
                 )}
@@ -1429,7 +1495,7 @@ export function AccountDashboard() {
                 title="Sign Out"
               >
                 <LogOut className="size-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
+                <span className="sm:inline">Sign Out</span>
               </button>
             </div>
           </div>
@@ -2009,7 +2075,7 @@ export function AccountDashboard() {
           className="w-full flex items-center justify-center gap-2 rounded-control border border-line bg-canvas p-3.5 text-[13px] font-semibold text-ink hover:bg-well shadow-sm cursor-pointer transition-colors"
         >
           <LogOut className="size-4 text-mute" />
-          <span>Log Out</span>
+          <span>Sign Out</span>
         </button>
 
         <button
@@ -2020,10 +2086,10 @@ export function AccountDashboard() {
           <span>Delete Account</span>
         </button>
 
-        <div className="rounded-control border border-line bg-well p-3 flex items-center justify-center gap-2 text-center text-[11px] text-mute">
+        {/* <div className="rounded-control border border-line bg-well p-3 flex items-center justify-center gap-2 text-center text-[11px] text-mute">
           <ShieldCheck className="size-4 text-stock" />
           <span>100% Genuine OEM Spares Guarantee · Secure Payments</span>
-        </div>
+        </div> */}
       </section>
     </div>
   );

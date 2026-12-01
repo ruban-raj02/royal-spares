@@ -131,15 +131,15 @@ export function ProductBuyBox({ part }: { part: Part }) {
         </div>
         <p className="mt-1 text-[12px] text-mute leading-5">
           {part.taxNote}{" "}
-          <span className="text-[12px] text-mute/80">(Incl. 18% GST: ₹{part.gstAmount})</span>
+          <span className="text-[12px] text-mute/80">(Includes 18% GST: ₹{part.gstAmount})</span>
         </p>
       </div>
 
       {/* Non-cancellable & Non-refundable Notice */}
-      <div className="space-y-0.5 text-[12px]">
+      {/* <div className="space-y-0.5 text-[12px]">
         <p className="font-semibold text-danger">NON-CANCELLABLE &amp; NON-REFUNDABLE</p>
-        {/* <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p> */}
-      </div>
+        <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p>
+      </div> */}
 
       {/* Actions: Quantity + Add to Bag */}
       <div className="flex flex-col gap-2.5">

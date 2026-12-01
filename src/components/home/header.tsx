@@ -20,16 +20,15 @@ const navItems: NavItem[] = [
   { name: "Categories", href: "/categories/brakes-hydraulics", prefix: "/categories" },
   { name: "OEM part finder", href: "/#finder", prefix: "/#finder" },
   { name: "Guides", href: "/guides", prefix: "/guides" },
-  { name: "Delivery info & PIN lookup", href: "#" },
 ];
-const chips = [
-  { label: "Classic 350", href: "/bikes/classic-350" },
-  { label: "Chain Sprocket Kit", href: "/parts/p1" },
-  { label: "Brake Pads", href: "/parts/p2" },
-  { label: "Sherpa Oil Filter", href: "/parts/p3" },
-  { label: "Hunter 350", href: "/bikes/hunter-350" },
-  { label: "Clutch Cable", href: "/parts/p4" },
-];
+// const chips = [
+//   { label: "Classic 350", href: "/bikes/classic-350" },
+//   { label: "Chain Sprocket Kit", href: "/parts/p1" },
+//   { label: "Brake Pads", href: "/parts/p2" },
+//   { label: "Sherpa Oil Filter", href: "/parts/p3" },
+//   { label: "Hunter 350", href: "/bikes/hunter-350" },
+//   { label: "Clutch Cable", href: "/parts/p4" },
+// ];
 
 export function Logo() {
   return (
@@ -132,6 +131,16 @@ export function Header() {
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
+
+  // Prevent background page scroll while mobile menu is open
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isMobileMenuOpen]);
 
   /* Collapse mobile extras (delivery strip + chips) on scroll-down, reveal on scroll-up */
   useEffect(() => {
@@ -388,9 +397,9 @@ export function Header() {
               </Link>
             );
           })}
-          <span className="ml-auto hidden whitespace-nowrap text-[12px] text-mute xl:inline">
+          {/* <span className="ml-auto hidden whitespace-nowrap text-[12px] text-mute xl:inline">
             PIN Code Delivery Check &amp; Verification
-          </span>
+          </span> */}
         </div>
       </nav>
 
@@ -402,7 +411,7 @@ export function Header() {
             mobileCollapsed ? "max-h-0 opacity-0" : "max-h-12 opacity-100"
           }`}
         >
-          <div className="shell flex items-center justify-between border-t border-line/60 py-2 text-[12px]">
+          {/* <div className="shell flex items-center justify-between border-t border-line/60 py-2 text-[12px]">
             <span className="flex items-center gap-1.5">
               <MapPin className="size-3.5 text-heritage" />
               Deliver to: <b className="font-medium">560001 (Bengaluru)</b>
@@ -411,7 +420,7 @@ export function Header() {
               <Truck className="size-3.5" />
               Same-Day Dispatch
             </span>
-          </div>
+          </div> */}
         </div>
 
         {/* Search bar — always visible / sticky */}
@@ -447,7 +456,7 @@ export function Header() {
         </div>
 
         {/* Collapsible chip tags */}
-        <div
+        {/* <div
           className={`overflow-hidden transition-all duration-300 ease-in-out ${
             mobileCollapsed ? "max-h-0 opacity-0 pb-0" : "max-h-14 opacity-100"
           }`}
@@ -465,12 +474,13 @@ export function Header() {
               </Link>
             ))}
           </div>
-        </div>
+        </div> */}
       </div>
+    </header>
 
-      {/* Apple-style Mobile Dropdown Menu */}
+      {/* Apple-style Mobile Dropdown Menu — rendered outside header to escape its backdrop-blur stacking context */}
       <div
-        className={`fixed inset-x-0 top-14 bottom-0 z-50 bg-canvas/95 backdrop-blur-2xl transition-all duration-300 md:hidden flex flex-col justify-between p-6 overflow-y-auto ${
+        className={`fixed inset-x-0 top-14 bottom-0 z-[60] bg-canvas/95 backdrop-blur-2xl transition-all duration-300 md:hidden flex flex-col justify-between p-6 overflow-y-auto ${
           isMobileMenuOpen
             ? "opacity-100 pointer-events-auto translate-y-0"
             : "opacity-0 pointer-events-none -translate-y-4"
@@ -576,7 +586,6 @@ export function Header() {
           </Link>
         </div>
       </div>
-    </header>
 
       {/* Bike Model Switch Modal — rendered outside header to escape its stacking context */}
       <BikeModelSwitchModal

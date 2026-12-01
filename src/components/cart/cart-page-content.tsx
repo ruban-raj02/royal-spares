@@ -222,100 +222,212 @@ export function CartPageContent() {
                 </div>
               ) : (
                 lines.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-card border border-line bg-canvas p-4 md:p-5 shadow-sm space-y-4 transition-all"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                      {/* Thumbnail & details */}
-                      <div className="flex items-start gap-4 min-w-0">
-                        <div className="size-20 sm:size-24 rounded-card bg-well border border-line p-2 shrink-0 flex items-center justify-center overflow-hidden">
-                          {item.img ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
-                          ) : (
-                            <PartOemBadge oem={item.oem} size="sm" />
-                          )}
-                        </div>
+                  <div key={item.id}>
+                    {/* Mobile Card (matches Categories split card) */}
+                    <article className="sm:hidden rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch">
+                      {/* Left Side: Full-height Image */}
+                      <Link
+                        href={`/parts/${item.id}`}
+                        className="relative w-28 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
+                      >
+                        {item.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.img}
+                            alt={item.name}
+                            className="h-full w-full max-h-32 object-contain"
+                          />
+                        ) : (
+                          <PartOemBadge oem={item.oem} size="sm" />
+                        )}
+                      </Link>
 
-                        <div className="min-w-0">
-                          {item.oem && <span className="part-ref text-[10px] mb-1 inline-block">#{item.oem}</span>}
-                          <Link
-                            href={`/parts/${item.id}`}
-                            className="text-[15px] sm:text-[16px] font-bold text-ink mt-0.5 leading-snug hover:text-heritage transition-colors block"
-                          >
-                            {item.name}
+                      {/* Right Side: Details, Price, Controls */}
+                      <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-2">
+                        <div className="space-y-1">
+                          {/* OEM + Wishlist */}
+                          <div className="flex items-center justify-between gap-1.5">
+                            {item.oem ? (
+                              <Link
+                                href={`/parts/${item.id}`}
+                                className="part-ref text-[10px] truncate hover:underline"
+                              >
+                                OEM #{item.oem}
+                              </Link>
+                            ) : (
+                              <span />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleWishlistClick(item.id, item.name)}
+                              className={`p-1 cursor-pointer transition-colors ${
+                                isInWishlist(item.id)
+                                  ? "text-pink-500"
+                                  : "text-mute hover:text-pink-500"
+                              }`}
+                              aria-label={isInWishlist(item.id) ? "Remove from wishlist" : "Add to wishlist"}
+                            >
+                              <Heart
+                                className={`size-3.5 ${
+                                  isInWishlist(item.id) ? "fill-pink-500 text-pink-500" : ""
+                                }`}
+                              />
+                            </button>
+                          </div>
+
+                          {/* Title */}
+                          <Link href={`/parts/${item.id}`} className="block">
+                            <h3 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
+                              {item.name}
+                            </h3>
                           </Link>
-                          <p className="text-[12px] text-mute mt-1 line-clamp-2">
+
+                          {/* Description */}
+                          <p className="text-[11px] text-mute line-clamp-1 leading-tight">
                             {item.subtext || "Genuine Royal Enfield OEM replacement part."}
                           </p>
-                          <div className="mt-2.5 flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 text-[11px] text-mute bg-well px-2 py-0.5 rounded border border-line/60">
-                              <Truck className="size-3 text-stock" /> Dispatches within 24 hours
+
+                          {/* Price */}
+                          <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
+                            <span className="text-[16px] font-bold text-ink">
+                              {inr(item.price * item.qty)}
                             </span>
+                            {item.qty > 1 && (
+                              <span className="text-[10px] text-mute">
+                                ({inr(item.price)} / unit)
+                              </span>
+                            )}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Price */}
-                      <div className="sm:text-right shrink-0">
-                        <span className="text-xl sm:text-2xl font-bold text-ink block">{inr(item.price * item.qty)}</span>
-                        <span className="text-[11px] text-mute block mt-0.5">{inr(item.price)} / unit · Incl. GST</span>
-                      </div>
-                    </div>
+                        {/* Qty Stepper & Remove */}
+                        <div className="pt-1.5 border-t border-line/60 flex items-center justify-between gap-2">
+                          <div className="flex items-center rounded-control border border-line bg-canvas">
+                            <button
+                              onClick={() => updateQty(item.id, item.qty - 1)}
+                              className="size-7 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-l-control transition-colors cursor-pointer"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus className="size-3" />
+                            </button>
+                            <span className="w-7 text-center text-[12px] font-semibold text-ink">
+                              {item.qty}
+                            </span>
+                            <button
+                              onClick={() => updateQty(item.id, item.qty + 1)}
+                              className="size-7 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-r-control transition-colors cursor-pointer"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus className="size-3" />
+                            </button>
+                          </div>
 
-                    {/* Controls */}
-                    <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
-                      {/* Qty stepper */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center rounded-control border border-line bg-canvas shadow-sm">
                           <button
-                            onClick={() => updateQty(item.id, item.qty - 1)}
-                            className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-l-control transition-colors cursor-pointer"
-                            aria-label="Decrease quantity"
+                            onClick={() => remove(item.id)}
+                            className="text-danger text-[11px] font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
                           >
-                            <Minus className="size-3.5" />
-                          </button>
-                          <span className="w-8 text-center text-[13px] font-semibold text-ink">{item.qty}</span>
-                          <button
-                            onClick={() => updateQty(item.id, item.qty + 1)}
-                            className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-r-control transition-colors cursor-pointer"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="size-3.5" />
+                            <Trash2 className="size-3.5" />
+                            <span>Remove</span>
                           </button>
                         </div>
-                        <span className="text-[12px] text-mute hidden sm:inline">Subtotal: {inr(item.price * item.qty)}</span>
+                      </div>
+                    </article>
+
+                    {/* Desktop & Tablet Card */}
+                    <div className="hidden sm:block rounded-card border border-line bg-canvas p-4 md:p-5 shadow-sm space-y-4 transition-all">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        {/* Thumbnail & details */}
+                        <div className="flex items-start gap-4 min-w-0">
+                          <Link
+                            href={`/parts/${item.id}`}
+                            className="size-24 rounded-card bg-well border border-line p-2 shrink-0 flex items-center justify-center overflow-hidden"
+                          >
+                            {item.img ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                            ) : (
+                              <PartOemBadge oem={item.oem} size="sm" />
+                            )}
+                          </Link>
+
+                          <div className="min-w-0">
+                            {item.oem && <span className="part-ref text-[10px] mb-1 inline-block">#{item.oem}</span>}
+                            <Link
+                              href={`/parts/${item.id}`}
+                              className="text-[15px] sm:text-[16px] font-bold text-ink mt-0.5 leading-snug hover:text-heritage transition-colors block"
+                            >
+                              {item.name}
+                            </Link>
+                            <p className="text-[12px] text-mute mt-1 line-clamp-2">
+                              {item.subtext || "Genuine Royal Enfield OEM replacement part."}
+                            </p>
+                            <div className="mt-2.5 flex items-center gap-2">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-mute bg-well px-2 py-0.5 rounded border border-line/60">
+                                <Truck className="size-3 text-stock" /> Dispatches within 24 hours
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Price */}
+                        <div className="sm:text-right shrink-0">
+                          <span className="text-xl sm:text-2xl font-bold text-ink block">{inr(item.price * item.qty)}</span>
+                          <span className="text-[11px] text-mute block mt-0.5">{inr(item.price)} / unit · Incl. GST</span>
+                        </div>
                       </div>
 
-                      {/* Actions */}
-                      <div className="flex items-center gap-4 text-[12px]">
-                        {/* Wishlist (replaces Save for Later) */}
-                        <button
-                          type="button"
-                          onClick={() => handleWishlistClick(item.id, item.name)}
-                          className={`transition-colors cursor-pointer flex items-center gap-1.5 ${
-                            isInWishlist(item.id)
-                              ? "text-pink-600 font-medium"
-                              : "text-mute hover:text-pink-500"
-                          }`}
-                          aria-label={isInWishlist(item.id) ? "Remove from wishlist" : "Add to wishlist"}
-                        >
-                          <Heart
-                            className={`size-3.5 transition-all ${
-                              isInWishlist(item.id) ? "fill-pink-500 text-pink-500 scale-110" : ""
-                            }`}
-                          />
-                          <span>{isInWishlist(item.id) ? "Wishlisted" : "Wishlist"}</span>
-                        </button>
+                      {/* Controls */}
+                      <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                        {/* Qty stepper */}
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center rounded-control border border-line bg-canvas shadow-sm">
+                            <button
+                              onClick={() => updateQty(item.id, item.qty - 1)}
+                              className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-l-control transition-colors cursor-pointer"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus className="size-3.5" />
+                            </button>
+                            <span className="w-8 text-center text-[13px] font-semibold text-ink">{item.qty}</span>
+                            <button
+                              onClick={() => updateQty(item.id, item.qty + 1)}
+                              className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-r-control transition-colors cursor-pointer"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus className="size-3.5" />
+                            </button>
+                          </div>
+                          <span className="text-[12px] text-mute hidden sm:inline">Subtotal: {inr(item.price * item.qty)}</span>
+                        </div>
 
-                        <button
-                          onClick={() => remove(item.id)}
-                          className="text-danger font-medium hover:underline cursor-pointer flex items-center gap-1"
-                        >
-                          <Trash2 className="size-3.5" />
-                          <span>Remove</span>
-                        </button>
+                        {/* Actions */}
+                        <div className="flex items-center gap-4 text-[12px]">
+                          <button
+                            type="button"
+                            onClick={() => handleWishlistClick(item.id, item.name)}
+                            className={`transition-colors cursor-pointer flex items-center gap-1.5 ${
+                              isInWishlist(item.id)
+                                ? "text-pink-600 font-medium"
+                                : "text-mute hover:text-pink-500"
+                            }`}
+                            aria-label={isInWishlist(item.id) ? "Remove from wishlist" : "Add to wishlist"}
+                          >
+                            <Heart
+                              className={`size-3.5 transition-all ${
+                                isInWishlist(item.id) ? "fill-pink-500 text-pink-500 scale-110" : ""
+                              }`}
+                            />
+                            <span>{isInWishlist(item.id) ? "Wishlisted" : "Wishlist"}</span>
+                          </button>
+
+                          <button
+                            onClick={() => remove(item.id)}
+                            className="text-danger font-medium hover:underline cursor-pointer flex items-center gap-1"
+                          >
+                            <Trash2 className="size-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
