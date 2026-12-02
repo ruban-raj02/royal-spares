@@ -283,7 +283,7 @@ export function CartPageContent() {
                             {item.oem ? (
                               <Link
                                 href={`/parts/${item.id}`}
-                                className="part-ref text-[10px] truncate hover:underline"
+                                className="part-ref text-[11px] truncate hover:underline"
                               >
                                 OEM #{item.oem}
                               </Link>
@@ -310,13 +310,13 @@ export function CartPageContent() {
 
                           {/* Title */}
                           <Link href={`/parts/${item.id}`} className="block">
-                            <h3 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
+                            <h3 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
                               {item.name}
                             </h3>
                           </Link>
 
                           {/* Description */}
-                          <p className="text-[11px] text-mute line-clamp-1 leading-tight">
+                          <p className="text-[12px] text-mute line-clamp-1 leading-tight">
                             {item.subtext || "Genuine Royal Enfield OEM replacement part."}
                           </p>
 

@@ -307,7 +307,7 @@ export function PartsDirectory({
                   </Link>
 
                   {/* 2. OEM */}
-                  <div className="mt-2 text-[10px] md:text-[11px] flex items-center justify-between gap-1">
+                  <div className="mt-2 text-[11px] flex items-center justify-between gap-1">
                     <Link
                       href={`/parts/${item.partId}`}
                       prefetch={true}
@@ -326,13 +326,13 @@ export function PartsDirectory({
                     onClick={() => handlePartClick(item)}
                     className="block mt-1"
                   >
-                    <h3 className="text-[12.5px] md:text-[14px] font-semibold text-ink line-clamp-2 min-h-[2.6em] leading-snug">
+                    <h3 className="text-[13.5px] md:text-[14px] font-semibold text-ink line-clamp-2 min-h-[2.6em] leading-snug">
                       {item.name}
                     </h3>
                   </Link>
 
                   {/* 4. Fits */}
-                  <p className="mt-1 text-[11px] md:text-[12px] text-stock font-medium flex items-center gap-1 truncate">
+                  <p className="mt-1 text-[12px] text-stock font-medium flex items-center gap-1 truncate">
                     <Check className="size-3 shrink-0" />
                     <span className="truncate">{fitText}</span>
                   </p>

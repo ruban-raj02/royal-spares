@@ -601,7 +601,7 @@ export function CategoryCatalog({
                         <div className="flex items-center justify-between gap-1.5">
                           <Link
                             href={`/parts/${p.partId}`}
-                            className="part-ref text-[10px] truncate hover:underline"
+                            className="part-ref text-[11px] truncate hover:underline"
                           >
                             OEM #{p.oem}
                           </Link>
@@ -610,14 +610,14 @@ export function CategoryCatalog({
 
                         {/* 2. Name */}
                         <Link href={`/parts/${p.partId}`} className="block">
-                          <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
+                          <h4 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
                             {p.name}
                           </h4>
                         </Link>
 
                         {/* 3. Fits */}
-                        <p className="text-[11px] text-stock font-medium flex items-center gap-1 truncate">
-                          <Check className="size-3 shrink-0" />
+                        <p className="text-[12px] text-stock font-medium flex items-center gap-1 truncate">
+                          <Check className="size-3.5 shrink-0" />
                           <span className="truncate">
                             {formatShortFitText(
                               p.fitsText,
@@ -631,14 +631,14 @@ export function CategoryCatalog({
 
                         {/* 4. Price */}
                         <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
-                          <span className="text-[16px] font-bold text-ink">{inr(p.price)}</span>
+                          <span className="text-[16.5px] font-bold text-ink">{inr(p.price)}</span>
                           {p.mrp > p.price && (
-                            <span className="font-mono text-[11px] text-mute line-through">
+                            <span className="font-mono text-[12px] text-mute line-through">
                               {inr(p.mrp)}
                             </span>
                           )}
                           {p.discountPct > 0 && (
-                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-stock">
+                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10.5px] font-semibold text-stock">
                               {p.discountPct}% OFF
                             </span>
                           )}
@@ -647,7 +647,7 @@ export function CategoryCatalog({
 
                       {/* 5. Ready to Dispatch & Add Button */}
                       <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
-                        <p className="font-mono text-[10px] text-stock flex items-center gap-1 truncate">
+                        <p className="font-mono text-[11px] text-stock flex items-center gap-1 truncate">
                           <Truck className="size-3 text-stock shrink-0" />
                           <span className="truncate">Ready to Dispatch</span>
                         </p>

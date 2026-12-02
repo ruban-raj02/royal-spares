@@ -24,18 +24,18 @@ function Head({
   return (
     <div className="mb-5 md:mb-6 lg:mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-2 md:gap-4">
       <div className="min-w-0 flex-1">
-        <h2 className="h-section !text-[20px] !leading-[26px] sm:!text-[22px] sm:!leading-[28px] md:!text-[28px] md:!leading-[36px]">
+        <h2 className="h-section !text-[22px] !leading-[28px] sm:!text-[23px] sm:!leading-[29px] md:!text-[28px] md:!leading-[36px]">
           {title}
         </h2>
         {sub && (
-          <p className="mt-1 text-[13px] text-mute leading-5 min-h-[40px] md:min-h-0 line-clamp-2 md:line-clamp-none lg:text-[15px] lg:leading-6">
+          <p className="mt-1 text-[14px] text-mute leading-5 min-h-[40px] md:min-h-0 line-clamp-2 md:line-clamp-none lg:text-[15px] lg:leading-6">
             {sub}
           </p>
         )}
       </div>
       <Link
         href={href}
-        className="link-action shrink-0 text-[12px] sm:text-[13px] lg:text-sm font-medium self-start md:self-end mt-0.5 md:mt-0"
+        className="link-action shrink-0 text-[13.5px] lg:text-sm font-medium self-start md:self-end mt-0.5 md:mt-0"
       >
         <span>{cta}</span>
         <ChevronRight className="size-3 md:size-3.5" />
@@ -54,9 +54,9 @@ export function ShopByBike() {
             <Link href={`/bikes/${b.slug}`} className="card card-hover block h-full p-2.5 lg:p-3">
               <p className="text-[12px] font-medium text-mute mb-2 hidden truncate md:block">{b.engine}</p>
               <Photo src={b.img} alt={b.name} className="aspect-[4/3] rounded-xl" fit="contain" />
-              <h3 className="mt-2.5 text-[14px] lg:text-[15px] font-medium leading-5">{b.name}</h3>
-              <p className="text-[12px] text-mute">{b.sub}</p>
-              <p className="mt-1.5 flex items-center justify-between text-[11px] text-mute">
+              <h3 className="mt-2.5 text-[15px] md:text-[14px] lg:text-[15px] font-medium leading-5">{b.name}</h3>
+              <p className="text-[13px] md:text-[12px] text-mute">{b.sub}</p>
+              <p className="mt-1.5 flex items-center justify-between text-[12px] md:text-[11px] text-mute">
                 <span>{b.years}</span><span className="hidden md:inline">{b.schematics} schematics</span>
               </p>
             </Link>
@@ -80,8 +80,8 @@ export function Categories() {
               <Link href={`/categories/${c.slug}`} className="card card-hover flex h-full items-center gap-2.5 p-2.5 md:p-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control bg-well"><I className="size-4" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="card-title block text-[13px] sm:text-[14px] font-medium leading-snug text-ink">{c.name}</span>
-                  <span className="text-[11px] text-mute block mt-0.5">{c.parts} parts</span>
+                  <span className="card-title block text-[14px] sm:text-[14.5px] font-medium leading-snug text-ink">{c.name}</span>
+                  <span className="text-[12px] md:text-[11px] text-mute block mt-0.5">{c.parts} parts</span>
                   <span className="mt-1 hidden text-[12px] leading-4 text-mute md:line-clamp-2">{c.blurb}</span>
                 </span>
               </Link>
@@ -165,10 +165,10 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   <span className="part-ref truncate">#{p.oem}</span>
                   <WishlistButton productId={p.id} size="sm" />
                 </div>
-                <h3 className="mt-1.5 text-[13.5px] font-medium leading-5 lg:text-[14.5px] line-clamp-2">
+                <h3 className="mt-1.5 text-[14.5px] md:text-[13.5px] font-medium leading-5 lg:text-[14.5px] line-clamp-2">
                   {p.name}
                 </h3>
-                <p className="mt-1 text-[12px] text-mute truncate">
+                <p className="mt-1 text-[12.5px] md:text-[12px] text-mute truncate">
                   {p.fits ? p.fits.replace(/\s*\([^)]*\)/g, "") : "Royal Enfield Genuine"}
                 </p>
                 <div className="mt-auto flex items-end justify-between pt-3">
@@ -234,7 +234,7 @@ export function KnowHow() {
         {[{ t: "Understanding Microfiche Schemes", s: "How to isolate the exact OEM part code before ordering.", i: "book" }, { t: "J-Series 10,000 km Service Checklist", s: "Recommended valve tappet & oil filtration intervals.", i: "gauge" }].map((a) => (
           <li key={a.t}><Link href="/guides" className="card card-hover flex items-center gap-3 p-2.5">
             <span className="grid size-10 shrink-0 place-items-center rounded-control bg-well"><ArrowUpRight className="size-4" /></span>
-            <span className="min-w-0"><span className="card-title block text-[14px] font-medium">{a.t}</span><span className="block text-[12px] text-mute">{a.s}</span></span>
+            <span className="min-w-0"><span className="card-title block text-[15px] font-medium">{a.t}</span><span className="block text-[13px] text-mute">{a.s}</span></span>
             <ChevronRight className="ml-auto size-4 shrink-0 text-mute" />
           </Link></li>
         ))}

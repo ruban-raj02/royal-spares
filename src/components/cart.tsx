@@ -376,7 +376,7 @@ export function CartDrawer() {
                   <div className="space-y-0.5">
                     <div className="flex items-center justify-between gap-1">
                       {item.oem ? (
-                        <span className="part-ref text-[10px] truncate">
+                        <span className="part-ref text-[11px] truncate">
                           OEM #{item.oem}
                         </span>
                       ) : (
@@ -396,12 +396,12 @@ export function CartDrawer() {
                       onClick={() => setIsOpen(false)}
                       className="block"
                     >
-                      <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
+                      <h4 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
                         {item.name}
                       </h4>
                     </Link>
 
-                    <p className="text-[11px] text-mute truncate">
+                    <p className="text-[12px] text-mute truncate">
                       {item.subtext || "Genuine Factory OEM Spares"}
                     </p>
                   </div>

@@ -1,16 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Manrope, Bricolage_Grotesque } from "next/font/google";
+import { Fraunces, Inter, Manrope } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
-// const bricolage_grotesque = Bricolage_Grotesque({
-//   subsets: ["latin"],
-//   variable: "--font-bricolage-grotesque",
-//   weight: ["400", "500", "600", "700"],
-// });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  weight: ["400", "500", "600", "700"],
+});
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  weight: ["400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "RoyalSpares.in — Genuine Royal Enfield spare parts",
@@ -26,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${manrope.variable} `}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable}`}>
       <body>
         <CartProvider>
           <WishlistProvider>{children}</WishlistProvider>
