@@ -428,7 +428,7 @@ export function BikeCatalog({
                       {/* Product Image Stage */}
                       <Link
                         href={`/parts/${item.partId}`}
-                        className="relative mt-2.5 aspect-[4/3] w-full rounded-xl bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60"
+                        className="relative mt-2.5 aspect-[4/3] w-full rounded-control bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60"
                       >
                         {item.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */

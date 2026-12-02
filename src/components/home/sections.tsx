@@ -53,7 +53,7 @@ export function ShopByBike() {
           <li key={b.slug}>
             <Link href={`/bikes/${b.slug}`} className="card card-hover block h-full p-2.5 lg:p-3">
               <p className="text-[12px] font-medium text-mute mb-2 hidden truncate md:block">{b.engine}</p>
-              <Photo src={b.img} alt={b.name} className="aspect-[4/3] rounded-xl" fit="contain" />
+              <Photo src={b.img} alt={b.name} className="aspect-[4/3] rounded-control" fit="contain" />
               <h3 className="mt-2.5 text-[15px] md:text-[14px] lg:text-[15px] font-medium leading-5">{b.name}</h3>
               <p className="text-[13px] md:text-[12px] text-mute">{b.sub}</p>
               <p className="mt-1.5 flex items-center justify-between text-[12px] md:text-[11px] text-mute">
@@ -101,7 +101,7 @@ export function Categories() {
                   <p className="text-[11px] text-mute">{c.parts} parts</p>
                 </div>
                 <p className="mt-2 line-clamp-3 min-h-[60px] text-[13px] leading-[20px] text-mute">{c.blurb}</p>
-                <Photo src={c.img} alt={c.name} className="mt-3 aspect-[16/9] rounded-xl" />
+                <Photo src={c.img} alt={c.name} className="mt-3 aspect-[16/9] rounded-control" />
               </Link>
             </li>
           );
@@ -147,12 +147,12 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
           return (
             <li key={p.id}>
               <div className="card card-hover flex h-full flex-col p-2.5 lg:p-3 group relative">
-                <div className="block overflow-hidden rounded-xl bg-well/40 p-2 border border-line/60">
+                <div className="block overflow-hidden rounded-control bg-well/40 p-2 border border-line/60">
                   {p.img ? (
                     <Photo
                       src={p.img}
                       alt={p.name}
-                      className="aspect-square rounded-xl lg:aspect-[4/3]"
+                      className="aspect-square rounded-control lg:aspect-[4/3]"
                       fit="contain"
                     />
                   ) : (

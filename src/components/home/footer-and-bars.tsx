@@ -74,7 +74,7 @@ export function CartBar() {
   if (!last) return null;
   return (
     <div className="fixed inset-x-0 bottom-3 z-40 px-3 md:bottom-4 md:px-8 lg:hidden" role="status">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-card border border-line bg-ink p-2 pl-3 text-white shadow-[0_4px_12px_rgba(0,0,0,.04)] md:border-line md:bg-canvas md:text-ink">
+      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-[16px] border border-line bg-ink p-2 pl-3 text-white shadow-[0_4px_12px_rgba(0,0,0,.04)] md:border-line md:bg-canvas md:text-ink">
         <span className="grid size-6 place-items-center rounded-full bg-heritage text-[11px] font-medium text-white">
           {count}
         </span>

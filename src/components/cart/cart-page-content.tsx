@@ -605,7 +605,7 @@ export function CartPageContent() {
 
           {/* RIGHT COLUMN: Order Summary */}
           <div className="lg:col-span-4 sticky top-20 space-y-4">
-            <div className="rounded-card border border-line bg-canvas p-4 md:p-5 space-y-3">
+            <div className="rounded-panel border border-line bg-canvas p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <h3 className="text-lg font-bold text-ink">Order Summary</h3>
                 <span className="text-[12px] text-mute">INR (₹)</span>

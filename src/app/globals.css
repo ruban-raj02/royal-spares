@@ -81,6 +81,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --card-radius: 18px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --card-radius: 20px;
+  }
 }
 
 .dark {
@@ -150,9 +157,9 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-manrope), ui-monospace, SFMono-Regular, monospace;
   --font-heading: var(--font-fraunces), Georgia, serif;
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-panel: 20px;
+  --radius-control: 8px;
+  --radius-card: var(--card-radius);
+  --radius-panel: 24px;
 }
 
 html {
@@ -221,7 +228,7 @@ body {
 
   .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 48px; padding-inline: 1.25rem; background: var(--color-heritage); color: #fff; border-radius: var(--radius-control); font-weight: 500; font-size: 14px; transition: opacity .15s; }
   .btn-primary:hover { opacity: .92; }
-  .btn-add { display: inline-flex; align-items: center; gap: .25rem; height: 32px; padding-inline: .75rem; background: var(--color-heritage); color: #fff; border-radius: 10px; font-size: 13px; font-weight: 500; }
+  .btn-add { display: inline-flex; align-items: center; gap: .25rem; height: 32px; padding-inline: .75rem; background: var(--color-heritage); color: #fff; border-radius: var(--radius-control); font-size: 13px; font-weight: 500; }
   .btn-add:hover { opacity: .92; }
   .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 48px; padding-inline: 1.25rem; background: var(--color-well); border: 1px solid var(--color-line); color: var(--color-ink); border-radius: var(--radius-control); font-weight: 500; font-size: 14px; }
 

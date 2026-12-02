@@ -225,7 +225,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
       </div>
 
       {/* Pincode & Estimated Delivery Section */}
-      <div className="rounded-card border border-line bg-well/50 p-3.5 space-y-2.5">
+      <div className="rounded-card border border-line bg-well/50 p-3 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
             <MapPin className="size-3.5 text-heritage" />

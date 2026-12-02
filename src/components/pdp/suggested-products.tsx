@@ -72,12 +72,12 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
               className="card card-hover flex flex-col justify-between p-2.5 lg:p-3 bg-canvas group"
             >
               <div>
-                <Link href={`/parts/${p.id}`} className="block overflow-hidden rounded-xl bg-well/40 p-2 border border-line/60">
+                <Link href={`/parts/${p.id}`} className="block overflow-hidden rounded-control bg-well/40 p-2 border border-line/60">
                   {p.img ? (
                     <Photo
                       src={p.img}
                       alt={p.name}
-                      className="aspect-square rounded-xl lg:aspect-[4/3]"
+                      className="aspect-square rounded-control lg:aspect-[4/3]"
                       fit="contain"
                     />
                   ) : (

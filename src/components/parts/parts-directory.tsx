@@ -292,7 +292,7 @@ export function PartsDirectory({
                     href={`/parts/${item.partId}`}
                     prefetch={true}
                     onClick={() => handlePartClick(item)}
-                    className="relative aspect-[4/3] w-full rounded-lg md:rounded-xl bg-well/40 p-1.5 md:p-2 overflow-hidden flex items-center justify-center border border-line/60"
+                    className="relative aspect-[4/3] w-full rounded-control bg-well/40 p-1.5 md:p-2 overflow-hidden flex items-center justify-center border border-line/60"
                   >
                     {item.img ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
