@@ -47,26 +47,7 @@ export function CategoryHero({
 
   return (
     <section className="mb-4 md:mb-6 space-y-3">
-      {/* 1. Breadcrumbs (Desktop & Tablet) */}
-      <nav aria-label="Breadcrumb" className="hidden md:block">
-        <ol className="flex items-center gap-1.5 text-[12px] text-mute">
-          <li>
-            <Link href="/" className="hover:text-ink transition-colors">
-              Catalogue
-            </Link>
-          </li>
-          <li>/</li>
-          <li>
-            <span className="text-mute">Category Browse</span>
-          </li>
-          <li>/</li>
-          <li className="font-semibold text-ink bg-well px-2 py-0.5 rounded border border-line">
-            {category.name}
-          </li>
-        </ol>
-      </nav>
-
-      {/* 2. Hero Header Box */}
+      {/* Hero Header Box */}
       <div className="rounded-panel border border-line bg-canvas p-4 md:p-5 relative overflow-hidden">
         {/* Background Subtle Gradient */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-heritage/5 rounded-full blur-3xl pointer-events-none" />

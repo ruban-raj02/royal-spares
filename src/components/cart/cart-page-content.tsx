@@ -207,17 +207,6 @@ export function CartPageContent() {
         </div>
       )}
 
-      {/* Breadcrumb */}
-      <div className="border-b border-line bg-canvas">
-        <div className="shell py-3 flex items-center gap-2 text-[12px] text-mute">
-          <Link href="/" className="hover:text-ink">Home</Link>
-          <span>/</span>
-          <Link href="/categories/engine-filters" className="hover:text-ink">Spare Parts</Link>
-          <span>/</span>
-          <span className="text-ink font-semibold">Shopping Bag</span>
-        </div>
-      </div>
-
       <div className="shell pt-4 md:pt-5">
         {/* Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-line pb-3">

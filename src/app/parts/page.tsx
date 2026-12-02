@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
 import { fetchAllWorkerProducts, adaptWorkerProductToCatalogPartItem } from "@/lib/api";
@@ -25,23 +23,6 @@ export default async function AllPartsPage() {
       <TrustStrip />
 
       <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
-        {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-3">
-          <ol className="flex items-center gap-1.5 text-[12px] md:text-[13px] text-mute">
-            <li>
-              <Link href="/" className="hover:text-ink transition-colors">
-                Home
-              </Link>
-            </li>
-            <ChevronRight className="size-3 text-mute/60" />
-            <li>
-              <span className="font-mono font-medium text-ink bg-well px-1.5 py-0.5 rounded border border-line">
-                All Spare Parts ({allCatalogParts.length || 683})
-              </span>
-            </li>
-          </ol>
-        </nav>
-
         {/* Directory Header Hero */}
         <div className="mb-4 rounded-card border border-line bg-canvas p-4 md:p-5">
           {/* <span className="text-[11px] font-mono uppercase tracking-widest text-heritage font-semibold">

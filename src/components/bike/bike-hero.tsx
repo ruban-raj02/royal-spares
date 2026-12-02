@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { BikeDetail } from "@/lib/data";
 import { BikeModelSwitchModal } from "./bike-model-switch-modal";
@@ -18,40 +17,7 @@ export function BikeHero({ bike }: { bike: BikeDetail }) {
 
   return (
     <section className="mb-6 md:mb-8">
-      {/* 1. Desktop & Tablet Top Breadcrumb Bar */}
-      <div className="hidden md:flex items-center justify-between border-b border-line/70 pb-3 text-[12px] text-mute">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2">
-            <li>
-              <Link href="/" className="hover:text-ink transition-colors">
-                Catalogue
-              </Link>
-            </li>
-            <li>/</li>
-            <li>
-              <Link href={`/bikes/${bike.slug}`} className="hover:text-ink transition-colors">
-                Royal Enfield
-              </Link>
-            </li>
-            <li>/</li>
-            <li>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="hover:text-ink font-semibold transition-colors flex items-center gap-1 cursor-pointer"
-              >
-                {bike.name}
-                <ChevronDown className="size-3" />
-              </button>
-            </li>
-            {/* <li>/</li> */}
-            {/* <li className="font-semibold text-ink bg-well px-2 py-0.5 rounded border border-line">
-              {bike.platform}
-            </li> */}
-          </ol>
-        </nav>
-      </div>
-
-      {/* 2. Mobile Model Switcher Header */}
+      {/* Mobile Model Switcher Header */}
       <div className="md:hidden pb-3">
         <div className="flex items-center justify-between">
           <button

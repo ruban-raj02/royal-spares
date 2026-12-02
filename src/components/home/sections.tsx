@@ -176,7 +176,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                     <span className="block text-lg font-semibold leading-6 tracking-tight">
                       {inr(p.price)}
                     </span>
-                    <span className="text-[10px] text-mute">Includes. GST</span>
+                    <span className="text-[10px] text-mute">Incl. GST</span>
                   </p>
                   <button
                     onClick={(e) => {

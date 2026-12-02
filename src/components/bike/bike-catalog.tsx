@@ -278,7 +278,7 @@ export function BikeCatalog({
           {/* Right: View Mode Toggle & Sort Dropdown */}
           <div className="flex items-center gap-2">
             {/* Desktop Grid / List view toggle */}
-            <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
+            {/* <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
               <button
                 onClick={() => setViewMode("grid")}
                 className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
@@ -297,7 +297,7 @@ export function BikeCatalog({
               >
                 <List className="size-4" />
               </button>
-            </div>
+            </div> */}
 
             {/* Sort Dropdown */}
             <div className="relative">

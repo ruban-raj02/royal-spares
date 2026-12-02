@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { getUnifiedPart } from "@/lib/api";
 
 // Heavy server cache for individual product pages (24h ISR)
@@ -54,29 +52,6 @@ export default async function PartDetailPage({
       <TrustStrip />
 
       <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
-        {/* Breadcrumbs Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-3 md:mb-4">
-          <ol className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] md:text-[13px] text-mute">
-            {part.breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === part.breadcrumbs.length - 1;
-              return (
-                <li key={crumb.label} className="flex items-center gap-1.5 whitespace-nowrap">
-                  {idx > 0 && <ChevronRight className="size-3 text-mute/60" />}
-                  {isLast ? (
-                    <span className="font-mono font-medium text-ink bg-well px-1.5 py-0.5 rounded border border-line">
-                      {crumb.label}
-                    </span>
-                  ) : (
-                    <Link href={crumb.href} className="hover:text-ink transition-colors">
-                      {crumb.label}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-
         {/* Top Fold: Gallery (Left) + Buy Box (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* Gallery Column (6 cols on lg) */}

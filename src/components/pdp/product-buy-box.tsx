@@ -114,7 +114,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
         </div>
         <p className="mt-1 text-[12px] text-mute leading-5">
           {part.taxNote}{" "}
-          <span className="text-[12px] text-mute/80">(Includes 18% GST: ₹{part.gstAmount})</span>
+          <span className="text-[12px] text-mute/80">(Incl. 18% GST: ₹{part.gstAmount})</span>
         </p>
       </div>
 

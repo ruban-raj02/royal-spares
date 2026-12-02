@@ -270,14 +270,14 @@ export function CategoryCatalog({
             Showing 1-{sortedProducts.length} of {sortedProducts.length} Parts
           </span>
 
-          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-stock font-mono font-medium">
+          {/* <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-stock font-mono font-medium">
             <Check className="size-3" /> Express dispatch available
-          </span>
+          </span> */}
         </div>
 
         <div className="flex items-center gap-2">
           {/* Desktop Grid / List view toggle */}
-          <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
+          {/* <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
             <button
               onClick={() => setViewMode("grid")}
               className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
@@ -296,7 +296,7 @@ export function CategoryCatalog({
             >
               <List className="size-4" />
             </button>
-          </div>
+          </div> */}
 
           {/* Sort Dropdown */}
           <div className="relative">
