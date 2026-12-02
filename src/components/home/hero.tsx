@@ -17,7 +17,7 @@ export function Hero() {
             Genuine Royal Enfield OEM Parts – Every Part, Delivered Anywhere in India in 24 Hours
           </h1>
           <p className="mt-2.5 max-w-[58ch] text-[13.5px] leading-[21px] text-mute md:mt-3 md:text-[14px] md:leading-[21px] lg:mt-3.5 lg:text-[15px] lg:leading-[24px]">
-            Looking for genuine Royal Enfield spare parts online in India? We stock every OEM replacement part for Classic 350, Bullet, Meteor, Himalayan, Interceptor, and Thunderbird models—verified against exploded diagrams for exact fitment. Order today and get delivery anywhere in India within 24 hours. 100% genuine Royal Enfield parts, no fakes, no delays.
+            Looking for genuine Royal Enfield spare parts online in India? We stock every OEM replacement part for Classic 350, Bullet, Meteor, Himalayan, Interceptor, and Thunderbird models—verified against exploded diagrams for exact fitment. Order today and get delivery anywhere in India within 24 hours. 100% genuine OEM Royal Enfield parts.
           </p>
 
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-5 lg:mt-6">
