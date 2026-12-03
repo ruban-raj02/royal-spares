@@ -14,7 +14,7 @@ export default async function HomePage() {
       <TrustStrip />
       <main>
         <Hero />
-        <Finder />
+        {/* <Finder /> */}
         <ShopByBike />
         <Categories />
         <PopularParts initialParts={popularParts} />

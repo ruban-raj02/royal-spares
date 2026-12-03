@@ -13,19 +13,21 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Bike,
-  Sparkles,
   ChevronLeft,
-  KeyRound,
   User,
-  ArrowUpRight,
-  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 // Password minimum length: Must match Supabase Auth settings (Auth -> Providers -> Email -> Minimum password length, currently 6).
 // Change this value if Supabase dashboard minimum password length is updated.
 const MIN_PASSWORD_LENGTH = 6;
+
+// Shared class strings (presentation only)
+const inputClass =
+  "h-12 w-full rounded-control border border-line bg-canvas pl-10 pr-3 text-base sm:text-sm text-ink placeholder:text-mute/70 transition-colors hover:border-ink/30 focus:border-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink/20";
+const labelClass = "block text-[13px] font-medium text-ink mb-2";
+const oauthButtonClass =
+  "w-full h-12 flex items-center justify-center gap-3 rounded-control border border-line bg-canvas hover:border-ink/30 hover:bg-well/60 text-ink text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30";
 
 export function LoginView() {
   const router = useRouter();
@@ -301,111 +303,79 @@ export function LoginView() {
     }
   };
 
+  const switchMode = (next: "signin" | "signup" | "forgot" | "verify-pending") => {
+    setMode(next);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+  };
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-offset/50 flex flex-col justify-center py-6 sm:py-10 lg:py-16">
+    <div className="min-h-[calc(100dvh-4rem)] bg-offset/50 flex flex-col justify-center px-0 py-8 sm:py-12 lg:py-16">
       <div className="shell max-w-6xl w-full">
-        {/* Navigation Breadcrumb / Back button */}
-        <div className="mb-6 flex items-center justify-between">
+        {/* Back link */}
+        <div className="mb-6 sm:mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-mute hover:text-ink transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-mute hover:text-ink transition-colors"
           >
             <ChevronLeft className="size-4" />
             <span>Back to Parts Catalog</span>
           </Link>
-
-          {/* <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-mute bg-well border border-line px-2.5 py-1 rounded-full">
-            <span className="size-1.5 rounded-full bg-stock animate-pulse" />
-            Depot Dispatch Active
-          </span> */}
         </div>
 
-        {/* Main Grid: Responsive Split on Desktop, Centered on Tablet/Mobile */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-          
-          {/* Left Column (Desktop Only): Royal Enfield Brand Story & Value Props */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between rounded-panel border border-line bg-canvas p-8 xl:p-10 shadow-sm relative overflow-hidden">
-            {/* Background watermark badge */}
-            <div className="absolute -right-12 -bottom-12 pointer-events-none opacity-[0.03] select-none">
-              <Bike className="size-80 text-ink" />
-            </div>
-
-            <div className="relative z-10">
-              {/* <div className="inline-flex items-center gap-2 rounded-control border border-heritage/20 bg-heritage/5 px-2.5 py-1 text-[11px] font-medium text-heritage">
-                <ShieldCheck className="size-3.5" />
-                <span>OFFICIAL OEM DISTRIBUTOR</span>
-              </div> */}
-
-              <h1 className="mt-4 text-2xl xl:text-3xl font-semibold tracking-tight text-ink leading-snug">
-                One Account for All Genuine Royal Enfield Spares.
+        {/* Split on desktop, single column on tablet and mobile */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 items-stretch overflow-hidden lg:rounded-panel lg:border lg:border-line lg:bg-canvas lg:shadow-sm">
+          {/* Left: brand story (desktop only) */}
+          <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-line bg-well/40 p-10 xl:p-14">
+            <div>
+              <h1 className="text-3xl xl:text-[2rem] font-semibold tracking-tight text-ink leading-[1.2]">
+                One account for every genuine Royal Enfield part.
               </h1>
-              <p className="mt-2 text-sm text-mute leading-relaxed">
-                Access royal enfield genuine OE spare parts, track Delhivery depot dispatches in real-time, and guaranteed exact fitment for your motorcycle.
+              <p className="mt-4 max-w-sm text-sm text-mute leading-relaxed">
+                Order genuine OE spares, follow your Delhivery depot dispatch, and know every part
+                fits your motorcycle before it ships.
               </p>
-
-              {/* Value proposition list */}
-              <ul className="mt-8 space-y-4 text-[13px]">
-                <li className="flex items-start gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-control bg-heritage/10 text-heritage">
-                    <Check className="size-3.5" />
-                  </span>
-                  <div>
-                    <strong className="font-semibold text-ink block">Next Day Dispatch</strong>
-                    <span className="text-mute text-xs">Fast and Reliable Delivery Across India.</span>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-control bg-heritage/10 text-heritage">
-                    <Check className="size-3.5" />
-                  </span>
-                  <div>
-                    <strong className="font-semibold text-ink block">100% Fitment Guarantee</strong>
-                    <span className="text-mute text-xs">VIN &amp; chassis verified before dispatch so parts fit first time.</span>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-control bg-heritage/10 text-heritage">
-                    <Check className="size-3.5" />
-                  </span>
-                  <div>
-                    <strong className="font-semibold text-ink block">Technical Workshop Manuals</strong>
-                    <span className="text-mute text-xs">Torque specs, assembly diagrams, and service interval guides.</span>
-                  </div>
-                </li>
-              </ul>
             </div>
 
-            {/* Testimonial / Trust footer */}
-            <div className="mt-8 pt-6 border-t border-line/60 relative z-10">
-              <div className="flex items-center gap-3">
-                <div className="grid size-10 place-items-center rounded-full bg-ink text-white font-semibold text-xs shrink-0">
-                  RE
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-ink">Verified Rider &amp; Workshop Network</p>
-                  <p className="text-[11px] text-mute">14,200+ Genuine parts delivered nationwide</p>
-                </div>
+            <dl className="mt-12 divide-y divide-line border-y border-line">
+              <div className="py-5">
+                <dt className="text-sm font-semibold text-ink">Next-day dispatch</dt>
+                <dd className="mt-1 text-sm text-mute leading-relaxed">
+                  Fast, reliable delivery across India.
+                </dd>
               </div>
-            </div>
-          </div>
+              <div className="py-5">
+                <dt className="text-sm font-semibold text-ink">Fitment guarantee</dt>
+                <dd className="mt-1 text-sm text-mute leading-relaxed">
+                  We verify your VIN and chassis number before dispatch, so parts fit the first time.
+                </dd>
+              </div>
+              <div className="py-5">
+                <dt className="text-sm font-semibold text-ink">Workshop manuals</dt>
+                <dd className="mt-1 text-sm text-mute leading-relaxed">
+                  Torque specs, assembly diagrams and service interval guides.
+                </dd>
+              </div>
+            </dl>
 
-          {/* Right Column: Authentication Form Card (Full width mobile, centered tablet, 7 cols desktop) */}
+            <p className="mt-10 text-sm text-mute leading-relaxed">
+              <span className="font-semibold text-ink">14,200+ genuine parts</span> delivered to riders
+              and workshops nationwide.
+            </p>
+          </aside>
+
+          {/* Right: authentication form */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <div className="w-full max-w-md mx-auto lg:max-w-none rounded-card sm:rounded-panel border border-line bg-canvas p-6 sm:p-8 lg:p-10 shadow-sm">
-              
-              {/* Header inside card */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                    {mode === "signin" && "Sign in to your account"}
-                    {mode === "signup" && "Create your  account"}
-                    {mode === "forgot" && "Reset your password"}
-                    {mode === "verify-pending" && "Verify your email"}
-                  </h2>
-                </div>
-                <p className="mt-1 text-xs sm:text-sm text-mute">
+            <div className="w-full max-w-md mx-auto rounded-panel border border-line bg-canvas p-6 sm:p-8 shadow-sm lg:max-w-lg lg:rounded-none lg:border-0 lg:bg-transparent lg:p-12 lg:shadow-none xl:p-14">
+              {/* Header */}
+              <div className="mb-8">
+                <h2 className="text-2xl font-semibold tracking-tight text-ink">
+                  {mode === "signin" && "Sign in to your account"}
+                  {mode === "signup" && "Create your account"}
+                  {mode === "forgot" && "Reset your password"}
+                  {mode === "verify-pending" && "Verify your email"}
+                </h2>
+                <p className="mt-2 text-sm text-mute leading-relaxed">
                   {mode === "signin" && "Access your saved bikes, orders, and delivery addresses."}
                   {mode === "signup" && "Join RoyalSpares for instant tracking and trade pricing."}
                   {mode === "forgot" && "Enter your registered email and we'll send a recovery link."}
@@ -413,17 +383,19 @@ export function LoginView() {
                 </p>
               </div>
 
-              {/* Mode Switcher Tabs (Sign In / Sign Up) */}
+              {/* Mode switcher */}
               {(mode === "signin" || mode === "signup") && (
-                <div className="grid grid-cols-2 p-1 rounded-control bg-well border border-line mb-6 text-xs sm:text-sm font-medium">
+                <div
+                  role="tablist"
+                  aria-label="Account access"
+                  className="grid grid-cols-2 p-1 rounded-control bg-well border border-line mb-6 text-sm font-medium"
+                >
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode("signin");
-                      setErrorMessage(null);
-                      setSuccessMessage(null);
-                    }}
-                    className={`py-2 rounded-[6px] transition-all cursor-pointer ${
+                    role="tab"
+                    aria-selected={mode === "signin"}
+                    onClick={() => switchMode("signin")}
+                    className={`h-10 rounded-control transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
                       mode === "signin"
                         ? "bg-canvas text-ink font-semibold shadow-xs"
                         : "text-mute hover:text-ink"
@@ -433,12 +405,10 @@ export function LoginView() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode("signup");
-                      setErrorMessage(null);
-                      setSuccessMessage(null);
-                    }}
-                    className={`py-2 rounded-[6px] transition-all cursor-pointer ${
+                    role="tab"
+                    aria-selected={mode === "signup"}
+                    onClick={() => switchMode("signup")}
+                    className={`h-10 rounded-control transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
                       mode === "signup"
                         ? "bg-canvas text-ink font-semibold shadow-xs"
                         : "text-mute hover:text-ink"
@@ -449,20 +419,19 @@ export function LoginView() {
                 </div>
               )}
 
-              {/* OAuth Providers (Google & Apple) */}
+              {/* OAuth providers */}
               {(mode === "signin" || mode === "signup") && (
-                <div className="space-y-2.5">
-                  {/* Google OAuth Button */}
+                <div className="space-y-3">
                   <button
                     type="button"
                     onClick={() => handleOAuthSignIn("google")}
                     disabled={oauthLoading !== null || isLoading}
-                    className="w-full h-11 sm:h-12 flex items-center justify-center gap-3 rounded-control border border-line bg-canvas hover:bg-well/60 text-ink text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={oauthButtonClass}
                   >
                     {oauthLoading === "google" ? (
                       <Loader2 className="size-4 animate-spin text-mute" />
                     ) : (
-                      <svg className="size-4 sm:size-5 shrink-0" viewBox="0 0 24 24">
+                      <svg className="size-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path
                           fill="#4285F4"
                           d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -484,17 +453,16 @@ export function LoginView() {
                     <span>Continue with Google</span>
                   </button>
 
-                  {/* Apple OAuth Button */}
                   <button
                     type="button"
                     onClick={() => handleOAuthSignIn("apple")}
                     disabled={oauthLoading !== null || isLoading}
-                    className="w-full h-11 sm:h-12 flex items-center justify-center gap-3 rounded-control border border-line bg-canvas hover:bg-well/60 text-ink text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={oauthButtonClass}
                   >
                     {oauthLoading === "apple" ? (
                       <Loader2 className="size-4 animate-spin text-mute" />
                     ) : (
-                      <svg className="size-4 sm:size-5 shrink-0 fill-current" viewBox="0 0 24 24">
+                      <svg className="size-5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.66-.82 1.11-1.96.99-3.1-.96.04-2.12.64-2.8 1.44-.61.71-1.14 1.87-1 2.99 1.07.08 2.16-.54 2.81-1.33Z" />
                       </svg>
                     )}
@@ -503,37 +471,38 @@ export function LoginView() {
                 </div>
               )}
 
-              {/* Hairline Divider */}
+              {/* Divider */}
               {(mode === "signin" || mode === "signup") && (
-                <div className="relative my-6 text-center">
-                  <div className="absolute inset-0 flex items-center">
+                <div className="relative my-7 text-center">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
                     <div className="w-full border-t border-line" />
                   </div>
-                  <span className="relative bg-canvas px-3 text-[11px] uppercase tracking-wider text-mute">
-                    Or continue with email
+                  <span className="relative bg-canvas px-4 text-xs text-mute lg:bg-canvas">
+                    or continue with email
                   </span>
                 </div>
               )}
 
-              {/* Alert Messages */}
+              {/* Alerts */}
               {errorMessage && (
-                <div className="mb-4 rounded-control border border-danger/20 bg-danger/5 p-3 text-xs text-danger space-y-2">
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-start gap-2 min-w-0">
-                      <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                      <span className="leading-snug">{errorMessage}</span>
-                    </div>
+                <div
+                  role="alert"
+                  className="mb-5 rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[13px] text-danger space-y-2"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{errorMessage}</span>
                   </div>
                   {(errorMessage.toLowerCase().includes("email not confirmed") ||
                     errorMessage.toLowerCase().includes("not confirmed") ||
                     errorMessage.toLowerCase().includes("email_not_confirmed")) && (
-                    <div className="pt-2 border-t border-danger/20 flex items-center justify-between">
-                      <span className="text-[11px] text-mute">Haven&apos;t verified yet?</span>
+                    <div className="pt-2.5 border-t border-danger/20 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-mute">Haven&apos;t verified yet?</span>
                       <button
                         type="button"
                         onClick={handleResendVerification}
                         disabled={isResending}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger underline hover:text-ink cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger underline underline-offset-2 hover:text-ink cursor-pointer disabled:opacity-50"
                       >
                         {isResending ? <Loader2 className="size-3 animate-spin" /> : null}
                         <span>Resend confirmation email</span>
@@ -544,43 +513,43 @@ export function LoginView() {
               )}
 
               {successMessage && (
-                <div className="mb-4 flex items-start gap-2.5 rounded-control border border-stock/20 bg-stock/5 p-3 text-xs text-stock">
+                <div
+                  role="status"
+                  className="mb-5 flex items-start gap-2.5 rounded-control border border-stock/20 bg-stock/5 p-3.5 text-[13px] text-stock"
+                >
                   <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
                   <span className="leading-snug">{successMessage}</span>
                 </div>
               )}
 
-              {/* Verify Pending Screen (Email Confirmation State) */}
+              {/* Verify pending */}
               {mode === "verify-pending" && (
-                <div className="py-2 text-center space-y-4">
+                <div className="py-2 text-center space-y-5">
                   <div className="mx-auto grid size-14 place-items-center rounded-full bg-heritage/10 text-heritage border border-heritage/20">
-                    <Mail className="size-7" />
+                    <Mail className="size-6" />
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-ink">Check your inbox</h3>
-                    <p className="mt-1.5 text-xs sm:text-sm text-mute leading-relaxed max-w-sm mx-auto">
-                      We have dispatched an activation link to <strong className="text-ink font-semibold">{email}</strong>.
-                      Please click the link in your email to confirm your rider account and start ordering parts.
+                    <h3 className="text-lg font-semibold text-ink">Check your inbox</h3>
+                    <p className="mt-2 text-sm text-mute leading-relaxed max-w-sm mx-auto">
+                      We have dispatched an activation link to{" "}
+                      <strong className="text-ink font-semibold break-all">{email}</strong>. Please click
+                      the link in your email to confirm your rider account and start ordering parts.
                     </p>
                   </div>
 
-                  <div className="pt-2 flex flex-col gap-2">
+                  <div className="pt-2 flex flex-col gap-3">
                     <button
                       type="button"
                       onClick={handleResendVerification}
                       disabled={isResending}
-                      className="w-full h-11 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-xs sm:text-sm font-semibold hover:bg-heritage/90 transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isResending ? <Loader2 className="size-4 animate-spin" /> : <span>Resend Verification Link</span>}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setMode("signin");
-                        setErrorMessage(null);
-                        setSuccessMessage(null);
-                      }}
-                      className="w-full h-11 flex items-center justify-center gap-1.5 rounded-control border border-line bg-canvas text-ink text-xs sm:text-sm font-medium hover:bg-well transition-colors cursor-pointer"
+                      onClick={() => switchMode("signin")}
+                      className="w-full h-12 flex items-center justify-center gap-1.5 rounded-control border border-line bg-canvas text-ink text-sm font-medium hover:border-ink/30 hover:bg-well/60 transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="size-4" />
                       <span>Back to Sign In</span>
@@ -589,161 +558,154 @@ export function LoginView() {
                 </div>
               )}
 
-              {/* Email + Password Form */}
+              {/* Email + password form */}
               {mode !== "verify-pending" && (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Full Name Field (Sign Up Only) */}
-                {mode === "signup" && (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {/* Full name (sign up only) */}
+                  {mode === "signup" && (
+                    <div>
+                      <label className={labelClass} htmlFor="full-name">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                        <input
+                          id="full-name"
+                          type="text"
+                          autoComplete="name"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="e.g. Ruban Raj"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Email */}
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1.5" htmlFor="full-name">
-                      Full Name
+                    <label className={labelClass} htmlFor="email">
+                      Email Address
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
                       <input
-                        id="full-name"
-                        type="text"
-                        autoComplete="name"
+                        id="email"
+                        type="email"
+                        autoComplete="email"
                         required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Ruban Raj"
-                        className="h-11 w-full rounded-control border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-mute focus:border-ink focus:outline-none transition-colors"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="rider@example.com"
+                        className={inputClass}
                       />
                     </div>
                   </div>
-                )}
 
-                {/* Email Address Field */}
-                <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5" htmlFor="email">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
-                    <input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="rider@example.com"
-                      className="h-11 w-full rounded-control border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-mute focus:border-ink focus:outline-none transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {/* Password Field (Sign In & Sign Up) */}
-                {mode !== "forgot" && (
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-semibold text-ink" htmlFor="password">
-                        Password
-                      </label>
-                      {mode === "signin" && (
+                  {/* Password */}
+                  {mode !== "forgot" && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-[13px] font-medium text-ink" htmlFor="password">
+                          Password
+                        </label>
+                        {mode === "signin" && (
+                          <button
+                            type="button"
+                            onClick={() => switchMode("forgot")}
+                            className="text-[13px] text-link hover:underline underline-offset-2 cursor-pointer"
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                          onKeyUp={handleKeyDown}
+                          placeholder={mode === "signup" ? `At least ${MIN_PASSWORD_LENGTH} characters` : "••••••••"}
+                          className={`${inputClass} pr-11`}
+                        />
                         <button
                           type="button"
-                          onClick={() => {
-                            setMode("forgot");
-                            setErrorMessage(null);
-                            setSuccessMessage(null);
-                          }}
-                          className="text-xs text-link hover:underline cursor-pointer"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-control text-mute hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
                         >
-                          Forgot password?
+                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                         </button>
+                      </div>
+
+                      {/* Caps Lock warning */}
+                      {isCapsLockOn && (
+                        <p className="mt-2 text-xs text-amber-600 flex items-center gap-1.5 font-medium">
+                          <AlertCircle className="size-3.5 shrink-0" /> Caps Lock is on
+                        </p>
                       )}
                     </div>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
-                      <input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder={mode === "signup" ? `At least ${MIN_PASSWORD_LENGTH} characters` : "••••••••"}
-                        className="h-11 w-full rounded-control border border-line bg-canvas pl-9 pr-10 text-sm text-ink placeholder:text-mute focus:border-ink focus:outline-none transition-colors"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink cursor-pointer"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                      >
-                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                      </button>
-                    </div>
-
-                    {/* CapsLock warning indicator */}
-                    {isCapsLockOn && (
-                      <p className="mt-1.5 text-[11px] text-amber-600 flex items-center gap-1 font-medium">
-                        <AlertCircle className="size-3 shrink-0" /> Caps Lock is ON
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {mode === "signup" && (
-                  <p className="text-[11px] text-mute leading-relaxed pt-1">
-                    By registering, you agree to RoyalSpares&apos;{" "}
-                    <Link href="/help" className="text-link hover:underline">
-                      Terms of Service
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/help" className="text-link hover:underline">
-                      Privacy Policy
-                    </Link>
-                    .
-                  </p>
-                )}
-
-                {/* Primary Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-11 sm:h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-2"
-                >
-                  {isLoading ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <>
-                      <span>
-                        {mode === "signin" && "Sign In to Workshop"}
-                        {mode === "signup" && "Create Account"}
-                        {mode === "forgot" && "Send Reset Link"}
-                      </span>
-                      <ArrowRight className="size-4" />
-                    </>
                   )}
-                </button>
-              </form>
+
+                  {mode === "signup" && (
+                    <p className="text-xs text-mute leading-relaxed">
+                      By registering, you agree to RoyalSpares&apos;{" "}
+                      <Link href="/help" className="text-link hover:underline underline-offset-2">
+                        Terms of Service
+                      </Link>{" "}
+                      and{" "}
+                      <Link href="/help" className="text-link hover:underline underline-offset-2">
+                        Privacy Policy
+                      </Link>
+                      .
+                    </p>
+                  )}
+
+                  {/* Primary submit */}
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage/40 focus-visible:ring-offset-2"
+                  >
+                    {isLoading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <>
+                        <span>
+                          {mode === "signin" && "Sign in to your Account"}
+                          {mode === "signup" && "Create Account"}
+                          {mode === "forgot" && "Send Reset Link"}
+                        </span>
+                        <ArrowRight className="size-4" />
+                      </>
+                    )}
+                  </button>
+                </form>
               )}
 
               {/* Forgot password back link */}
               {mode === "forgot" && (
-                <div className="mt-4 text-center">
+                <div className="mt-5 text-center">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode("signin");
-                      setErrorMessage(null);
-                      setSuccessMessage(null);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs text-mute hover:text-ink font-medium cursor-pointer"
+                    onClick={() => switchMode("signin")}
+                    className="inline-flex items-center gap-1.5 text-sm text-mute hover:text-ink font-medium cursor-pointer"
                   >
-                    <ChevronLeft className="size-3.5" /> Back to Sign In
+                    <ChevronLeft className="size-4" /> Back to Sign In
                   </button>
                 </div>
               )}
 
-              {/* Security & Authenticity Footnote */}
-              <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-mute">
-                <ShieldCheck className="size-3.5 text-stock" />
-                <span>256-Bit TLS Encryption · Supabase Auth Protected</span>
+              {/* Security footnote */}
+              <div className="mt-8 pt-6 border-t border-line flex items-center justify-center gap-2 text-xs text-mute">
+                <ShieldCheck className="size-4 text-stock shrink-0" />
+                <span>Secured with 256-bit TLS encryption</span>
               </div>
             </div>
           </div>
@@ -752,4 +714,3 @@ export function LoginView() {
     </div>
   );
 }
-
