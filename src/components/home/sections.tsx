@@ -49,20 +49,69 @@ export function ShopByBike() {
     <section className="shell section">
       <Head title="Shop by motorcycle" sub="Select your Royal Enfield model to view compatible parts" href="/bikes" cta="View all (6)" />
       <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6 lg:gap-3">
-        {bikes.map((b) => (
-          <li key={b.slug}>
-            <Link href={`/bikes/${b.slug}`} className="card card-hover block h-full p-2.5 lg:p-3">
-              <p className="text-[12px] font-medium text-mute mb-2 hidden truncate md:block">{b.engine}</p>
-              <Photo src={b.img} alt={b.name} className="aspect-[4/3] rounded-control" fit="contain" />
-              <h3 className="mt-2.5 text-[15px] md:text-[14px] lg:text-[15px] font-medium leading-5">{b.name}</h3>
-              <p className="text-[13px] md:text-[12px] text-mute">{b.sub}</p>
-              <p className="mt-1.5 flex items-center justify-between text-[12px] md:text-[11px] text-mute">
-                <span>{b.years}</span><span className="hidden md:inline">{b.schematics} schematics</span>
-              </p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+  {bikes.map((b) => (
+    <li key={b.slug}>
+      <Link
+        href={`/bikes/${b.slug}`}
+        className="group relative block aspect-[3/4] overflow-hidden rounded-control"
+      >
+        {/* Full-bleed image */}
+        <Photo
+          src={b.img}
+          alt={b.name}
+          className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
+        />
+
+        {/* Bottom tint for readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+
+        {/* Bottom glass: blur fades in via mask, no edges */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-md backdrop-saturate-150"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to top, black 0%, black 40%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to top, black 0%, black 40%, transparent 100%)",
+          }}
+        />
+
+        {/* Top fade + glass for the engine label (md and up) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-1/4 bg-gradient-to-b from-black/45 to-transparent md:block" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 hidden h-1/4 backdrop-blur-sm md:block"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to bottom, black 0%, black 30%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to bottom, black 0%, black 30%, transparent 100%)",
+          }}
+        />
+
+        {/* Engine: plain text on the image, no pill */}
+        <p className="absolute inset-x-0 top-0 hidden truncate px-3 pt-3 text-[11px] font-medium uppercase tracking-[0.08em] text-white/90 drop-shadow-sm md:block">
+          {b.engine}
+        </p>
+
+        {/* Text, directly on the image */}
+        <div className="absolute inset-x-0 bottom-0 p-3 text-white lg:p-3.5">
+          <h3 className="text-[15px] font-medium leading-5 drop-shadow-sm md:text-[14px] lg:text-[15px]">
+            {b.name}
+          </h3>
+          <p className="text-[13px] text-white/85 drop-shadow-sm md:text-[12px]">
+            {b.sub}
+          </p>
+          <p className="mt-1.5 flex items-center justify-between text-[12px] text-white/80 md:text-[11px]">
+            <span>{b.years}</span>
+            <span className="hidden md:inline">{b.schematics} schematics</span>
+          </p>
+        </div>
+      </Link>
+    </li>
+  ))}
+</ul>
     </section>
   );
 }
@@ -91,22 +140,50 @@ export function Categories() {
       </ul>
       {/* Desktop: rich cards with photography */}
       <ul className="hidden gap-3 lg:grid lg:grid-cols-3">
-        {categories.map((c) => {
-          const I = icons[c.icon as keyof typeof icons];
-          return (
-            <li key={c.slug}>
-              <Link href={`/categories/${c.slug}`} className="card card-hover block h-full p-4">
-                <div>
-                  <h3 className="text-[16px] font-semibold tracking-tight">{c.name}</h3>
-                  <p className="text-[11px] text-mute">{c.parts} parts</p>
-                </div>
-                <p className="mt-2 line-clamp-3 min-h-[60px] text-[13px] leading-[20px] text-mute">{c.blurb}</p>
-                <Photo src={c.img} alt={c.name} className="mt-3 aspect-[16/9] rounded-control" />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+  {categories.map((c) => (
+    <li key={c.slug}>
+      <Link
+        href={`/categories/${c.slug}`}
+        className="group relative block aspect-[4/3] overflow-hidden rounded-control"
+      >
+        {/* Full-bleed image */}
+        <Photo
+          src={c.img}
+          alt={c.name}
+          className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
+        />
+
+        {/* Tint gradient for readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+        {/* Seamless glass: blur fades in via mask, no edges */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 backdrop-blur-md backdrop-saturate-150"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to top, black 0%, black 40%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to top, black 0%, black 40%, transparent 100%)",
+          }}
+        />
+
+        {/* Text, directly on the image */}
+        <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-[16px] font-semibold tracking-tight drop-shadow-sm">
+              {c.name}
+            </h3>
+            <span className="text-[11px] text-white/80">{c.parts} parts</span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-[20px] text-white/85 drop-shadow-sm">
+            {c.blurb}
+          </p>
+        </div>
+      </Link>
+    </li>
+  ))}
+</ul>
     </section>
   );
 }

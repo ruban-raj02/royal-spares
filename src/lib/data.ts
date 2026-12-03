@@ -1,10 +1,10 @@
 export const bikes = [
-  { slug: "classic-350", name: "Classic 350", sub: "Reborn · J-Series", engine: "349cc", years: "2021–2025", schematics: 328, img: "/images/classic-350.avif" },
-  { slug: "bullet-350", name: "Bullet 350", sub: "Standard & Military", engine: "349cc · Timeless", years: "1996–2025", schematics: 294, img: "/images/bullet-350.avif" },
-  { slug: "hunter-350", name: "Hunter 350", sub: "Retro & Metro", engine: "349cc · Roadster", years: "2022–2025", schematics: 210, img: "/images/hunter-350.avif" },
-  { slug: "himalayan-450", name: "Himalayan 450", sub: "Base / Pass / Summit", engine: "452cc · Sherpa", years: "2023–2025", schematics: 380, img: "/images/himalayan-450.avif" },
-  { slug: "interceptor-650", name: "Interceptor 650", sub: "Custom & Standard", engine: "648cc · Parallel Twin", years: "2018–2025", schematics: 412, img: "/images/interceptor-650.avif" },
-  { slug: "continental-gt-650", name: "Continental GT 650", sub: "Mr. Clean & British Green", engine: "648cc · Café Racer", years: "2018–2025", schematics: 398, img: "/images/continental-gt-650.avif" },
+  { slug: "classic-350", name: "Classic 350", sub: "Reborn - J-Series", engine: "349cc", years: "2021–2025", schematics: 328, img: "/images/classic-350.avif" },
+  { slug: "bullet-350", name: "Bullet 350", sub: "Standard & Military", engine: "349cc - Timeless", years: "1996–2025", schematics: 294, img: "/images/bullet-350.avif" },
+  { slug: "hunter-350", name: "Hunter 350", sub: "Retro & Metro", engine: "349cc - Roadster", years: "2022–2025", schematics: 210, img: "/images/hunter-350.avif" },
+  { slug: "himalayan-450", name: "Himalayan 450", sub: "Base / Pass / Summit", engine: "452cc - Sherpa", years: "2023–2025", schematics: 380, img: "/images/himalayan-450.avif" },
+  { slug: "interceptor-650", name: "Interceptor 650", sub: "Custom & Standard", engine: "648cc - Parallel Twin", years: "2018–2025", schematics: 412, img: "/images/interceptor-650.avif" },
+  { slug: "continental-gt-650", name: "Continental GT 650", sub: "Mr. Clean & British Green", engine: "648cc - Café Racer", years: "2018–2025", schematics: 398, img: "/images/continental-gt-650.avif" },
 ];
 
 export const categories = [

@@ -10,10 +10,10 @@ const trust = [
 
 export function Hero() {
   return (
-    <section className="shell pt-6 pb-8 md:pt-12 md:pb-12 lg:pt-20 lg:pb-20">
-      <div className="grid items-center gap-8 md:gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
+    <section className="shell pt-6 pb-8 md:pt-12 md:pb-12 lg:pt-10 lg:pb-20">
+      <div className="grid items-center gap-8 md:gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-20">
         {/* Text column */}
-        <div className="min-w-0">
+        <div className="min-w-0 lg:pt-4">
           <h1 className="h-display text-ink text-balance md:!text-[38px] md:!leading-[46px] lg:!text-[44px] lg:!leading-[52px] xl:!text-[52px] xl:!leading-[60px]">
             Genuine Royal Enfield OEM Parts –{" "}
             <span className="text-mute">
