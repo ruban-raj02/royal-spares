@@ -1,14 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ChevronRight, ArrowUpRight, Funnel, Disc3, Cog, Cable, Zap, Shield, Plus, ShoppingBag, Check } from "lucide-react";
+import { ChevronRight, ArrowUpRight, Plus, ShoppingBag, Check } from "lucide-react";
 import { articles, bikes, categories, inr, Part } from "@/lib/data";
 import { useCart } from "@/components/cart";
 import { Photo } from "./photo";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
-
-const icons = { filter: Funnel, disc: Disc3, cog: Cog, cable: Cable, zap: Zap, shield: Shield } as const;
 
 function Head({
   title,
@@ -48,9 +46,10 @@ export function ShopByBike() {
   return (
     <section className="shell section">
       <Head title="Shop by motorcycle" sub="Select your Royal Enfield model to view compatible parts" href="/bikes" cta="View all (6)" />
-      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6 lg:gap-3">
+      {/* Mobile: horizontal snap-scroll row. Tablet & desktop: grid as before */}
+      <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:snap-none md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6 lg:gap-3">
   {bikes.map((b) => (
-    <li key={b.slug}>
+    <li key={b.slug} className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-auto md:shrink">
       <Link
         href={`/bikes/${b.slug}`}
         className="group relative block aspect-[3/4] overflow-hidden rounded-control"
@@ -120,28 +119,10 @@ export function Categories() {
   return (
     <section className="shell section !pt-0 lg:!pt-2">
       <Head title="Find parts by category" sub="Browse replacement components by system and assembly group" href="/categories" cta="View all 24 sub-categories" />
-      {/* Mobile & tablet: compact tiles */}
-      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:hidden">
-        {categories.map((c) => {
-          const I = icons[c.icon as keyof typeof icons];
-          return (
-            <li key={c.slug} className="h-full">
-              <Link href={`/categories/${c.slug}`} className="card card-hover flex h-full items-center gap-2.5 p-2.5 md:p-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-control bg-well"><I className="size-4" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="card-title block text-[14px] sm:text-[14.5px] font-medium leading-snug text-ink">{c.name}</span>
-                  <span className="text-[12px] md:text-[11px] text-mute block mt-0.5">{c.parts} parts</span>
-                  <span className="mt-1 hidden text-[12px] leading-4 text-mute md:line-clamp-2">{c.blurb}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {/* Desktop: rich cards with photography */}
-      <ul className="hidden gap-3 lg:grid lg:grid-cols-3">
+      {/* Mobile: horizontal snap-scroll row of image cards. Tablet & desktop: image-card grid */}
+      <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:snap-none md:overflow-visible md:px-0 md:pb-0">
   {categories.map((c) => (
-    <li key={c.slug}>
+    <li key={c.slug} className="w-[72%] shrink-0 snap-start sm:w-[48%] md:w-auto md:shrink">
       <Link
         href={`/categories/${c.slug}`}
         className="group relative block aspect-[4/3] overflow-hidden rounded-control"

@@ -597,7 +597,7 @@ export function AccountDashboard() {
     return (
       <div className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center bg-offset">
         <div className="size-10 rounded-full border-2 border-heritage border-t-transparent animate-spin mb-4" />
-        <p className="text-[14px] font-semibold text-ink">Loading Rider Account...</p>
+        <p className="text-[14px] font-semibold text-ink">Loading Account...</p>
         <p className="text-[12px] text-mute mt-1">Retrieving profile, order records, and wishlist from database</p>
       </div>
     );
@@ -609,7 +609,7 @@ export function AccountDashboard() {
       <div className="min-h-[75vh] bg-offset text-ink py-8 md:py-12">
         <div className="shell max-w-md mx-auto mb-6 text-center">
           <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-heritage bg-heritage/10 px-3 py-1 rounded-full mb-2">
-            Rider Authentication Required
+            Authentication Required
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Sign In to Your Account</h1>
           <p className="text-[13px] text-mute mt-1">
@@ -997,7 +997,7 @@ export function AccountDashboard() {
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div className="flex items-center gap-2">
                   <Headphones className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">RoyalSpares Rider Support</h3>
+                  <h3 className="text-[16px] font-bold text-ink">RoyalSpares Support</h3>
                 </div>
                 <button
                   onClick={() => setActiveMobileModal(null)}
@@ -1123,7 +1123,7 @@ export function AccountDashboard() {
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="text-[16px] font-bold text-ink">Edit Rider Profile</h3>
+                <h3 className="text-[16px] font-bold text-ink">Edit Profile</h3>
                 <button
                   onClick={() => setIsEditProfileOpen(false)}
                   className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
@@ -1175,7 +1175,7 @@ export function AccountDashboard() {
                     Cancel
                   </button>
                   <button type="submit" className="btn-primary h-9 px-4 text-[13px] cursor-pointer">
-                    Save to Database
+                    Save
                   </button>
                 </div>
               </form>
