@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter, Manrope } from "next/font/google";
+import { Fraunces, Inter, Manrope } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const archivo = Archivo({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-archivo",
+  variable: "--font-fraunces",
   weight: ["400", "500", "600", "700"],
 });
 const manrope = Manrope({
@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${inter.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable}`}>
       <body>
         <CartProvider>
           <WishlistProvider>{children}</WishlistProvider>

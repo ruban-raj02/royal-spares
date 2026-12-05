@@ -22,6 +22,7 @@ import {
   getSavedDeliveryPin,
 } from "@/lib/pincode-client";
 
+
 export function ProductBuyBox({ part }: { part: Part }) {
   const { add, isInCart, getItemQty } = useCart();
   const inCart = isInCart(part.id);
@@ -72,81 +73,78 @@ export function ProductBuyBox({ part }: { part: Part }) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Top Meta: OEM REF */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col gap-5">
+      {/* Title block */}
+      <div>
+        <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
         <button
           onClick={handleCopyOem}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-well px-2.5 py-1 font-mono text-[12px] font-medium text-ink hover:border-ink transition-colors"
-          title="Click to copy OEM Part Number"
+          className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] text-mute transition-colors hover:text-ink"
+          title="Click to copy OEM part number"
         >
-          <span className="text-mute">OEM REF:</span>
-          <span>{part.oem}</span>
-          {copied ? <Check className="size-3 text-stock" /> : <Copy className="size-3 text-mute" />}
+          <span>OEM #{part.oem}</span>
+          {copied ? (
+            <Check className="size-3 text-stock" strokeWidth={1.75} />
+          ) : (
+            <Copy className="size-3" strokeWidth={1.5} />
+          )}
         </button>
-      </div>
 
-      {/* Product Title */}
-      <div>
-        <h1 className="text-[24px] md:text-[28px] font-bold tracking-tight text-ink leading-tight">
+        <h1
+          className="mt-2 text-balance text-[26px] font-medium --font-fraunces leading-[1.12] tracking-[-0.02em] text-ink md:text-[32px]"
+        >
           {part.name}
         </h1>
-        <p className="mt-1.5 text-[13px] md:text-[14px] text-mute font-normal">{part.sub}</p>
-        <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{part.description}</p>
+        <p className="mt-2 text-[14px] text-mute">{part.sub}</p>
+        <p className="mt-3 max-w-[62ch] text-[14px] leading-[1.7] text-ink/70">{part.description}</p>
       </div>
 
-      {/* Guaranteed Fitment */}
-      <div className="flex items-center gap-2 rounded-card border border-stock/20 bg-stock/5 px-3.5 py-2.5">
-        <ShieldCheck className="size-4 text-stock shrink-0" />
-        <span className="text-[13px] font-medium text-ink">
-          {part.matchedBike.name} 100% Fit
-        </span>
-      </div>
+      {/* Guaranteed fitment */}
+      <p className="flex items-center gap-2 text-[13.5px] text-stock">
+        <ShieldCheck className="size-4 shrink-0" strokeWidth={1.5} />
+        <span className="font-medium">{part.matchedBike.name} 100% fit</span>
+      </p>
 
-      {/* Pricing Section */}
-      <div className="border-y border-line py-3">
-        <div className="flex items-baseline gap-3">
-          <span className="text-[32px] font-bold tracking-tight text-ink">{inr(part.price)}</span>
-          <span className="text-[16px] text-mute line-through">{inr(part.mrp)}</span>
-          <span className="rounded-full bg-stock/15 px-2.5 py-0.5 text-[12px] font-semibold text-stock">
-            Save {inr(part.saveAmount)} ({part.discountPct}%)
+      {/* Pricing */}
+      <div className="border-y border-line py-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-[34px] --font-fraunces font-medium leading-none tracking-tight text-ink">
+            {inr(part.price)}
+          </span>
+          <span className="text-[15px] text-mute line-through">{inr(part.mrp)}</span>
+          <span className="text-[13px] text-stock">
+            {part.discountPct}% off, save {inr(part.saveAmount)}
           </span>
         </div>
-        <p className="mt-1 text-[12px] text-mute leading-5">
+        <p className="mt-1.5 text-[12px] leading-5 text-mute">
           {part.taxNote}{" "}
-          <span className="text-[12px] text-mute/80">(Incl. 18% GST: ₹{part.gstAmount})</span>
+          <span className="text-mute/80">(Incl. 18% GST: ₹{part.gstAmount})</span>
         </p>
       </div>
 
-      {/* Non-cancellable & Non-refundable Notice */}
-      {/* <div className="space-y-0.5 text-[12px]">
-        <p className="font-semibold text-danger">NON-CANCELLABLE &amp; NON-REFUNDABLE</p>
-        <p className="text-mute">Please Confirm Part Number/OEM before ordering.</p>
-      </div> */}
-
-      {/* Actions: Quantity + Add to Bag */}
+      {/* Actions */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-3">
-          {/* Quantity Counter */}
-          <div className="flex h-12 items-center rounded-control border border-line bg-canvas px-2">
+          {/* Quantity */}
+          <div className="flex h-12 items-center rounded-control border border-line bg-canvas px-1.5">
             <button
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              className="grid size-8 place-items-center rounded hover:bg-well text-mute hover:text-ink transition-colors"
+              className="grid size-8 cursor-pointer place-items-center rounded text-mute transition-colors hover:bg-well hover:text-ink"
               aria-label="Decrease quantity"
             >
-              <Minus className="size-4" />
+              <Minus className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="w-8 text-center text-[15px] font-semibold">{qty}</span>
+            <span className="w-8 text-center text-[15px] font-medium text-ink">{qty}</span>
             <button
               onClick={() => setQty((q) => q + 1)}
-              className="grid size-8 place-items-center rounded hover:bg-well text-mute hover:text-ink transition-colors"
+              className="grid size-8 cursor-pointer place-items-center rounded text-mute transition-colors hover:bg-well hover:text-ink"
               aria-label="Increase quantity"
             >
-              <Plus className="size-4" />
+              <Plus className="size-4" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Add to Bag Button */}
+          {/* Add to bag */}
           <button
             onClick={() =>
               add(
@@ -161,30 +159,30 @@ export function ProductBuyBox({ part }: { part: Part }) {
                 qty
               )
             }
-            className={`flex-1 h-12 text-[15px] font-semibold tracking-wide inline-flex items-center justify-center gap-2 rounded-control transition-colors ${
-              inCart
-                ? "bg-stock text-white hover:bg-stock/90"
-                : "btn-primary"
+            className={`inline-flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control text-[14.5px] font-medium transition-colors ${
+              inCart ? "bg-stock text-white hover:bg-stock/90" : "btn-primary"
             }`}
           >
             {inCart ? (
               <>
                 <Check className="size-4" />
-                <span>In Bag ({qtyInCart}) · Add +{qty} ({inr(part.price * qty)})</span>
+                <span>
+                  In bag ({qtyInCart}) · Add +{qty} ({inr(part.price * qty)})
+                </span>
               </>
             ) : (
               <>
-                <ShoppingBag className="size-4" />
-                <span>Add to Bag — {inr(part.price * qty)}</span>
+                <ShoppingBag className="size-4" strokeWidth={1.5} />
+                <span>Add to bag · {inr(part.price * qty)}</span>
               </>
             )}
           </button>
         </div>
 
-        {/* Save to Wishlist */}
-        <WishlistButton productId={part.id} size="lg" className="w-full h-11 rounded-control" />
+        {/* Wishlist */}
+        <WishlistButton productId={part.id} size="lg" className="h-11 w-full rounded-control" />
 
-        {/* Instant Express Checkout */}
+        {/* Express checkout */}
         <button
           onClick={() => {
             add(
@@ -199,111 +197,101 @@ export function ProductBuyBox({ part }: { part: Part }) {
               qty
             );
           }}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-control border border-heritage/30 bg-heritage/10 font-medium text-[13px] text-heritage hover:bg-heritage/15 transition-colors cursor-pointer"
+          className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-2 text-[13.5px]"
         >
-          <Zap className="size-4 text-heritage fill-heritage" />
-          <span>{inCart ? "Proceed to Checkout" : "Instant Express Checkout (UPI / Card)"}</span>
+          <Zap className="size-4 text-heritage" strokeWidth={1.5} />
+          <span>{inCart ? "Proceed to checkout" : "Express checkout (UPI / Card)"}</span>
         </button>
       </div>
 
-      {/* Verification & Policy Advisory Box */}
-      <div className="rounded-card border border-line bg-well/60 p-3.5 space-y-1.5 text-[12px]">
-        <p className="font-semibold text-ink">
-          Please verify before ordering below:
+      {/* Verification note */}
+      <div className="space-y-1.5 border-l-2 border-heritage pl-3.5 text-[12.5px]">
+        <p className="font-medium text-ink">Please verify before ordering</p>
+        <p className="leading-relaxed text-mute">
+          Confirm the part number/OEM, model and compatibility before ordering. Orders are subject to our
+          cancellation &amp; return policy.
         </p>
-        <p className="text-mute leading-relaxed">
-          Confirm the part number/OEM, model, compatibility before ordering, orders are subjected to our cancellation &amp; return policy. Please read below:
-        </p>
-        <div>
-          <Link
-            href="/guides"
-            className="font-medium text-heritage hover:underline inline-flex items-center gap-1"
-          >
-            Cancellation, Return &amp; Warranty Policy
-          </Link>
-        </div>
+        <Link
+          href="/guides"
+          className="inline-block text-ink underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-mute"
+        >
+          Cancellation, return &amp; warranty policy
+        </Link>
       </div>
 
-      {/* Pincode & Estimated Delivery Section */}
-      <div className="rounded-card border border-line bg-well/50 p-3 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
-            <MapPin className="size-3.5 text-heritage" />
-            <span>Estimated Delivery &amp; Pincode</span>
-          </span>
-          {/* <span className="rounded bg-stock/15 px-2 py-0.5 text-[11px] font-medium text-stock">
-            Free Shipping
-          </span> */}
-        </div>
+      {/* Pincode & delivery */}
+      <div className="space-y-2.5 rounded-card border border-line bg-canvas p-3.5">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+          <MapPin className="size-3.5 text-heritage" strokeWidth={1.5} />
+          <span>Estimated delivery</span>
+        </span>
 
         <form onSubmit={handleCheckPincode} className="flex gap-2">
-          <div className="relative flex-1">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={pincode}
-              maxLength={6}
-              onChange={(e) => {
-                setPincode(e.target.value.replace(/\D/g, ""));
-                if (pinError) setPinError(null);
-              }}
-              placeholder="Enter 6-digit PIN code"
-              className="field h-9 text-[13px] pl-3 pr-8"
-            />
-          </div>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={pincode}
+            maxLength={6}
+            onChange={(e) => {
+              setPincode(e.target.value.replace(/\D/g, ""));
+              if (pinError) setPinError(null);
+            }}
+            placeholder="Enter 6-digit PIN code"
+            className="field h-10 flex-1 rounded-control pl-3 pr-3 text-[13px]"
+          />
           <button
             type="submit"
             disabled={isCheckingPin}
-            className="btn-secondary h-9 text-[12px] px-3 font-medium cursor-pointer disabled:opacity-50"
+            className="btn-secondary h-10 cursor-pointer px-4 text-[13px] disabled:opacity-50"
           >
             {isCheckingPin ? "Checking..." : "Check"}
           </button>
         </form>
 
-        {pinError && (
-          <p className="text-[12px] text-danger font-medium pt-0.5">{pinError}</p>
-        )}
+        {pinError && <p className="pt-0.5 text-[12.5px] text-danger">{pinError}</p>}
 
         {!pinError && pinInfo ? (
-          <div className="text-[12px] text-ink/90 flex items-start gap-2 pt-1">
-            <Truck className="size-4 text-stock shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 pt-1 text-[12.5px] text-ink/90">
+            <Truck className="mt-0.5 size-4 shrink-0 text-stock" strokeWidth={1.5} />
             <div>
               <p className="font-medium text-stock">
                 {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
                 {pinInfo.eta === "Tomorrow" ? (
-                  <>by <strong>Tomorrow</strong></>
+                  <>
+                    by <strong>Tomorrow</strong>
+                  </>
                 ) : (
-                  <>in <strong>{pinInfo.eta}</strong></>
+                  <>
+                    in <strong>{pinInfo.eta}</strong>
+                  </>
                 )}
               </p>
-              <p className="text-mute text-[11px] mt-0.5">
-                PIN {pinInfo.pincode} verified · Tracked Courier Dispatch
+              <p className="mt-0.5 text-[11.5px] text-mute">
+                PIN {pinInfo.pincode} verified · Tracked courier dispatch
               </p>
             </div>
           </div>
         ) : !pinError ? (
-          <p className="text-[11px] text-mute pt-0.5">
-            Enter your 6-digit PIN code to check delivery estimate.
-          </p>
+          <p className="text-[12px] text-mute">Enter your PIN code to check the delivery estimate.</p>
         ) : null}
       </div>
 
-      {/* 3 Trust Pillars */}
-      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center">
-        <div className="rounded-lg border border-line/70 bg-canvas p-2">
-          <ShieldCheck className="mx-auto size-4 text-heritage" />
-          <p className="text-[11px] font-semibold text-ink mt-1">100% Genuine</p>
-          <p className="text-[10px] text-mute">OEM Direct</p>
+      {/* Trust pillars */}
+      <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-center">
+        <div>
+          <ShieldCheck className="mx-auto size-4 text-heritage" strokeWidth={1.5} />
+          <p className="mt-1.5 text-[12px] font-medium text-ink">100% genuine</p>
+          <p className="text-[11px] text-mute">OEM direct</p>
         </div>
-        <div className="rounded-lg border border-line/70 bg-canvas p-2">
-          <RotateCcw className="mx-auto size-4 text-heritage" />
-          <p className="text-[11px] font-semibold text-ink mt-1">Warranty Cover</p>
-          <p className="text-[10px] text-mute">Read Policy Carefully</p>
+        <div>
+          <RotateCcw className="mx-auto size-4 text-heritage" strokeWidth={1.5} />
+          <p className="mt-1.5 text-[12px] font-medium text-ink">Warranty cover</p>
+          <p className="text-[11px] text-mute">Read policy carefully</p>
         </div>
-        <div className="rounded-lg border border-line/70 bg-canvas p-2">
-          <Truck className="mx-auto size-4 text-heritage" />
-          <p className="text-[11px] font-semibold text-ink mt-1">Priority Delivery</p>
-          <p className="text-[10px] text-mute">via Delhivery Express</p>
+        <div>
+          <Truck className="mx-auto size-4 text-heritage" strokeWidth={1.5} />
+          <p className="mt-1.5 text-[12px] font-medium text-ink">Priority delivery</p>
+          <p className="text-[11px] text-mute">via Delhivery Express</p>
         </div>
       </div>
     </div>

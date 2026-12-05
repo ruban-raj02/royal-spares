@@ -167,79 +167,77 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
     bundleItems.every((it) => isInCart(it.id));
 
   return (
-    <section className="mt-5 rounded-panel border border-line bg-canvas p-3.5 md:p-5">
+    <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-3">
+      <div className="flex flex-col gap-2 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
-            Frequently Bought Together with Kit #{part.oem}
+          <span className="mb-3 block h-px w-12 bg-heritage" aria-hidden />
+          <h2
+            className="text-[22px] font-medium --font-fraunces leading-tight tracking-[-0.02em] text-ink md:text-[26px]"
+          >
+            Frequently bought together
           </h2>
-          <p className="text-[13px] text-mute mt-1">
+          <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-6 text-mute">
             {detectedBike
-              ? `General maintenance items compatible with ${detectedBike.label} often ordered alongside this part.`
-              : "General maintenance items commonly ordered alongside this component."}
+              ? `General maintenance items compatible with ${detectedBike.label}, often ordered alongside kit #${part.oem}.`
+              : `General maintenance items commonly ordered alongside kit #${part.oem}.`}
           </p>
         </div>
 
         {detectedBike && (
-          <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-stock self-start md:self-auto">
-            <Check className="size-3.5" />
+          <div className="inline-flex items-center gap-1.5 self-start text-[12.5px] text-stock md:self-auto">
+            <Check className="size-3.5" strokeWidth={1.75} />
             <span>Supports {detectedBike.label}</span>
           </div>
         )}
       </div>
 
-      {/* Interactive Bundle Cards Row */}
-      <div className="mt-4 flex flex-col lg:flex-row items-center gap-3">
-        {/* Main Product Card */}
-        <div className="card flex-1 w-full p-3 border-heritage/40 bg-heritage/5 ring-1 ring-heritage/20 flex flex-col justify-between">
+      {/* Bundle row */}
+      <div className="mt-5 flex flex-col items-center gap-3 lg:flex-row">
+        {/* Main product */}
+        <div className="card flex w-full flex-1 flex-col justify-between border-heritage/40 p-3 ring-1 ring-heritage/20">
           <div className="flex items-start gap-3">
-            <div className="relative size-20 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
+            <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
               {part.img ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={part.img} alt={part.name} className="h-full w-full object-contain" />
               ) : (
                 <PartOemBadge oem={part.oem} size="sm" />
               )}
-              <span className="absolute top-1 left-1 bg-ink text-white text-[9px] px-1 rounded font-medium">
-                Main
-              </span>
             </div>
             <div className="min-w-0 flex-1">
-              <span className="part-ref text-[11px] inline-block">OEM #{part.oem}</span>
-              <h4 className="text-[14px] font-semibold text-ink line-clamp-1 mt-0.5">
-                {part.name}
-              </h4>
-              <p className="font-bold text-[15px] text-ink mt-1.5">{inr(part.price)}</p>
+              <span className="text-[11.5px] font-semibold text-mute">#{part.oem}</span>
+              <h4 className="mt-0.5 line-clamp-1 text-[14.5px] font-medium text-ink">{part.name}</h4>
+              <p className="mt-1.5 text-[16px] font-semibold tracking-tight text-ink">{inr(part.price)}</p>
             </div>
           </div>
-          <div className="mt-3 flex items-center gap-2 text-[12px] text-heritage font-medium">
-            <Check className="size-4" />
-            <span>Included in bundle</span>
+          <div className="mt-3 flex items-center gap-2 text-[12.5px] text-heritage">
+            <Check className="size-4" strokeWidth={1.75} />
+            <span>This item · included</span>
           </div>
         </div>
 
-        {/* Dynamic API Bundle Items with Plus dividers */}
+        {/* Bundle items with plus dividers */}
         {isLoading
           ? [1, 2].map((skeletonIdx) => (
-              <div key={skeletonIdx} className="flex flex-col lg:flex-row items-center gap-4 flex-1 w-full">
-                <span className="grid size-7 place-items-center rounded-full bg-well text-mute border border-line shrink-0">
-                  <Plus className="size-4" />
+              <div key={skeletonIdx} className="flex w-full flex-1 flex-col items-center gap-3 lg:flex-row">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-well text-mute">
+                  <Plus className="size-4" strokeWidth={1.5} />
                 </span>
-                <div className="card flex-1 w-full p-4 border-line bg-well/40 h-[126px] animate-pulse" />
+                <div className="card h-[126px] w-full flex-1 animate-pulse border-line bg-well/40 p-4" />
               </div>
             ))
           : bundleItems.map((it) => {
               const isChecked = !!selectedItems[it.id];
               return (
-                <div key={it.id} className="flex flex-col lg:flex-row items-center gap-4 flex-1 w-full">
-                  <span className="grid size-7 place-items-center rounded-full bg-well text-mute border border-line shrink-0">
-                    <Plus className="size-4" />
+                <div key={it.id} className="flex w-full flex-1 flex-col items-center gap-3 lg:flex-row">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-well text-mute">
+                    <Plus className="size-4" strokeWidth={1.5} />
                   </span>
 
                   <div
                     onClick={() => toggleItem(it.id)}
-                    className={`card card-hover flex-1 w-full p-3 cursor-pointer flex flex-col justify-between ${
+                    className={`card card-hover flex w-full flex-1 cursor-pointer flex-col justify-between p-3 ${
                       isChecked
                         ? "border-heritage/40 bg-canvas ring-1 ring-heritage/20"
                         : "border-line bg-well/40 opacity-70"
@@ -249,7 +247,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                       <Link
                         href={`/parts/${it.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="size-20 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center"
+                        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1"
                       >
                         {it.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
@@ -259,19 +257,19 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                         )}
                       </Link>
                       <div className="min-w-0 flex-1">
-                        <span className="part-ref text-[11px] inline-block">OEM #{it.oem}</span>
+                        <span className="text-[11.5px] font-semibold text-mute">#{it.oem}</span>
                         <Link
                           href={`/parts/${it.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="block text-[14px] font-semibold text-ink line-clamp-1 mt-0.5 hover:text-heritage transition-colors"
+                          className="mt-0.5 block line-clamp-1 text-[14.5px] font-medium text-ink transition-colors hover:text-mute"
                         >
                           {it.name}
                         </Link>
-                        <p className="font-bold text-[15px] text-ink mt-1.5">{inr(it.price)}</p>
+                        <p className="mt-1.5 text-[16px] font-semibold tracking-tight text-ink">{inr(it.price)}</p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center gap-2 text-[12px]">
+                    <div className="mt-3 flex items-center gap-2 text-[12.5px]">
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -280,9 +278,9 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                           e.stopPropagation();
                           toggleItem(it.id);
                         }}
-                        className="size-4 accent-heritage rounded cursor-pointer"
+                        className="size-4 cursor-pointer rounded accent-heritage"
                       />
-                      <span className={isChecked ? "font-medium text-ink" : "text-mute"}>
+                      <span className={isChecked ? "text-ink" : "text-mute"}>
                         {isChecked ? "Selected" : "Add to bundle"}
                       </span>
                     </div>
@@ -292,35 +290,36 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
             })}
       </div>
 
-      {/* Summary Box & Add All CTA */}
-      <div className="mt-6 pt-5 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Summary + CTA */}
+      <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-line pt-5 sm:flex-row">
         <div>
-          <p className="text-[13px] text-mute">
-            Total for <span className="font-semibold text-ink">{activeItemsCount} selected {activeItemsCount === 1 ? "item" : "items"}</span>:
+          <p className="text-[13.5px] text-mute">
+            Total for{" "}
+            <span className="text-ink">
+              {activeItemsCount} selected {activeItemsCount === 1 ? "item" : "items"}
+            </span>
           </p>
-          <div className="flex items-baseline gap-2 mt-0.5">
-            <span className="text-[24px] font-bold text-ink">{inr(totalPrice)}</span>
-          </div>
+          <span className="mt-0.5 block text-[28px] --font-fraunces leading-none text-ink">
+            {inr(totalPrice)}
+          </span>
         </div>
 
         <button
           onClick={handleAddAll}
           disabled={isLoading || activeItemsCount === 0}
-          className={`w-full sm:w-auto h-11 px-6 text-[14px] inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-            allInCart
-              ? "bg-stock text-white hover:bg-stock/90"
-              : "btn-primary"
+          className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-control px-6 text-[14px] font-medium transition-colors disabled:opacity-50 sm:w-auto ${
+            allInCart ? "bg-stock text-white hover:bg-stock/90" : "btn-primary"
           }`}
         >
           {allInCart ? (
             <>
               <Check className="size-4" />
-              <span>Bundle in Bag · Add Again</span>
+              <span>Bundle in bag · Add again</span>
             </>
           ) : (
             <>
-              <ShoppingBag className="size-4" />
-              <span>Add All {activeItemsCount} Items to Bag</span>
+              <ShoppingBag className="size-4" strokeWidth={1.5} />
+              <span>Add all {activeItemsCount} items to bag</span>
             </>
           )}
         </button>

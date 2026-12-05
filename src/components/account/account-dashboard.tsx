@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
@@ -12,19 +12,14 @@ import {
   RotateCcw,
   Headphones,
   MessageSquare,
-  ShieldCheck,
   CheckCircle2,
   ChevronRight,
-  Star,
-  FileText,
-  Lock,
   Bell,
   Bike,
   LogOut,
   Edit3,
   Plus,
   X,
-  Search,
   ShoppingBag,
   Sliders,
   CheckCircle,
@@ -39,6 +34,8 @@ import { useCart } from "@/components/cart";
 import { formatShortFitText, inr } from "@/lib/data";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { LoginView } from "@/components/auth/login-view";
+
+const serifStyle = { fontFamily: "var(--font-heading)" };
 
 interface DbWishlistProduct {
   id: string;
@@ -109,6 +106,90 @@ interface AddressItem {
   is_default: boolean;
   created_at?: string;
   updated_at?: string;
+}
+
+/* ---------- Small presentational helpers (no logic) ---------- */
+
+function SectionHeading({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex items-end justify-between gap-3 border-b border-line pb-4">
+      <div>
+        <span className="mb-3 block h-px w-12 bg-heritage" aria-hidden />
+        <h2
+          style={serifStyle}
+          className="text-[22px] font-medium leading-tight tracking-[-0.02em] text-ink md:text-[26px]"
+        >
+          {title}
+        </h2>
+        {subtitle && <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-6 text-mute">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function ModalShell({
+  onClose,
+  title,
+  icon,
+  children,
+  footer,
+}: {
+  onClose: () => void;
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="fixed inset-0 bg-ink/40" onClick={onClose} />
+      <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-4">
+        <div className="relative flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-[20px] border border-line bg-canvas p-5 shadow-2xl sm:rounded-panel sm:p-6">
+          <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-line sm:hidden" />
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <div className="flex items-center gap-2.5">
+              {icon}
+              <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                {title}
+              </h3>
+            </div>
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">{children}</div>
+          {footer && <div className="mt-4 border-t border-line pt-3">{footer}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getWishlistView(item: DbWishlistItem) {
+  const prod = Array.isArray(item.products) ? item.products[0] : item.products;
+  const name = prod?.name || "Genuine OEM Part";
+  const oem = prod?.oem_ref || item.product_id;
+  const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
+  const mrp = prod?.pricing?.mrp ?? prod?.mrp_inr ?? price;
+  const discountPct =
+    prod?.pricing?.discountPercentage ??
+    (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
+  const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+  const fitLabel = formatShortFitText(prod?.fitment?.headline || prod?.category?.bike, name);
+  return { name, oem, price, mrp, discountPct, img, fitLabel };
 }
 
 export function AccountDashboard() {
@@ -595,10 +676,12 @@ export function AccountDashboard() {
   // 1. Loading state
   if (authLoading) {
     return (
-      <div className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center bg-offset">
-        <div className="size-10 rounded-full border-2 border-heritage border-t-transparent animate-spin mb-4" />
-        <p className="text-[14px] font-semibold text-ink">Loading Account...</p>
-        <p className="text-[12px] text-mute mt-1">Retrieving profile, order records, and wishlist from database</p>
+      <div className="flex min-h-[65vh] flex-col items-center justify-center bg-offset p-6 text-center">
+        <div className="mb-4 size-9 animate-spin rounded-full border-2 border-heritage border-t-transparent" />
+        <p style={serifStyle} className="text-[20px] font-medium text-ink">
+          Loading account
+        </p>
+        <p className="mt-1 text-[13px] text-mute">Retrieving your profile, orders and wishlist</p>
       </div>
     );
   }
@@ -606,13 +689,16 @@ export function AccountDashboard() {
   // 2. Auth Guard: If user is not logged in, show the login page
   if (!currentUser) {
     return (
-      <div className="min-h-[75vh] bg-offset text-ink py-8 md:py-12">
-        <div className="shell max-w-md mx-auto mb-6 text-center">
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-heritage bg-heritage/10 px-3 py-1 rounded-full mb-2">
-            Authentication Required
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Sign In to Your Account</h1>
-          <p className="text-[13px] text-mute mt-1">
+      <div className="min-h-[75vh] bg-offset py-8 text-ink md:py-12">
+        <div className="shell mx-auto mb-6 max-w-md text-center">
+          <span className="mx-auto mb-4 block h-px w-12 bg-heritage" aria-hidden />
+          <h1
+            style={serifStyle}
+            className="text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:text-[32px]"
+          >
+            Sign in to your account
+          </h1>
+          <p className="mt-2 text-[14px] leading-[1.7] text-ink/70">
             Access your genuine Royal Enfield order history, saved wishlist, and delivery addresses.
           </p>
         </div>
@@ -631,454 +717,343 @@ export function AccountDashboard() {
         .slice(0, 2)
     : "RE";
 
+  const orderView = (ord: DbOrder) => {
+    const ordId = ord.order_number || ord.orderNumber || ord.id.slice(0, 8).toUpperCase();
+    const ordDate = ord.created_at
+      ? new Date(ord.created_at).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : ord.placedDate || "Recent";
+    const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
+    const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
+    return { ordId, ordDate, ordTotal, items };
+  };
+
+  const quickTileClass =
+    "card card-hover flex cursor-pointer items-center gap-3 p-3.5 text-left transition-all active:scale-[0.99]";
+
   return (
-    <div className="min-h-screen bg-offset text-ink pb-24 md:pb-20 lg:pb-16">
-      {/* Toast Notification */}
+    <div className="min-h-screen bg-offset pb-24 text-ink md:pb-20 lg:pb-16">
+      {/* Toast */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-[80] rounded-card bg-ink text-white px-4 py-2.5 shadow-xl text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
+        <div className="fixed right-4 top-20 z-[80] flex items-center gap-2 rounded-card bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl animate-in fade-in slide-in-from-top-2">
+          <CheckCircle2 className="size-4 shrink-0 text-emerald-400" strokeWidth={1.5} />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: MOBILE ORDERS MODAL / DRAWER */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: ORDERS ===== */}
       {activeMobileModal === "orders" && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setActiveMobileModal(null)} />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-lg rounded-t-[24px] sm:rounded-panel border border-line bg-canvas p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-2 sm:hidden" />
-              <div className="flex items-center justify-between border-b border-line pb-3">
-                <div className="flex items-center gap-2">
-                  <Package className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">Your Orders &amp; History</h3>
-                </div>
-                <button
-                  onClick={() => setActiveMobileModal(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 flex-1 overflow-y-auto space-y-4 pr-1">
-                {orders.length === 0 ? (
-                  <div className="py-12 text-center text-mute text-xs">
-                    <Package className="mx-auto size-8 text-mute/40 mb-2" />
-                    <p className="font-semibold text-ink text-[13px]">No order history available</p>
-                    <p className="mt-1">You haven&apos;t placed any orders yet.</p>
+        <ModalShell
+          onClose={() => setActiveMobileModal(null)}
+          title="Your orders"
+          icon={<Package className="size-4 text-heritage" strokeWidth={1.5} />}
+        >
+          {orders.length === 0 ? (
+            <div className="py-12 text-center text-[13px] text-mute">
+              <Package className="mx-auto mb-2 size-8 text-mute/40" strokeWidth={1.25} />
+              <p style={serifStyle} className="text-[18px] font-medium text-ink">
+                No order history yet
+              </p>
+              <p className="mt-1">You haven&apos;t placed any orders yet.</p>
+            </div>
+          ) : (
+            orders.map((ord) => {
+              const { ordId, ordDate, ordTotal, items } = orderView(ord);
+              return (
+                <div key={ord.id} className="card space-y-3 p-3.5">
+                  <div className="flex items-center justify-between border-b border-line/70 pb-2 text-[12.5px]">
+                    <span className="font-semibold text-ink">#{ordId}</span>
+                    <span className="text-mute">{ordDate}</span>
                   </div>
-                ) : (
-                  orders.map((ord) => {
-                    const ordId = ord.order_number || ord.orderNumber || ord.id.slice(0, 8).toUpperCase();
-                    const ordDate = ord.created_at
-                      ? new Date(ord.created_at).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : ord.placedDate || "Recent";
-                    const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
-                    const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
 
-                    return (
-                      <div key={ord.id} className="rounded-card border border-line bg-well/70 p-3.5 space-y-3">
-                        <div className="flex items-center justify-between border-b border-line/60 pb-2 text-[12px]">
-                          <span className="font-bold text-ink">#{ordId}</span>
-                          <span className="text-mute">{ordDate}</span>
-                        </div>
-
-                        {items.length > 0 && (
-                          <div className="space-y-2">
-                            {items.map((item, idx) => (
-                              <div key={item.id || idx} className="flex items-center gap-2.5">
-                                <div className="size-11 rounded-md bg-canvas border border-line p-1 flex items-center justify-center shrink-0">
-                                  {item.img ? (
-                                    /* eslint-disable-next-line @next/next/no-img-element */
-                                    <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
-                                  ) : (
-                                    <PartOemBadge oem={item.oem || "OEM"} size="sm" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-[12px] font-semibold text-ink truncate">{item.name}</p>
-                                  <p className="text-[11px] text-mute font-mono">
-                                    OEM #{item.oem || "OEM"} · Qty: {item.qty || 1} · {inr(item.price || 0)}
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="pt-2 border-t border-line/60 flex items-center justify-between">
-                          <span className="text-[13px] font-bold text-ink">Total: {inr(ordTotal)}</span>
-                          <div className="flex items-center gap-2">
-                            {items[0] && (
-                              <button
-                                onClick={() => handleBuyAgain(items[0])}
-                                className="btn-primary h-7 px-3 text-[11px] gap-1 cursor-pointer"
-                              >
-                                <RotateCcw className="size-3" /> Reorder
-                              </button>
+                  {items.length > 0 && (
+                    <div className="space-y-2">
+                      {items.map((item, idx) => (
+                        <div key={item.id || idx} className="flex items-center gap-2.5">
+                          <div className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
+                            {item.img ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                            ) : (
+                              <PartOemBadge oem={item.oem || "OEM"} size="sm" />
                             )}
-                            <button
-                              onClick={() => {
-                                setActiveMobileModal(null);
-                                setSelectedOrder(ord);
-                              }}
-                              className="btn-secondary h-7 px-2.5 text-[11px] cursor-pointer"
-                            >
-                              Details
-                            </button>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL: WISHLIST MODAL / DRAWER */}
-      {/* ======================================================== */}
-      {activeMobileModal === "wishlist" && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setActiveMobileModal(null)} />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-lg rounded-t-[24px] sm:rounded-panel border border-line bg-canvas p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-2 sm:hidden" />
-              <div className="flex items-center justify-between border-b border-line pb-3">
-                <div className="flex items-center gap-2">
-                  <Heart className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">Saved Wishlist ({wishlist.length})</h3>
-                </div>
-                <button
-                  onClick={() => setActiveMobileModal(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                {isLoadingWishlist ? (
-                  <div className="py-12 text-center text-mute text-xs">
-                    <Loader2 className="mx-auto size-6 animate-spin text-heritage mb-2" />
-                    <p>Loading saved wishlist from database...</p>
-                  </div>
-                ) : wishlist.length === 0 ? (
-                  <div className="py-12 text-center text-mute text-[13px]">
-                    <Heart className="mx-auto size-8 text-mute/50 mb-2" />
-                    <p className="font-semibold text-ink">Your wishlist is empty</p>
-                    <p className="text-[12px] text-mute mt-1">Explore motorcycle spares and save items for your garage.</p>
-                    <Link
-                      href="/categories"
-                      onClick={() => setActiveMobileModal(null)}
-                      className="btn-primary h-8 px-4 text-[12px] mt-4 inline-flex items-center gap-1.5"
-                    >
-                      Browse Spares
-                    </Link>
-                  </div>
-                ) : (
-                  wishlist.map((item) => {
-                    const prod = Array.isArray(item.products) ? item.products[0] : item.products;
-                    const name = prod?.name || "Genuine OEM Part";
-                    const oem = prod?.oem_ref || item.product_id;
-                    const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
-                    const mrp = prod?.pricing?.mrp ?? prod?.mrp_inr ?? price;
-                    const discountPct =
-                      prod?.pricing?.discountPercentage ??
-                      (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
-                    const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
-                    const fitLabel = formatShortFitText(
-                      prod?.fitment?.headline || prod?.category?.bike,
-                      name
-                    );
-
-                    return (
-                      <article
-                        key={item.id || item.product_id}
-                        className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
-                      >
-                        {/* Left Side: Full-height Image */}
-                        <Link
-                          href={`/parts/${item.product_id}`}
-                          onClick={() => setActiveMobileModal(null)}
-                          className="relative w-28 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
-                        >
-                          {img ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={img}
-                              alt={name}
-                              className="h-full w-full max-h-36 object-contain"
-                            />
-                          ) : (
-                            <PartOemBadge oem={oem} name={name} />
-                          )}
-                        </Link>
-
-                        {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Remove & Move to Bag */}
-                        <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-1.5">
-                          <div className="space-y-1">
-                            {/* 1. OEM */}
-                            <div className="flex items-center justify-between gap-1.5">
-                              <Link
-                                href={`/parts/${item.product_id}`}
-                                onClick={() => setActiveMobileModal(null)}
-                                className="part-ref text-[10px] truncate hover:underline"
-                              >
-                                OEM #{oem}
-                              </Link>
-                            </div>
-
-                            {/* 2. Name */}
-                            <Link
-                              href={`/parts/${item.product_id}`}
-                              onClick={() => setActiveMobileModal(null)}
-                              className="block"
-                            >
-                              <h4 className="text-[13px] font-semibold text-ink line-clamp-2 leading-snug">
-                                {name}
-                              </h4>
-                            </Link>
-
-                            {/* 3. Fits */}
-                            <p className="text-[11px] text-stock font-medium flex items-center gap-1 truncate">
-                              <Check className="size-3 shrink-0" />
-                              <span className="truncate">{fitLabel}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-medium text-ink">{item.name}</p>
+                            <p className="text-[11.5px] text-mute">
+                              #{item.oem || "OEM"} · Qty {item.qty || 1} · {inr(item.price || 0)}
                             </p>
-
-                            {/* 4. Price */}
-                            <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
-                              <span className="text-[16px] font-bold text-ink">{inr(price)}</span>
-                              {mrp > price && (
-                                <span className="font-mono text-[11px] text-mute line-through">
-                                  {inr(mrp)}
-                                </span>
-                              )}
-                              {discountPct > 0 && (
-                                <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10px] font-semibold text-stock">
-                                  {discountPct}% OFF
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* 5. Remove & Move to Bag */}
-                          <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
-                            <button
-                              onClick={() => handleRemoveWishlist(item.product_id)}
-                              className="text-[11px] text-danger font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
-                            >
-                              <Trash2 className="size-3" />
-                              <span>Remove</span>
-                            </button>
-
-                            <button
-                              onClick={() => handleAddWishlistToCart(item)}
-                              className="btn-primary h-8 px-3 text-[12px] font-semibold shrink-0 gap-1 cursor-pointer"
-                            >
-                              <ShoppingBag className="size-3" />
-                              <span>Add</span>
-                            </button>
                           </div>
                         </div>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL: ADDRESSES MODAL / DRAWER */}
-      {/* ======================================================== */}
-      {activeMobileModal === "addresses" && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setActiveMobileModal(null)} />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-lg rounded-t-[24px] sm:rounded-panel border border-line bg-canvas p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-2 sm:hidden" />
-              <div className="flex items-center justify-between border-b border-line pb-3">
-                <div className="flex items-center gap-2">
-                  <MapPin className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">Saved Delivery Addresses</h3>
-                </div>
-                <button
-                  onClick={() => setActiveMobileModal(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                {addresses.length === 0 ? (
-                  <div className="py-8 text-center text-mute text-xs">
-                    <MapPin className="mx-auto size-8 text-mute/40 mb-2" />
-                    <p className="font-semibold text-ink text-[13px]">No delivery addresses saved yet</p>
-                    <p className="mt-1">Add a shipping address for rapid one-click spare checkouts.</p>
-                  </div>
-                ) : (
-                  addresses.map((addr) => (
-                    <div
-                      key={addr.id}
-                      className={`rounded-card border p-3.5 space-y-2 ${
-                        addr.is_default ? "border-heritage bg-heritage/5 ring-1 ring-heritage" : "border-line bg-well/70"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
-                          {addr.label}
-                          {addr.is_default && (
-                            <span className="rounded bg-stock/15 text-stock px-1.5 py-0.5 text-[9px] font-semibold">
-                              Default
-                            </span>
-                          )}
-                        </span>
-                        <button
-                          onClick={() => handleDeleteAddress(addr.id)}
-                          className="text-[12px] text-danger hover:underline cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      </div>
-
-                      <p className="text-[13px] font-medium text-ink">{addr.recipient_name}</p>
-                      <p className="text-[12px] text-mute leading-relaxed">
-                        {addr.address_line1}
-                        {addr.address_line2 ? `, ${addr.address_line2}` : ""}
-                        {addr.landmark ? `, Near ${addr.landmark}` : ""}
-                        <br />
-                        {addr.city}, {addr.state} - {addr.postal_code}
-                      </p>
-                      <p className="text-[12px] text-ink font-medium">{addr.phone}</p>
+                      ))}
                     </div>
-                  ))
-                )}
-              </div>
+                  )}
 
-              <div className="mt-4 pt-3 border-t border-line">
-                <button
-                  onClick={() => {
-                    setActiveMobileModal(null);
-                    setIsAddAddressOpen(true);
-                  }}
-                  className="btn-primary w-full h-10 text-[13px] font-semibold gap-1.5 cursor-pointer"
-                >
-                  <Plus className="size-4" /> Add New Address
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+                  <div className="flex items-center justify-between border-t border-line/70 pt-2.5">
+                    <span className="text-[13.5px] font-semibold text-ink">Total {inr(ordTotal)}</span>
+                    <div className="flex items-center gap-2">
+                      {items[0] && (
+                        <button
+                          onClick={() => handleBuyAgain(items[0])}
+                          className="btn-primary h-8 cursor-pointer gap-1 px-3 text-[12px]"
+                        >
+                          <RotateCcw className="size-3" /> Reorder
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          setActiveMobileModal(null);
+                          setSelectedOrder(ord);
+                        }}
+                        className="btn-secondary h-8 cursor-pointer px-3 text-[12px]"
+                      >
+                        Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </ModalShell>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: HELP CENTER MODAL */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: WISHLIST ===== */}
+      {activeMobileModal === "wishlist" && (
+        <ModalShell
+          onClose={() => setActiveMobileModal(null)}
+          title={`Saved wishlist (${wishlist.length})`}
+          icon={<Heart className="size-4 text-heritage" strokeWidth={1.5} />}
+        >
+          {isLoadingWishlist ? (
+            <div className="py-12 text-center text-[13px] text-mute">
+              <Loader2 className="mx-auto mb-2 size-6 animate-spin text-heritage" />
+              <p>Loading your wishlist...</p>
+            </div>
+          ) : wishlist.length === 0 ? (
+            <div className="py-12 text-center text-[13px] text-mute">
+              <Heart className="mx-auto mb-2 size-8 text-mute/50" strokeWidth={1.25} />
+              <p style={serifStyle} className="text-[18px] font-medium text-ink">
+                Your wishlist is empty
+              </p>
+              <p className="mt-1">Explore motorcycle spares and save items for your garage.</p>
+              <Link
+                href="/categories"
+                onClick={() => setActiveMobileModal(null)}
+                className="btn-primary mt-4 inline-flex h-9 items-center gap-1.5 px-4 text-[13px]"
+              >
+                Browse spares
+              </Link>
+            </div>
+          ) : (
+            wishlist.map((item) => {
+              const { name, oem, price, mrp, discountPct, img, fitLabel } = getWishlistView(item);
+              return (
+                <article key={item.id || item.product_id} className="card flex items-stretch overflow-hidden">
+                  <Link
+                    href={`/parts/${item.product_id}`}
+                    onClick={() => setActiveMobileModal(null)}
+                    className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-gradient-to-b from-canvas to-well/70 p-2.5"
+                  >
+                    {img ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={img} alt={name} className="h-full max-h-36 w-full object-contain" />
+                    ) : (
+                      <PartOemBadge oem={oem} name={name} />
+                    )}
+                  </Link>
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
+                    <div className="space-y-1">
+                      <Link
+                        href={`/parts/${item.product_id}`}
+                        onClick={() => setActiveMobileModal(null)}
+                        className="block truncate text-[11.5px] font-semibold text-mute hover:text-ink"
+                      >
+                        #{oem}
+                      </Link>
+                      <Link
+                        href={`/parts/${item.product_id}`}
+                        onClick={() => setActiveMobileModal(null)}
+                        className="block"
+                      >
+                        <h4 className="line-clamp-2 text-[14px] font-medium leading-5 text-ink">{name}</h4>
+                      </Link>
+                      <p className="flex items-center gap-1 truncate text-[12px] text-stock">
+                        <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">{fitLabel}</span>
+                      </p>
+                      <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
+                        <span className="text-[18px] font-semibold leading-6 tracking-tight text-ink">
+                          {inr(price)}
+                        </span>
+                        {mrp > price && (
+                          <span className="text-[12px] text-mute line-through">{inr(mrp)}</span>
+                        )}
+                        {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
+                      <button
+                        onClick={() => handleRemoveWishlist(item.product_id)}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-danger hover:underline"
+                      >
+                        <Trash2 className="size-3" />
+                        <span>Remove</span>
+                      </button>
+                      <button
+                        onClick={() => handleAddWishlistToCart(item)}
+                        className="btn-add shrink-0 cursor-pointer"
+                      >
+                        <ShoppingBag className="size-3.5" />
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </ModalShell>
+      )}
+
+      {/* ===== MODAL: ADDRESSES ===== */}
+      {activeMobileModal === "addresses" && (
+        <ModalShell
+          onClose={() => setActiveMobileModal(null)}
+          title="Delivery addresses"
+          icon={<MapPin className="size-4 text-heritage" strokeWidth={1.5} />}
+          footer={
+            <button
+              onClick={() => {
+                setActiveMobileModal(null);
+                setIsAddAddressOpen(true);
+              }}
+              className="btn-primary h-10 w-full cursor-pointer gap-1.5 text-[13px]"
+            >
+              <Plus className="size-4" /> Add new address
+            </button>
+          }
+        >
+          {addresses.length === 0 ? (
+            <div className="py-8 text-center text-[13px] text-mute">
+              <MapPin className="mx-auto mb-2 size-8 text-mute/40" strokeWidth={1.25} />
+              <p style={serifStyle} className="text-[18px] font-medium text-ink">
+                No addresses saved yet
+              </p>
+              <p className="mt-1">Add a shipping address for one-click spare checkouts.</p>
+            </div>
+          ) : (
+            addresses.map((addr) => (
+              <div
+                key={addr.id}
+                className={`space-y-2 rounded-card border p-3.5 ${
+                  addr.is_default ? "border-heritage ring-1 ring-heritage/30" : "border-line bg-canvas"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+                    {addr.label}
+                    {addr.is_default && <span className="text-[11.5px] font-normal text-stock">Default</span>}
+                  </span>
+                  <button
+                    onClick={() => handleDeleteAddress(addr.id)}
+                    className="cursor-pointer text-[12px] text-danger hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <p className="text-[13.5px] text-ink">{addr.recipient_name}</p>
+                <p className="text-[12.5px] leading-relaxed text-mute">
+                  {addr.address_line1}
+                  {addr.address_line2 ? `, ${addr.address_line2}` : ""}
+                  {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                  <br />
+                  {addr.city}, {addr.state} - {addr.postal_code}
+                </p>
+                <p className="text-[12.5px] text-ink">{addr.phone}</p>
+              </div>
+            ))
+          )}
+        </ModalShell>
+      )}
+
+      {/* ===== MODAL: HELP ===== */}
       {activeMobileModal === "help" && (
-        <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setActiveMobileModal(null)} />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-lg rounded-t-[24px] sm:rounded-panel border border-line bg-canvas p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-2 sm:hidden" />
-              <div className="flex items-center justify-between border-b border-line pb-3">
-                <div className="flex items-center gap-2">
-                  <Headphones className="size-5 text-heritage" />
-                  <h3 className="text-[16px] font-bold text-ink">RoyalSpares Support</h3>
-                </div>
-                <button
-                  onClick={() => setActiveMobileModal(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 flex-1 overflow-y-auto space-y-3 pr-1">
-                <div className="rounded-card border border-stock/30 bg-stock/5 p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[13px] text-stock flex items-center gap-1.5">
-                      <MessageSquare className="size-4" /> Technician Help Desk
-                    </span>
-                    <span className="rounded bg-stock/20 text-stock text-[9px] font-bold px-1.5 py-0.2">Online</span>
-                  </div>
-                  <p className="text-[12px] text-mute leading-normal">
-                    Connect directly with our mechanics for chassis fitment, wiring, and OEM compatibility assistance.
-                  </p>
-                  <a
-                    href="https://wa.me/919845018274?text=Hello%20RoyalSpares%2C%20I%20need%20part%20fitment%20help"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-primary h-8 w-full text-[12px] gap-1.5 cursor-pointer justify-center"
-                  >
-                    <Send className="size-3" /> Chat on WhatsApp
-                  </a>
-                </div>
-
-                <div className="rounded-card border border-line bg-well p-3.5 flex items-center justify-between">
-                  <div>
-                    <h5 className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
-                      <PhoneCall className="size-3.5 text-heritage" /> Direct Toll-Free Helpline
-                    </h5>
-                    <p className="text-[11px] text-mute">1800-420-7727 (Mon – Sat, 9 AM – 8 PM)</p>
-                  </div>
-                  <a
-                    href="tel:18004207727"
-                    className="btn-secondary h-8 px-3 text-[11px] cursor-pointer inline-flex items-center"
-                  >
-                    Call
-                  </a>
-                </div>
-              </div>
+        <ModalShell
+          onClose={() => setActiveMobileModal(null)}
+          title="RoyalSpares support"
+          icon={<Headphones className="size-4 text-heritage" strokeWidth={1.5} />}
+        >
+          <div className="space-y-2.5 rounded-card border border-line bg-canvas p-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[14px] font-medium text-ink">
+                <MessageSquare className="size-4 text-heritage" strokeWidth={1.5} /> Technician help desk
+              </span>
+              <span className="text-[12px] text-stock">Online</span>
             </div>
+            <p className="text-[13px] leading-relaxed text-mute">
+              Connect directly with our mechanics for chassis fitment, wiring, and OEM compatibility assistance.
+            </p>
+            <a
+              href="https://wa.me/919845018274?text=Hello%20RoyalSpares%2C%20I%20need%20part%20fitment%20help"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary h-9 w-full cursor-pointer justify-center gap-1.5 text-[13px]"
+            >
+              <Send className="size-3.5" /> Chat on WhatsApp
+            </a>
           </div>
-        </div>
+
+          <div className="flex items-center justify-between rounded-card border border-line bg-canvas p-4">
+            <div>
+              <h5 className="flex items-center gap-1.5 text-[14px] font-medium text-ink">
+                <PhoneCall className="size-3.5 text-heritage" strokeWidth={1.5} /> Helpline
+              </h5>
+              <p className="mt-0.5 text-[12px] text-mute"> 919845018274 (Mon – Sat, 9 AM – 8 PM)</p>
+            </div>
+            <a href="tel:+919845018274" className="btn-secondary inline-flex h-9 cursor-pointer items-center px-4 text-[13px]">
+              Call
+            </a>
+          </div>
+        </ModalShell>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: DELETE ACCOUNT CONFIRMATION */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: DELETE ACCOUNT ===== */}
       {isDeleteAccountOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-ink/50 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-ink/40"
             onClick={() => {
               if (!isDeleting) setIsDeleteAccountOpen(false);
             }}
           />
-          <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="relative w-full max-w-md rounded-t-[24px] sm:rounded-panel border border-danger/30 bg-canvas p-6 shadow-2xl space-y-4">
-              <div className="w-12 h-1.5 rounded-full bg-line mx-auto mb-1 sm:hidden" />
+          <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-4">
+            <div className="relative w-full max-w-md space-y-4 rounded-t-[20px] border border-danger/30 bg-canvas p-6 shadow-2xl sm:rounded-panel">
+              <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-line sm:hidden" />
 
-              <div className="flex items-start gap-3 text-danger">
-                <div className="size-10 rounded-full bg-danger/10 flex items-center justify-center shrink-0 mt-0.5">
-                  <AlertTriangle className="size-5 text-danger" />
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-danger/10">
+                  <AlertTriangle className="size-5 text-danger" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <h3 className="text-[17px] font-bold text-ink">
-                    Delete your account permanently? This cannot be undone.
+                  <h3 style={serifStyle} className="text-[20px] font-medium leading-snug text-ink">
+                    Delete your account permanently?
                   </h3>
-                  <p className="text-[12px] text-mute mt-1">
-                    Your account and associated database records will be permanently erased.
+                  <p className="mt-1 text-[13px] text-mute">
+                    This cannot be undone. Your account and associated records will be permanently erased.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[12px] text-ink/90 leading-relaxed">
-                Are you sure you want to permanently delete your account for <strong>{userProfile.email || currentUser?.email}</strong>? All your data across profile, orders, and wishlist will be permanently removed.
+              <div className="border-l-2 border-danger pl-3.5 text-[13px] leading-relaxed text-ink/90">
+                Are you sure you want to permanently delete your account for{" "}
+                <strong>{userProfile.email || currentUser?.email}</strong>? All your data across profile, orders, and
+                wishlist will be permanently removed.
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -1086,7 +1061,7 @@ export function AccountDashboard() {
                   type="button"
                   disabled={isDeleting}
                   onClick={() => setIsDeleteAccountOpen(false)}
-                  className="btn-secondary h-10 px-4 text-[13px] cursor-pointer disabled:opacity-50"
+                  className="btn-secondary h-10 cursor-pointer px-4 text-[13px] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1094,7 +1069,7 @@ export function AccountDashboard() {
                   type="button"
                   disabled={isDeleting}
                   onClick={handleDeleteAccount}
-                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-control bg-danger text-white text-[13px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-sm disabled:opacity-50"
+                  className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control bg-danger px-4 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isDeleting ? (
                     <>
@@ -1103,8 +1078,8 @@ export function AccountDashboard() {
                     </>
                   ) : (
                     <>
-                      <Trash2 className="size-4" />
-                      <span>Delete Account Permanently</span>
+                      <Trash2 className="size-4" strokeWidth={1.5} />
+                      <span>Delete account permanently</span>
                     </>
                   )}
                 </button>
@@ -1114,19 +1089,20 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: EDIT PROFILE */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: EDIT PROFILE ===== */}
       {isEditProfileOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setIsEditProfileOpen(false)} />
+          <div className="fixed inset-0 bg-ink/40" onClick={() => setIsEditProfileOpen(false)} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="text-[16px] font-bold text-ink">Edit Profile</h3>
+                <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                  Edit profile
+                </h3>
                 <button
                   onClick={() => setIsEditProfileOpen(false)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                  aria-label="Close"
+                  className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
@@ -1134,7 +1110,7 @@ export function AccountDashboard() {
 
               <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Full Name</label>
+                  <label className="mb-1 block text-[12.5px] text-mute">Full name</label>
                   <input
                     type="text"
                     value={userProfile.name}
@@ -1145,18 +1121,18 @@ export function AccountDashboard() {
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Email Address</label>
+                  <label className="mb-1 block text-[12.5px] text-mute">Email address</label>
                   <input
                     type="email"
                     value={userProfile.email}
                     disabled
-                    className="field h-10 text-[13px] bg-well text-mute cursor-not-allowed"
+                    className="field h-10 cursor-not-allowed bg-well text-[13px] text-mute"
                   />
-                  <p className="text-[11px] text-mute mt-1">Verified login email tied to your database record.</p>
+                  <p className="mt-1 text-[11.5px] text-mute">Verified login email tied to your account.</p>
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Phone Number</label>
+                  <label className="mb-1 block text-[12.5px] text-mute">Phone number</label>
                   <input
                     type="tel"
                     value={userProfile.phone}
@@ -1166,15 +1142,15 @@ export function AccountDashboard() {
                   />
                 </div>
 
-                <div className="pt-2 flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsEditProfileOpen(false)}
-                    className="btn-secondary h-9 px-4 text-[13px] cursor-pointer"
+                    className="btn-secondary h-10 cursor-pointer px-4 text-[13px]"
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-primary h-9 px-4 text-[13px] cursor-pointer">
+                  <button type="submit" className="btn-primary h-10 cursor-pointer px-5 text-[13px]">
                     Save
                   </button>
                 </div>
@@ -1184,19 +1160,20 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: ADD NEW ADDRESS */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: ADD ADDRESS ===== */}
       {isAddAddressOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setIsAddAddressOpen(false)} />
+          <div className="fixed inset-0 bg-ink/40" onClick={() => setIsAddAddressOpen(false)} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="text-[16px] font-bold text-ink">Add Delivery Address</h3>
+                <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                  Add delivery address
+                </h3>
                 <button
                   onClick={() => setIsAddAddressOpen(false)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                  aria-label="Close"
+                  className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
@@ -1205,122 +1182,122 @@ export function AccountDashboard() {
               <form onSubmit={handleSaveAddress} className="mt-4 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">Address Label</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">Address label</label>
                     <input
                       type="text"
                       value={newAddress.label}
                       placeholder="Home / Workshop / Garage"
                       onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">Contact Phone</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">Contact phone</label>
                     <input
                       type="tel"
                       value={newAddress.phone}
                       placeholder={userProfile.phone || "+91 98765 43210"}
                       onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Recipient Name</label>
+                  <label className="mb-1 block text-[12.5px] text-mute">Recipient name</label>
                   <input
                     type="text"
                     value={newAddress.recipient_name}
-                    placeholder={userProfile.name || "Recipient Full Name"}
+                    placeholder={userProfile.name || "Recipient full name"}
                     onChange={(e) => setNewAddress({ ...newAddress, recipient_name: e.target.value })}
-                    className="field h-9 text-[13px]"
+                    className="field h-10 text-[13px]"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-[12px] text-mute font-medium block mb-1">Address Line 1 (House No., Street)</label>
+                  <label className="mb-1 block text-[12.5px] text-mute">Address line 1 (house no., street)</label>
                   <input
                     type="text"
                     value={newAddress.address_line1}
                     placeholder="e.g. Flat 302, Green Glen Layout"
                     onChange={(e) => setNewAddress({ ...newAddress, address_line1: e.target.value })}
-                    className="field h-9 text-[13px]"
+                    className="field h-10 text-[13px]"
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">Address Line 2 (Optional)</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">Address line 2 (optional)</label>
                     <input
                       type="text"
                       value={newAddress.address_line2}
                       placeholder="Area, Sector"
                       onChange={(e) => setNewAddress({ ...newAddress, address_line2: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">Landmark (Optional)</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">Landmark (optional)</label>
                     <input
                       type="text"
                       value={newAddress.landmark}
                       placeholder="e.g. Near Water Tank"
                       onChange={(e) => setNewAddress({ ...newAddress, landmark: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">City</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">City</label>
                     <input
                       type="text"
                       value={newAddress.city}
                       placeholder="Bengaluru"
                       onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">State</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">State</label>
                     <input
                       type="text"
                       value={newAddress.state}
                       placeholder="Karnataka"
                       onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-[12px] text-mute font-medium block mb-1">PIN Code</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">PIN code</label>
                     <input
                       type="text"
                       value={newAddress.postal_code}
                       placeholder="560001"
                       onChange={(e) => setNewAddress({ ...newAddress, postal_code: e.target.value })}
-                      className="field h-9 text-[13px]"
+                      className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="pt-2 flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsAddAddressOpen(false)}
-                    className="btn-secondary h-9 px-4 text-[13px] cursor-pointer"
+                    className="btn-secondary h-10 cursor-pointer px-4 text-[13px]"
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-primary h-9 px-4 text-[13px] cursor-pointer">
-                    Save Address
+                  <button type="submit" className="btn-primary h-10 cursor-pointer px-5 text-[13px]">
+                    Save address
                   </button>
                 </div>
               </form>
@@ -1329,48 +1306,47 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: ORDER DETAILS */}
-      {/* ======================================================== */}
+      {/* ===== MODAL: ORDER DETAILS ===== */}
       {selectedOrder && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/50 backdrop-blur-sm" onClick={() => setSelectedOrder(null)} />
+          <div className="fixed inset-0 bg-ink/40" onClick={() => setSelectedOrder(null)} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-lg rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <div>
-                  <span className="text-[11px] font-semibold text-mute">Order Details</span>
-                  <h3 className="text-[16px] font-bold text-ink">
-                    Order #{selectedOrder.order_number || selectedOrder.orderNumber || selectedOrder.id.slice(0, 8).toUpperCase()}
+                  <span className="text-[12px] text-mute">Order details</span>
+                  <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                    Order #
+                    {selectedOrder.order_number ||
+                      selectedOrder.orderNumber ||
+                      selectedOrder.id.slice(0, 8).toUpperCase()}
                   </h3>
-                  <p className="text-[12px] text-mute">
+                  <p className="text-[12.5px] text-mute">
                     {selectedOrder.created_at
                       ? new Date(selectedOrder.created_at).toLocaleDateString("en-IN", {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
                         })
-                      : "Recent Order"}
+                      : "Recent order"}
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedOrder(null)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                  aria-label="Close"
+                  className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
-              {/* Items List */}
-              <div className="mt-4 space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+              {/* Items */}
+              <div className="mt-4 max-h-[50vh] space-y-3 overflow-y-auto pr-1">
                 {Array.isArray(selectedOrder.items) && selectedOrder.items.length > 0 ? (
                   selectedOrder.items.map((item: DbOrderItem, idx: number) => (
-                    <div
-                      key={item.id || idx}
-                      className="flex items-center justify-between gap-3 p-3 rounded-card border border-line bg-well"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="size-12 rounded-lg bg-canvas border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
+                    <div key={item.id || idx} className="card flex items-center justify-between gap-3 p-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
                           {item.img ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
@@ -1379,52 +1355,54 @@ export function AccountDashboard() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-ink truncate">{item.name}</p>
-                          <p className="text-[11px] text-mute truncate">
-                            OEM #{item.oem || "OEM"} · Qty: {item.qty || 1}
+                          <p className="truncate text-[13.5px] font-medium text-ink">{item.name}</p>
+                          <p className="truncate text-[12px] text-mute">
+                            #{item.oem || "OEM"} · Qty {item.qty || 1}
                           </p>
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-[13px] font-bold text-ink">{inr((item.price || 0) * (item.qty || 1))}</p>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[14px] font-semibold text-ink">
+                          {inr((item.price || 0) * (item.qty || 1))}
+                        </p>
                         <button
                           onClick={() => handleBuyAgain(item)}
-                          className="text-[12px] font-semibold text-heritage hover:underline cursor-pointer"
+                          className="cursor-pointer text-[12px] text-ink underline decoration-heritage decoration-1 underline-offset-4 hover:text-mute"
                         >
-                          Buy Again
+                          Buy again
                         </button>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-[13px] text-mute py-4 text-center">Items recorded in invoice.</p>
+                  <p className="py-4 text-center text-[13px] text-mute">Items recorded in invoice.</p>
                 )}
               </div>
 
-              {/* Price Breakdown */}
-              <div className="mt-4 pt-3 border-t border-line text-[12px] space-y-1 text-mute">
+              {/* Breakdown */}
+              <div className="mt-4 space-y-1 border-t border-line pt-3 text-[12.5px] text-mute">
                 <div className="flex justify-between">
-                  <span>Status:</span>
-                  <span className="text-ink font-semibold">{selectedOrder.status || "Confirmed"}</span>
+                  <span>Status</span>
+                  <span className="text-ink">{selectedOrder.status || "Confirmed"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Subtotal:</span>
-                  <span className="text-ink font-semibold">
+                  <span>Subtotal</span>
+                  <span className="text-ink">
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[14px] text-ink font-bold pt-2 border-t border-line/60">
-                  <span>Total Amount:</span>
+                <div className="flex justify-between border-t border-line/70 pt-2 text-[15px] font-semibold text-ink">
+                  <span>Total amount</span>
                   <span>
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-line flex items-center justify-end">
+              <div className="mt-5 flex items-center justify-end border-t border-line pt-3">
                 <button
                   onClick={() => setSelectedOrder(null)}
-                  className="btn-primary h-9 px-5 text-[13px] cursor-pointer"
+                  className="btn-primary h-10 cursor-pointer px-5 text-[13px]"
                 >
                   Close
                 </button>
@@ -1434,47 +1412,44 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* TOP USER PROFILE HEADER CARD (DB-DRIVEN) */}
-      {/* ======================================================== */}
+      {/* ===== PROFILE HEADER ===== */}
       <section className="shell pt-6 md:pt-8 lg:pt-10">
-        <div className="rounded-card border border-line bg-canvas p-5 md:p-6 lg:p-7 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="border-b border-line pb-6 md:pb-7">
+          <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
-              {/* Avatar with Verified Shield */}
-              <div className="relative">
-                <div className="size-14 sm:size-16 rounded-full bg-heritage text-white flex items-center justify-center font-bold text-lg sm:text-xl shrink-0 shadow-inner">
+              <div className="relative shrink-0">
+                <div
+                  style={serifStyle}
+                  className="flex size-14 items-center justify-center rounded-full bg-heritage text-[20px] text-white sm:size-16 sm:text-[22px]"
+                >
                   {initials}
                 </div>
-                <span className="absolute bottom-0 right-0 grid size-5 place-items-center rounded-full bg-canvas border border-line text-stock shadow-sm">
-                  <CheckCircle className="size-3.5 text-stock fill-stock/20" />
+                <span className="absolute bottom-0 right-0 grid size-5 place-items-center rounded-full border border-line bg-canvas">
+                  <CheckCircle className="size-3.5 fill-stock/20 text-stock" strokeWidth={1.5} />
                 </span>
               </div>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                    {userProfile.name || "Motorcycle Rider"}
-                  </h1>
-                  {/* <span className="rounded bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
-                    {userProfile.clubTier}
-                  </span> */}
-                </div>
+              <div className="min-w-0">
+                <h1
+                  style={serifStyle}
+                  className="text-balance text-[26px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:text-[34px]"
+                >
+                  {userProfile.name || "Motorcycle Rider"}
+                </h1>
 
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-mute">
-                  <span>{userProfile.email}</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-mute">
+                  <span className="truncate">{userProfile.email}</span>
                   {userProfile.phone && (
                     <>
-                      <span className="text-line hidden sm:inline">·</span>
+                      <span className="hidden text-line sm:inline">·</span>
                       <span>{userProfile.phone}</span>
                     </>
                   )}
                   {userProfile.memberSince && (
                     <>
-                      <span className="text-line hidden md:inline">·</span>
-                      <span className="text-[12px] text-mute/80 hidden md:inline">
-                        Member since {userProfile.memberSince}
-                      </span>
+                      <span className="hidden text-line md:inline">·</span>
+                      <span className="hidden text-[12.5px] md:inline">Member since {userProfile.memberSince}</span>
                     </>
                   )}
                 </div>
@@ -1484,306 +1459,222 @@ export function AccountDashboard() {
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <button
                 onClick={() => setIsEditProfileOpen(true)}
-                className="btn-secondary h-9 text-[13px] gap-1.5 cursor-pointer"
+                className="btn-secondary h-9 cursor-pointer gap-1.5 text-[13px]"
               >
-                <Edit3 className="size-3.5" />
-                <span>Edit Profile</span>
+                <Edit3 className="size-3.5" strokeWidth={1.5} />
+                <span>Edit profile</span>
               </button>
               <button
                 onClick={handleSignOut}
-                className="btn-secondary h-9 text-[13px] gap-1.5 cursor-pointer text-mute hover:text-ink"
-                title="Sign Out"
+                className="btn-secondary h-9 cursor-pointer gap-1.5 text-[13px] text-mute hover:text-ink"
+                title="Sign out"
               >
-                <LogOut className="size-3.5" />
-                <span className="sm:inline">Sign Out</span>
+                <LogOut className="size-3.5" strokeWidth={1.5} />
+                <span>Sign out</span>
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ======================================================== */}
-      {/* MOBILE-ONLY TOP QUICK TILES (< 768px) */}
-      {/* ======================================================== */}
-      <section className="shell mt-4 md:hidden">
+      {/* ===== MOBILE QUICK TILES ===== */}
+      <section className="shell mt-5 md:hidden">
         <div className="grid grid-cols-2 gap-3">
-          {/* Tile 1: Orders */}
-          <button
-            onClick={() => setActiveMobileModal("orders")}
-            className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
-          >
-            <div className="relative grid size-10 place-items-center rounded-xl bg-heritage/10 text-heritage shrink-0">
-              <Package className="size-5" />
+          <button onClick={() => setActiveMobileModal("orders")} className={quickTileClass}>
+            <div className="relative grid size-10 shrink-0 place-items-center rounded-control bg-well text-heritage">
+              <Package className="size-5" strokeWidth={1.5} />
               {orders.length > 0 && (
-                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-heritage text-[10px] text-white">
                   {orders.length}
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] font-semibold text-ink block">Your Orders</span>
-              <span className="text-[11px] text-mute block truncate">
+              <span className="block text-[13.5px] font-medium text-ink">Your orders</span>
+              <span className="block truncate text-[12px] text-mute">
                 {orders.length > 0 ? `${orders.length} orders` : "Order history"}
               </span>
             </div>
           </button>
 
-          {/* Tile 2: Wishlist */}
-          <button
-            onClick={() => setActiveMobileModal("wishlist")}
-            className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
-          >
-            <div className="relative grid size-10 place-items-center rounded-xl bg-pink-50 text-pink-600 shrink-0">
-              <Heart className="size-5" />
+          <button onClick={() => setActiveMobileModal("wishlist")} className={quickTileClass}>
+            <div className="relative grid size-10 shrink-0 place-items-center rounded-control bg-well text-heritage">
+              <Heart className="size-5" strokeWidth={1.5} />
               {wishlist.length > 0 && (
-                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-pink-500 text-[9px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-heritage text-[10px] text-white">
                   {wishlist.length}
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] font-semibold text-ink block">Wishlist</span>
-              <span className="text-[11px] text-mute block truncate">
+              <span className="block text-[13.5px] font-medium text-ink">Wishlist</span>
+              <span className="block truncate text-[12px] text-mute">
                 {wishlist.length > 0 ? `${wishlist.length} saved` : "Saved parts"}
               </span>
             </div>
           </button>
 
-          {/* Tile 3: Addresses */}
-          <button
-            onClick={() => setActiveMobileModal("addresses")}
-            className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
-          >
-            <div className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-600 shrink-0">
-              <MapPin className="size-5" />
+          <button onClick={() => setActiveMobileModal("addresses")} className={quickTileClass}>
+            <div className="grid size-10 shrink-0 place-items-center rounded-control bg-well text-heritage">
+              <MapPin className="size-5" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] font-semibold text-ink block">Addresses</span>
-              <span className="text-[11px] text-mute block truncate">{addresses.length} saved</span>
+              <span className="block text-[13.5px] font-medium text-ink">Addresses</span>
+              <span className="block truncate text-[12px] text-mute">{addresses.length} saved</span>
             </div>
           </button>
 
-          {/* Tile 4: Help */}
-          <button
-            onClick={() => setActiveMobileModal("help")}
-            className="flex items-center gap-3 rounded-card border border-line bg-canvas p-3.5 cursor-pointer hover:border-heritage active:scale-[0.98] transition-all text-left"
-          >
-            <div className="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-600 shrink-0">
-              <Headphones className="size-5" />
+          <button onClick={() => setActiveMobileModal("help")} className={quickTileClass}>
+            <div className="grid size-10 shrink-0 place-items-center rounded-control bg-well text-heritage">
+              <Headphones className="size-5" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <span className="text-[13px] font-semibold text-ink block">Help Desk</span>
-              <span className="text-[11px] text-mute block truncate">Direct support</span>
+              <span className="block text-[13.5px] font-medium text-ink">Help desk</span>
+              <span className="block truncate text-[12px] text-mute">Direct support</span>
             </div>
           </button>
         </div>
       </section>
 
-      {/* ======================================================== */}
-      {/* DESKTOP & TABLET: QUICK ACCESS CARDS */}
-      {/* ======================================================== */}
+      {/* ===== DESKTOP / TABLET QUICK ACCESS ===== */}
       <section className="shell mt-6 hidden md:block">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Orders */}
-          <div
-            onClick={() => setActiveMobileModal("orders")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-well flex items-center justify-center text-ink">
-                  <Package className="size-4 text-heritage" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            {
+              key: "orders" as const,
+              icon: <Package className="size-4 text-heritage" strokeWidth={1.5} />,
+              badge: `${orders.length} total`,
+              title: "Your orders",
+              desc: "View your purchase history, invoices, and reorder genuine consumables.",
+              footer: orders.length > 0 ? `${orders.length} recorded orders` : "No order history yet",
+            },
+            {
+              key: "wishlist" as const,
+              icon: <Heart className="size-4 text-heritage" strokeWidth={1.5} />,
+              badge: `${wishlist.length} items`,
+              title: "Wishlist & saved parts",
+              desc: "Parts saved to your wishlist for upcoming motorcycle services.",
+              footer: wishlist.length > 0 ? `${wishlist.length} parts in wishlist` : "Wishlist is empty",
+            },
+            {
+              key: "addresses" as const,
+              icon: <MapPin className="size-4 text-heritage" strokeWidth={1.5} />,
+              badge: `${addresses.length} saved`,
+              title: "Delivery addresses",
+              desc: "Manage doorstep shipping addresses for quick spare parts deliveries.",
+              footer: addresses.length > 0 ? `${addresses.length} saved addresses` : "No saved addresses",
+            },
+            {
+              key: "help" as const,
+              icon: <Headphones className="size-4 text-heritage" strokeWidth={1.5} />,
+              badge: "Active",
+              title: "Help & support",
+              desc: "24x7 RoyalSpares desk, fitment questions, and chassis verification.",
+              footer: "WhatsApp desk & toll-free",
+            },
+          ].map((c) => (
+            <div
+              key={c.key}
+              onClick={() => setActiveMobileModal(c.key)}
+              className="card card-hover flex cursor-pointer flex-col justify-between p-4"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="grid size-9 place-items-center rounded-control bg-well">{c.icon}</div>
+                  <span className="text-[12px] text-mute">{c.badge}</span>
                 </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
-                  {orders.length} Total
-                </span>
+                <h4 style={serifStyle} className="mt-3 text-[18px] font-medium tracking-[-0.01em] text-ink">
+                  {c.title}
+                </h4>
+                <p className="mt-1 text-[13px] leading-6 text-mute">{c.desc}</p>
               </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Your Orders</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                View your purchase history, invoices, and reorder genuine consumables.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                {orders.length > 0 ? `${orders.length} recorded orders` : "No order history available"}
-              </span>
-            </div>
-          </div>
-
-          {/* Card 2: Wishlist */}
-          <div
-            onClick={() => setActiveMobileModal("wishlist")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-pink-50 flex items-center justify-center text-pink-600">
-                  <Heart className="size-4" />
-                </div>
-                <span className="rounded bg-pink-50 text-pink-600 px-2 py-0.5 text-[10px] font-semibold">
-                  {wishlist.length} Items
-                </span>
+              <div className="mt-4 flex items-center justify-between border-t border-line/70 pt-3 text-[12.5px] text-mute">
+                <span className="truncate">{c.footer}</span>
+                <ChevronRight className="size-3.5 shrink-0" strokeWidth={1.5} />
               </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Wishlist &amp; Saved Parts</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                Parts saved to your database wishlist for upcoming motorcycle services.
-              </p>
             </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded truncate max-w-full">
-                {wishlist.length > 0 ? `${wishlist.length} parts in wishlist` : "Wishlist is empty"}
-              </span>
-            </div>
-          </div>
-
-          {/* Card 3: Saved Addresses */}
-          <div
-            onClick={() => setActiveMobileModal("addresses")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-blue-50 flex items-center justify-center text-blue-600">
-                  <MapPin className="size-4" />
-                </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[10px] font-semibold text-mute">
-                  {addresses.length} Saved
-                </span>
-              </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Delivery Addresses</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                Manage doorstep shipping addresses for quick spare parts deliveries.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded truncate max-w-full">
-                {addresses.length > 0 ? `${addresses.length} saved addresses` : "No saved addresses"}
-              </span>
-            </div>
-          </div>
-
-          {/* Card 4: Help Desk */}
-          <div
-            onClick={() => setActiveMobileModal("help")}
-            className="card card-hover p-4 bg-canvas border border-line rounded-card flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="size-9 rounded-control bg-amber-50 flex items-center justify-center text-amber-600">
-                  <Headphones className="size-4" />
-                </div>
-                <span className="rounded bg-stock/10 px-2 py-0.5 text-[10px] font-semibold text-stock">
-                  Active
-                </span>
-              </div>
-              <h4 className="text-[15px] font-semibold text-ink mt-3">Help &amp; Support</h4>
-              <p className="text-[12px] text-mute mt-1 leading-normal">
-                24x7 RoyalSpares Desk, fitment questions, and chassis verification.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-line/60">
-              <span className="inline-flex items-center gap-1 text-[12px] text-mute bg-well px-2 py-1 rounded">
-                <MessageSquare className="size-3 text-heritage" /> WhatsApp Desk &amp; Toll-Free
-              </span>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* ======================================================== */}
-      {/* REAL ORDER HISTORY (DATABASE-DRIVEN) */}
-      {/* ======================================================== */}
-      <section className="shell mt-8">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-lg font-bold text-ink">Order History</h3>
-            <p className="text-[12px] text-mute">
-              Real orders and part purchases recorded under your database profile.
-            </p>
-          </div>
-          {orders.length > 0 && (
-            <button
-              onClick={() => setActiveMobileModal("orders")}
-              className="link-action text-[13px] cursor-pointer"
-            >
-              View all ({orders.length}) <ChevronRight className="size-3.5" />
-            </button>
-          )}
-        </div>
+      {/* ===== ORDER HISTORY ===== */}
+      <section className="shell mt-10">
+        <SectionHeading
+          title="Order history"
+          subtitle="Orders and part purchases recorded under your profile."
+          action={
+            orders.length > 0 ? (
+              <button
+                onClick={() => setActiveMobileModal("orders")}
+                className="link-action shrink-0 cursor-pointer text-[13px]"
+              >
+                View all ({orders.length}) <ChevronRight className="size-3.5" strokeWidth={1.5} />
+              </button>
+            ) : undefined
+          }
+        />
 
         {isLoadingOrders ? (
-          <div className="rounded-card border border-line bg-canvas p-10 text-center">
-            <Loader2 className="mx-auto size-7 animate-spin text-heritage mb-2" />
-            <p className="text-[13px] text-mute">Querying database order records...</p>
+          <div className="rounded-panel border border-line bg-canvas p-10 text-center">
+            <Loader2 className="mx-auto mb-2 size-7 animate-spin text-heritage" />
+            <p className="text-[13px] text-mute">Loading your orders...</p>
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-card border border-line bg-canvas p-10 sm:p-12 text-center shadow-sm">
-            <div className="size-14 rounded-2xl bg-well border border-line mx-auto flex items-center justify-center text-mute mb-3">
-              <Package className="size-7 text-mute/50" />
-            </div>
-            <h4 className="text-base font-bold text-ink">No order history available</h4>
-            <p className="text-[13px] text-mute mt-1.5 max-w-sm mx-auto leading-relaxed">
-              You haven&apos;t placed any spare parts orders yet. Once you place an order, its complete details and invoices
-              will appear here.
+          <div className="rounded-panel border border-line bg-canvas p-10 py-14 text-center">
+            <Package className="mx-auto mb-3 size-9 text-mute/50" strokeWidth={1.25} />
+            <p style={serifStyle} className="text-[20px] font-medium text-ink">
+              No order history yet
+            </p>
+            <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
+              You haven&apos;t placed any spare parts orders yet. Once you place an order, its details and invoices will
+              appear here.
             </p>
             <Link
               href="/categories"
-              className="btn-primary h-9 px-4 text-[13px] mt-5 inline-flex items-center gap-1.5"
+              className="btn-primary mt-5 inline-flex h-10 items-center gap-1.5 px-5 text-[13px]"
             >
-              <ShoppingBag className="size-4" />
-              <span>Browse Motorcycle Spares</span>
+              <ShoppingBag className="size-4" strokeWidth={1.5} />
+              <span>Browse motorcycle spares</span>
             </Link>
           </div>
         ) : (
           <div className="space-y-4">
             {orders.map((ord) => {
-              const ordId = ord.order_number || ord.orderNumber || ord.id.slice(0, 8).toUpperCase();
-              const ordDate = ord.created_at
-                ? new Date(ord.created_at).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })
-                : ord.placedDate || "Recent";
-              const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
-              const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
-
+              const { ordId, ordDate, ordTotal, items } = orderView(ord);
               return (
-                <div key={ord.id} className="rounded-card border border-line bg-canvas p-5 shadow-sm space-y-4">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 border-b border-line pb-3 text-[12px]">
+                <div key={ord.id} className="card space-y-4 p-4 md:p-5">
+                  <div className="grid grid-cols-2 gap-3 border-b border-line pb-3 text-[13px] md:grid-cols-4">
                     <div>
-                      <span className="text-mute block text-[11px]">Order placed</span>
-                      <span className="font-semibold text-ink">{ordDate}</span>
+                      <span className="block text-[12px] text-mute">Order placed</span>
+                      <span className="text-ink">{ordDate}</span>
                     </div>
                     <div>
-                      <span className="text-mute block text-[11px]">Total amount</span>
+                      <span className="block text-[12px] text-mute">Total amount</span>
                       <span className="font-semibold text-ink">{inr(ordTotal)}</span>
                     </div>
                     <div>
-                      <span className="text-mute block text-[11px]">Ship to</span>
-                      <span className="font-semibold text-ink truncate block">
+                      <span className="block text-[12px] text-mute">Ship to</span>
+                      <span className="block truncate text-ink">
                         {ord.shipping_address || ord.shipTo || userProfile.name}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-mute block text-[11px]">Order ID</span>
-                      <span className="font-bold text-ink">#{ordId}</span>
+                      <span className="block text-[12px] text-mute">Order ID</span>
+                      <span className="text-ink">#{ordId}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[13px]">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="size-4 text-stock" />
-                      <span className="font-semibold text-ink">{ord.status || "Order Confirmed"}</span>
-                    </div>
+                  <div className="flex items-center gap-2 text-[13.5px]">
+                    <CheckCircle2 className="size-4 text-stock" strokeWidth={1.5} />
+                    <span className="text-ink">{ord.status || "Order confirmed"}</span>
                   </div>
 
                   {items.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2">
-                      <div className="md:col-span-8 space-y-2">
+                    <div className="grid grid-cols-1 items-center gap-4 pt-1 md:grid-cols-12">
+                      <div className="space-y-2.5 md:col-span-8">
                         {items.map((item, idx) => (
                           <div key={item.id || idx} className="flex items-center gap-3">
-                            <div className="size-12 rounded-lg bg-well border border-line p-1 shrink-0 flex items-center justify-center">
+                            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
                               {item.img ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
@@ -1792,30 +1683,30 @@ export function AccountDashboard() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-[13px] font-semibold text-ink truncate">{item.name}</p>
-                              <p className="text-[11px] text-mute truncate font-mono">
-                                OEM #{item.oem || "OEM"} · Qty: {item.qty || 1}
+                              <p className="truncate text-[13.5px] font-medium text-ink">{item.name}</p>
+                              <p className="truncate text-[12px] text-mute">
+                                #{item.oem || "OEM"} · Qty {item.qty || 1}
                               </p>
                             </div>
                           </div>
                         ))}
                       </div>
 
-                      <div className="md:col-span-4 flex flex-col items-end gap-2">
+                      <div className="flex flex-col items-end gap-2 md:col-span-4">
                         {items[0] && (
                           <button
                             onClick={() => handleBuyAgain(items[0])}
-                            className="btn-primary h-8 px-4 text-[12px] gap-1.5 w-full sm:w-auto cursor-pointer"
+                            className="btn-primary h-9 w-full cursor-pointer gap-1.5 px-4 text-[13px] sm:w-auto"
                           >
-                            <RotateCcw className="size-3.5" />
-                            <span>Buy Again</span>
+                            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+                            <span>Buy again</span>
                           </button>
                         )}
                         <button
                           onClick={() => setSelectedOrder(ord)}
-                          className="btn-secondary h-8 px-4 text-[12px] w-full sm:w-auto cursor-pointer"
+                          className="btn-secondary h-9 w-full cursor-pointer px-4 text-[13px] sm:w-auto"
                         >
-                          View Details
+                          View details
                         </button>
                       </div>
                     </div>
@@ -1827,125 +1718,146 @@ export function AccountDashboard() {
         )}
       </section>
 
-      {/* ======================================================== */}
-      {/* WISHLIST SECTION (DESKTOP & TABLET - DATABASE DRIVEN) */}
-      {/* ======================================================== */}
-      <section className="shell mt-8 hidden md:block">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-lg font-bold text-ink">Saved Wishlist ({wishlist.length})</h3>
-            <p className="text-[12px] text-mute">Spare parts saved to your personal database wishlist.</p>
-          </div>
-          {wishlist.length > 0 && (
-            <button
-              onClick={() => setActiveMobileModal("wishlist")}
-              className="link-action text-[13px] cursor-pointer"
-            >
-              Open drawer <ChevronRight className="size-3.5" />
-            </button>
-          )}
-        </div>
+      {/* ===== WISHLIST (DESKTOP & TABLET) ===== */}
+      <section className="shell mt-10 hidden md:block">
+        <SectionHeading
+          title={`Saved wishlist (${wishlist.length})`}
+          subtitle="Spare parts saved to your personal wishlist."
+          action={
+            wishlist.length > 0 ? (
+              <button
+                onClick={() => setActiveMobileModal("wishlist")}
+                className="link-action shrink-0 cursor-pointer text-[13px]"
+              >
+                Open list <ChevronRight className="size-3.5" strokeWidth={1.5} />
+              </button>
+            ) : undefined
+          }
+        />
 
         {isLoadingWishlist ? (
-          <div className="rounded-card border border-line bg-canvas p-8 text-center">
-            <Loader2 className="mx-auto size-6 animate-spin text-heritage mb-2" />
-            <p className="text-[12px] text-mute">Loading wishlist items from database...</p>
+          <div className="rounded-panel border border-line bg-canvas p-8 text-center">
+            <Loader2 className="mx-auto mb-2 size-6 animate-spin text-heritage" />
+            <p className="text-[13px] text-mute">Loading your wishlist...</p>
           </div>
         ) : wishlist.length === 0 ? (
-          <div className="rounded-card border border-line bg-canvas p-8 text-center shadow-sm">
-            <Heart className="mx-auto size-8 text-mute/40 mb-2" />
-            <h4 className="text-sm font-semibold text-ink">Your wishlist is currently empty</h4>
-            <p className="text-[12px] text-mute mt-1 max-w-sm mx-auto">
+          <div className="rounded-panel border border-line bg-canvas p-8 py-14 text-center">
+            <Heart className="mx-auto mb-3 size-9 text-mute/50" strokeWidth={1.25} />
+            <p style={serifStyle} className="text-[20px] font-medium text-ink">
+              Your wishlist is empty
+            </p>
+            <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
               Save parts you need for scheduled servicing or modifications.
             </p>
             <Link
               href="/categories"
-              className="btn-primary h-8 px-4 text-[12px] mt-3 inline-flex items-center gap-1.5"
+              className="btn-primary mt-5 inline-flex h-10 items-center gap-1.5 px-5 text-[13px]"
             >
-              Explore Motorcycle Spares
+              Explore motorcycle spares
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {wishlist.map((item) => {
-              const prod = Array.isArray(item.products) ? item.products[0] : item.products;
-              const name = prod?.name || "Genuine OEM Part";
-              const oem = prod?.oem_ref || item.product_id;
-              const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
-              const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
-
+              const { name, oem, price, mrp, discountPct, img, fitLabel } = getWishlistView(item);
               return (
-                <div
-                  key={item.id || item.product_id}
-                  className="rounded-card border border-line bg-canvas p-4 flex flex-col justify-between shadow-sm"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="size-16 rounded-lg bg-well border border-line p-1 flex items-center justify-center shrink-0">
-                      {img ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={img} alt={name} className="h-full w-full object-contain" />
-                      ) : (
-                        <PartOemBadge oem={oem} size="sm" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h5 className="text-[13px] font-semibold text-ink truncate">{name}</h5>
-                      <p className="text-[11px] text-mute font-mono">OEM #{oem}</p>
-                      <p className="text-[14px] font-bold text-ink mt-1">{inr(price)}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => handleAddWishlistToCart(item)}
-                      className="btn-primary h-8 px-3 text-[11px] gap-1 cursor-pointer flex-1 justify-center"
+                <article key={item.id || item.product_id} className="card card-hover group flex flex-col p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/parts/${item.product_id}`}
+                      className="min-w-0 truncate text-[12px] font-semibold text-mute transition-colors hover:text-ink"
                     >
-                      <ShoppingBag className="size-3" /> Move to Bag
-                    </button>
+                      #{oem}
+                    </Link>
                     <button
                       onClick={() => handleRemoveWishlist(item.product_id)}
-                      className="text-[11px] text-danger hover:underline cursor-pointer px-2 py-1"
+                      aria-label={`Remove ${name} from wishlist`}
+                      title="Remove from wishlist"
+                      className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-danger"
                     >
-                      Remove
+                      <Trash2 className="size-3.5" strokeWidth={1.5} />
                     </button>
                   </div>
-                </div>
+
+                  <Link
+                    href={`/parts/${item.product_id}`}
+                    className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
+                  >
+                    {img ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={img} alt={name} className="h-full w-full object-contain" />
+                    ) : (
+                      <PartOemBadge oem={oem} name={name} />
+                    )}
+                  </Link>
+
+                  <Link href={`/parts/${item.product_id}`} className="mt-3 block">
+                    <h3 className="line-clamp-2 min-h-[2.5rem] text-[14px] font-medium leading-5 text-ink">
+                      {name}
+                    </h3>
+                  </Link>
+
+                  <p className="mt-1.5 flex items-center gap-1 truncate text-[12px] text-stock">
+                    <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{fitLabel}</span>
+                  </p>
+
+                  <div className="mt-auto border-t border-line/70 pt-3">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-[19px] font-semibold leading-6 tracking-tight text-ink">
+                        {inr(price)}
+                      </span>
+                      {mrp > price && <span className="text-[12px] text-mute line-through">{inr(mrp)}</span>}
+                      {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
+                    </div>
+
+                    <button
+                      onClick={() => handleAddWishlistToCart(item)}
+                      className="btn-primary mt-2.5 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 text-[13px]"
+                    >
+                      <ShoppingBag className="size-3.5" strokeWidth={1.5} />
+                      <span>Move to bag</span>
+                    </button>
+                  </div>
+                </article>
               );
             })}
           </div>
         )}
       </section>
 
-      {/* ======================================================== */}
-      {/* LOWER SECTION: Shipping Address & Account Preferences */}
-      {/* ======================================================== */}
-      <section className="shell mt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Delivery Addresses */}
-          <div className="lg:col-span-6 rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm space-y-4">
+      {/* ===== ADDRESSES & PREFERENCES ===== */}
+      <section className="shell mt-10">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Addresses */}
+          <div className="space-y-4 rounded-panel border border-line bg-canvas p-5 md:p-6 lg:col-span-6">
             <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-                <MapPin className="size-4 text-heritage" />
-                <h3 className="text-[15px] font-bold text-ink">Delivery Addresses</h3>
+              <div className="flex items-center gap-2.5">
+                <MapPin className="size-4 text-heritage" strokeWidth={1.5} />
+                <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                  Delivery addresses
+                </h3>
               </div>
               <button
                 onClick={() => setIsAddAddressOpen(true)}
-                className="text-heritage font-semibold hover:underline cursor-pointer flex items-center gap-1 text-[12px]"
+                className="flex cursor-pointer items-center gap-1 text-[13px] text-ink underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-mute"
               >
-                <Plus className="size-3" /> Add New
+                <Plus className="size-3" /> Add new
               </button>
             </div>
 
             {addresses.length === 0 ? (
-              <div className="rounded-control border border-line bg-well p-5 text-center text-mute text-xs">
-                <MapPin className="mx-auto size-6 text-mute/50 mb-1.5" />
-                <p className="font-medium text-ink">No delivery addresses saved yet</p>
-                <p className="mt-0.5 text-[11px]">Add an address for streamlined spare parts checkout.</p>
+              <div className="py-6 text-center text-[13px] text-mute">
+                <MapPin className="mx-auto mb-1.5 size-7 text-mute/50" strokeWidth={1.25} />
+                <p style={serifStyle} className="text-[18px] font-medium text-ink">
+                  No addresses saved yet
+                </p>
+                <p className="mt-0.5">Add an address for streamlined spare parts checkout.</p>
                 <button
                   onClick={() => setIsAddAddressOpen(true)}
-                  className="btn-secondary h-8 px-3 text-[11px] mt-3 cursor-pointer inline-flex items-center gap-1"
+                  className="btn-secondary mt-3 inline-flex h-9 cursor-pointer items-center gap-1 px-4 text-[13px]"
                 >
-                  <Plus className="size-3" /> Add Delivery Address
+                  <Plus className="size-3.5" /> Add delivery address
                 </button>
               </div>
             ) : (
@@ -1953,58 +1865,56 @@ export function AccountDashboard() {
                 {addresses.map((addr) => (
                   <div
                     key={addr.id}
-                    className="rounded-control border border-line bg-well p-4 space-y-1.5 relative group"
+                    className={`space-y-1.5 rounded-card border p-4 ${
+                      addr.is_default ? "border-heritage/50" : "border-line"
+                    }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] font-bold text-ink flex items-center gap-1.5">
+                      <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink">
                         {addr.label}
-                        {addr.is_default && (
-                          <span className="rounded bg-stock/15 text-stock px-1.5 py-0.5 text-[9px] font-semibold">
-                            Default
-                          </span>
-                        )}
+                        {addr.is_default && <span className="text-[12px] font-normal text-stock">Default</span>}
                       </span>
                       <button
                         onClick={() => handleDeleteAddress(addr.id)}
-                        className="text-[11px] text-danger hover:underline cursor-pointer"
+                        className="cursor-pointer text-[12px] text-danger hover:underline"
                       >
                         Remove
                       </button>
                     </div>
-                    <p className="text-[13px] font-medium text-ink">{addr.recipient_name}</p>
-                    <p className="text-[12px] text-mute leading-relaxed">
+                    <p className="text-[13.5px] text-ink">{addr.recipient_name}</p>
+                    <p className="text-[12.5px] leading-relaxed text-mute">
                       {addr.address_line1}
                       {addr.address_line2 ? `, ${addr.address_line2}` : ""}
                       {addr.landmark ? `, Near ${addr.landmark}` : ""}
                       <br />
                       {addr.city}, {addr.state} - {addr.postal_code}
                     </p>
-                    <p className="text-[12px] text-ink font-semibold">{addr.phone}</p>
+                    <p className="text-[12.5px] text-ink">{addr.phone}</p>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Right Column: Preferences & Database Deletion */}
-          <div className="lg:col-span-6 rounded-card border border-line bg-canvas p-5 md:p-6 shadow-sm space-y-3">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-                <Sliders className="size-4 text-heritage" />
-                <h3 className="text-[15px] font-bold text-ink">Preferences &amp; Security</h3>
-              </div>
+          {/* Preferences & security */}
+          <div className="space-y-3 rounded-panel border border-line bg-canvas p-5 md:p-6 lg:col-span-6">
+            <div className="flex items-center gap-2.5 border-b border-line pb-3">
+              <Sliders className="size-4 text-heritage" strokeWidth={1.5} />
+              <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
+                Preferences &amp; security
+              </h3>
             </div>
 
             <div className="divide-y divide-line/70">
-              {/* WhatsApp Alerts */}
-              <div className="py-3 flex items-center justify-between gap-3">
+              {/* WhatsApp alerts */}
+              <div className="flex items-center justify-between gap-3 py-3.5">
                 <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-full bg-well flex items-center justify-center text-mute shrink-0">
-                    <Bell className="size-4" />
+                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-well text-mute">
+                    <Bell className="size-4" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h5 className="text-[13px] font-semibold text-ink">WhatsApp Dispatch &amp; Order Alerts</h5>
-                    <p className="text-[12px] text-mute">
+                    <h5 className="text-[14px] font-medium text-ink">WhatsApp dispatch &amp; order alerts</h5>
+                    <p className="text-[12.5px] text-mute">
                       Updates sent to {userProfile.phone || userProfile.email}
                     </p>
                   </div>
@@ -2014,51 +1924,52 @@ export function AccountDashboard() {
                     setWhatsappAlerts(!whatsappAlerts);
                     showToast(whatsappAlerts ? "WhatsApp alerts muted" : "WhatsApp alerts enabled");
                   }}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                  aria-pressed={whatsappAlerts}
+                  aria-label="Toggle WhatsApp alerts"
+                  className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
                     whatsappAlerts ? "bg-heritage" : "bg-line"
                   }`}
                 >
                   <span
-                    className={`size-4 rounded-full bg-white absolute top-1 transition-transform ${
+                    className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${
                       whatsappAlerts ? "left-6" : "left-1"
                     }`}
                   />
                 </button>
               </div>
 
-              {/* Rider Garage */}
+              {/* Garage */}
               <div
                 onClick={() => router.push("/categories")}
-                className="py-3 flex items-center justify-between gap-3 hover:bg-well/50 p-2 rounded-lg transition-colors cursor-pointer"
+                className="-mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-control px-2 py-3.5 transition-colors hover:bg-well/60"
               >
                 <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-full bg-well flex items-center justify-center text-mute shrink-0">
-                    <Bike className="size-4" />
+                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-well text-mute">
+                    <Bike className="size-4" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h5 className="text-[13px] font-semibold text-ink">Motorcycle Garage Fitment</h5>
-                    <p className="text-[12px] text-mute">Filter catalog parts by Royal Enfield model</p>
+                    <h5 className="text-[14px] font-medium text-ink">Motorcycle garage fitment</h5>
+                    <p className="text-[12.5px] text-mute">Filter catalog parts by Royal Enfield model</p>
                   </div>
                 </div>
-                <ChevronRight className="size-4 text-mute" />
+                <ChevronRight className="size-4 text-mute" strokeWidth={1.5} />
               </div>
             </div>
 
-            {/* Session info, Delete Account & Sign out */}
-            <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-[12px]">
-              {/* <span className="text-mute">Database ID: {currentUser.id.slice(0, 8)}...</span> */}
+            {/* Delete & sign out */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => setIsDeleteAccountOpen(true)}
-                  className="text-danger font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                  className="flex cursor-pointer items-center gap-1 text-danger hover:underline"
                 >
-                  <Trash2 className="size-3 text-danger" /> Delete Account
+                  <Trash2 className="size-3.5" strokeWidth={1.5} /> Delete account
                 </button>
                 <button
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1 text-mute hover:text-ink cursor-pointer"
+                  className="inline-flex cursor-pointer items-center gap-1 text-mute transition-colors hover:text-ink"
                 >
-                  <LogOut className="size-3" /> Sign Out
+                  <LogOut className="size-3.5" strokeWidth={1.5} /> Sign out
                 </button>
               </div>
             </div>
@@ -2066,30 +1977,23 @@ export function AccountDashboard() {
         </div>
       </section>
 
-      {/* ======================================================== */}
-      {/* MOBILE-ONLY LOGOUT & DELETE ACCOUNT (< 768px) */}
-      {/* ======================================================== */}
-      <section className="shell mt-6 md:hidden space-y-3">
+      {/* ===== MOBILE: SIGN OUT & DELETE ===== */}
+      <section className="shell mt-6 space-y-3 md:hidden">
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center justify-center gap-2 rounded-control border border-line bg-canvas p-3.5 text-[13px] font-semibold text-ink hover:bg-well shadow-sm cursor-pointer transition-colors"
+          className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-2 text-[13.5px]"
         >
-          <LogOut className="size-4 text-mute" />
-          <span>Sign Out</span>
+          <LogOut className="size-4 text-mute" strokeWidth={1.5} />
+          <span>Sign out</span>
         </button>
 
         <button
           onClick={() => setIsDeleteAccountOpen(true)}
-          className="w-full flex items-center justify-center gap-2 rounded-control border border-danger/30 bg-danger/5 hover:bg-danger/10 p-3.5 text-[13px] font-semibold text-danger shadow-sm cursor-pointer transition-colors"
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-danger/30 bg-danger/5 text-[13.5px] font-medium text-danger transition-colors hover:bg-danger/10"
         >
-          <Trash2 className="size-4 text-danger" />
-          <span>Delete Account</span>
+          <Trash2 className="size-4" strokeWidth={1.5} />
+          <span>Delete account</span>
         </button>
-
-        {/* <div className="rounded-control border border-line bg-well p-3 flex items-center justify-center gap-2 text-center text-[11px] text-mute">
-          <ShieldCheck className="size-4 text-stock" />
-          <span>100% Genuine OEM Spares Guarantee · Secure Payments</span>
-        </div> */}
       </section>
     </div>
   );

@@ -17,38 +17,34 @@ export function BikeHero({ bike }: { bike: BikeDetail }) {
 
   return (
     <section className="mb-6 md:mb-8">
-      {/* Mobile Model Switcher Header */}
-      <div className="md:hidden pb-3">
-        <div className="flex items-center justify-between">
+      {/* Mobile model switcher */}
+      <div className="pb-3 md:hidden">
+        <div className="flex items-center justify-between gap-3">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 text-[22px] font-bold text-ink cursor-pointer"
+            className="--font-fraunces flex min-w-0 cursor-pointer items-center gap-1.5 text-[24px] font-medium leading-tight tracking-[-0.02em] text-ink"
           >
-            <span>{bike.name}</span>
-            <ChevronDown className="size-5 text-mute" />
+            <span className="truncate">{bike.name}</span>
+            <ChevronDown className="size-5 shrink-0 text-mute" strokeWidth={1.5} />
           </button>
-          <span className="rounded-full bg-well border border-line px-2.5 py-0.5 text-[11px] font-medium text-mute">
+          <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-mute">
+            {/* <span className="size-1 bg-heritage" aria-hidden /> */}
             {bike.platformTag}
           </span>
         </div>
       </div>
 
-      {/* 3. Hero Card Stage (Desktop & Tablet) */}
-      <div className="relative mt-2 overflow-hidden rounded-panel border border-line bg-canvas p-4 md:p-5">
-        {/* Background Watermark */}
-        <div className="absolute right-6 bottom-3 font-mono text-[64px] md:text-[96px] font-black tracking-tighter text-black/[0.03] select-none pointer-events-none leading-none">
-          {bike.watermark}
-        </div>
-
-        <div className="relative z-10 max-w-3xl space-y-2">
-          <h1 className="text-[24px] md:text-[30px] font-bold tracking-tight text-ink leading-tight">
-            {bike.title}
-          </h1>
-
-          <p className="text-[13px] md:text-[14px] leading-relaxed text-mute">
-            {bike.subtitle}
-          </p>
-        </div>
+      {/* Page intro */}
+      <div className="border-b border-line pb-6 md:pb-7">
+        <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
+        <h1
+          className="--font-fraunces max-w-[24ch] text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:max-w-3xl md:text-[38px]"
+        >
+          {bike.title}
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.7] text-ink/70 md:text-[15px]">
+          {bike.subtitle}
+        </p>
       </div>
 
       {/* Model Switch Modal */}

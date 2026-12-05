@@ -4,6 +4,7 @@ import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
 import { fetchAllWorkerProducts, adaptWorkerProductToCatalogPartItem } from "@/lib/api";
 import { PartsDirectory } from "@/components/parts/parts-directory";
 
+
 export const metadata: Metadata = {
   title: "All Royal Enfield Spare Parts (683 Components) — RoyalSpares.in",
   description:
@@ -23,20 +24,22 @@ export default async function AllPartsPage() {
       <TrustStrip />
 
       <main className="shell pt-3 pb-14 md:pt-4 md:pb-16">
-        {/* Directory Header Hero */}
-        <div className="mb-4 rounded-card border border-line bg-canvas p-4 md:p-5">
-          {/* <span className="text-[11px] font-mono uppercase tracking-widest text-heritage font-semibold">
-            ROYAL ENFIELD FACTORY MASTER CATALOG
-          </span> */}
-          <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-ink">
-            Genuine Spare Parts &amp; Assemblies
-          </h1>
-          <p className="mt-2 text-sm text-mute max-w-2xl leading-relaxed">
-            Browse verified components from all {allCatalogParts.length || 683} factory parts.
-            Engine gaskets, Rolon X-Ring chains, sensors, and chassis hardware
-            with zero-tolerance OEM fitment guarantee.
-          </p>
-        </div>
+        {/* Page intro */}
+        <section className="mb-6 md:mb-8">
+          <div className="border-b border-line pb-6 md:pb-7">
+            <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
+            <h1
+              className="--font-fraunces max-w-[24ch] text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:max-w-3xl md:text-[38px]"
+            >
+              Genuine Spare Parts &amp; Assemblies
+            </h1>
+            <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.7] text-ink/70 md:text-[15px]">
+              Browse verified components from all {allCatalogParts.length || 683} factory parts.
+              Engine gaskets, Rolon X-Ring chains, sensors, and chassis hardware
+              with zero-tolerance OEM fitment guarantee.
+            </p>
+          </div>
+        </section>
 
         {/* Interactive Directory Catalog */}
         <PartsDirectory initialParts={allCatalogParts} totalCount={allCatalogParts.length} />
@@ -48,4 +51,3 @@ export default async function AllPartsPage() {
     </>
   );
 }
-

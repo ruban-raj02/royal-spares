@@ -1,10 +1,7 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import {
-  ChevronRight,
   ChevronDown,
-  ShieldCheck,
   Disc3,
   Funnel,
   Cog,
@@ -12,8 +9,6 @@ import {
   Zap,
   Shield,
   Bike,
-  Activity,
-  Check,
 } from "lucide-react";
 import { CategoryDetail, categories, bikes } from "@/lib/data";
 
@@ -46,84 +41,78 @@ export function CategoryHero({
       : selectedBikeFilter;
 
   return (
-    <section className="mb-4 md:mb-6 space-y-3">
-      {/* Hero Header Box */}
-      <div className="rounded-panel border border-line bg-canvas p-4 md:p-5 relative overflow-hidden">
-        {/* Background Subtle Gradient */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-heritage/5 rounded-full blur-3xl pointer-events-none" />
+    <section className="mb-6 md:mb-8">
+      {/* Page intro */}
+      <div className="border-b border-line pb-6 md:pb-7">
+        <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
+        <h1
+          className="--font-fraunces max-w-[24ch] text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:max-w-3xl md:text-[38px]"
+        >
+          {category.title}
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.7] text-ink/70 md:text-[15px]">
+          {category.subtitle}
+        </p>
+      </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div className="space-y-2 max-w-3xl">
-            <h1 className="text-[24px] md:text-[32px] font-bold tracking-tight text-ink leading-tight">
-              {category.title}
-            </h1>
-
-            <p className="text-[13px] md:text-[14px] leading-relaxed text-mute max-w-2xl">
-              {category.subtitle}
-            </p>
-          </div>
-        </div>
-
-        {/* 4. Horizontal Category Switcher Buttons */}
-        <div className="mt-5 pt-4 border-t border-line/70 no-scrollbar overflow-x-auto">
-          <div className="flex gap-2 min-w-max">
-            {categories.map((c) => {
-              const isCurrent = c.slug === category.slug;
-              const IconComp = icons[c.icon as keyof typeof icons] || Disc3;
-              return (
-                <Link
-                  key={c.slug}
-                  href={`/categories/${c.slug}`}
-                  className={`flex items-center gap-2 rounded-control px-3.5 py-2 text-[12px] md:text-[13px] font-medium transition-all ${
-                    isCurrent
-                      ? "bg-heritage text-white shadow-sm ring-1 ring-heritage"
-                      : "bg-canvas border border-line text-mute hover:border-ink hover:text-ink"
-                  }`}
-                >
-                  <IconComp className="size-3.5 shrink-0" />
-                  <span>{c.name}</span>
-                  {isCurrent && <Check className="size-3.5 text-white" />}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 5. Motorcycle Compatibility Filter Bar */}
-        <div className="mt-4 rounded-control border border-line/80 bg-well/60 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[12px]">
-          <div className="flex items-center gap-2.5">
-            <div className="size-7 rounded-md bg-canvas border border-line grid place-items-center text-heritage shrink-0">
-              <Bike className="size-4" />
-            </div>
-            <div>
-              <span className="text-[11px] text-mute block font-medium">
-                Compatibility Profile
-              </span>
-              <span className="font-medium text-ink">
-                Showing parts for{" "}
-                <b className="font-semibold text-heritage">{activeBikeName}</b>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Quick dropdown for filtering models */}
-            <div className="relative">
-              <select
-                value={selectedBikeFilter}
-                onChange={(e) => onSelectBikeFilter(e.target.value)}
-                className="field h-8 appearance-none truncate pr-7 pl-2.5 text-[12px] rounded-md bg-canvas border border-line cursor-pointer"
+      {/* Category switcher (underline tabs) */}
+      <div className="no-scrollbar overflow-x-auto overflow-y-hidden">
+        <div className="flex w-full min-w-max gap-1 border-b border-line">
+          {categories.map((c) => {
+            const isCurrent = c.slug === category.slug;
+            const IconComp = icons[c.icon as keyof typeof icons] || Disc3;
+            return (
+              <Link
+                key={c.slug}
+                href={`/categories/${c.slug}`}
+                aria-current={isCurrent ? "page" : undefined}
+                className={`-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13.5px] transition-colors ${
+                  isCurrent
+                    ? "border-heritage font-medium text-ink"
+                    : "border-transparent text-mute hover:text-ink"
+                }`}
               >
-                <option value="all">All RE Models</option>
-                {bikes.map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-mute" />
-            </div>
-          </div>
+                <IconComp
+                  className={`size-3.5 shrink-0 ${isCurrent ? "text-heritage" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <span>{c.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Motorcycle compatibility filter */}
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5 text-[13.5px] text-mute">
+          <Bike className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
+          <span>
+            Showing parts for{" "}
+            <span className="--font-fraunces text-[17px] text-ink">
+              {activeBikeName}
+            </span>
+          </span>
+        </div>
+
+        <div className="relative self-start sm:self-auto">
+          <select
+            value={selectedBikeFilter}
+            onChange={(e) => onSelectBikeFilter(e.target.value)}
+            aria-label="Filter by motorcycle model"
+            className="field h-9 cursor-pointer appearance-none truncate rounded-control bg-canvas pl-3 pr-8 text-[13px]"
+          >
+            <option value="all">All RE Models</option>
+            {bikes.map((b) => (
+              <option key={b.slug} value={b.slug}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
+            strokeWidth={1.5}
+          />
         </div>
       </div>
     </section>

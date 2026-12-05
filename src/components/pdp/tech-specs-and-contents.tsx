@@ -2,6 +2,7 @@
 import { Package, BookOpen, CheckCircle2, QrCode } from "lucide-react";
 import { Part } from "@/lib/data";
 
+
 function getHowToUse(part: Part) {
   if (part.id === "p1" || part.slug.includes("chain-sprocket")) {
     return [
@@ -132,56 +133,59 @@ export function TechSpecsAndContents({ part }: { part: Part }) {
   const howToUsePoints = getHowToUse(part);
 
   return (
-    <section className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-      {/* How to Use Card (4 Points) */}
-      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5 flex flex-col justify-between">
+    <section className="mt-8 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:gap-6">
+      {/* How to use */}
+      <div className="flex flex-col justify-between rounded-panel border border-line bg-canvas p-4 md:p-6">
         <div>
           <div className="flex items-center justify-between border-b border-line pb-4">
-            <div className="flex items-center gap-2">
-              <BookOpen className="size-4 text-heritage" />
-              <h3 className="text-[18px] font-semibold text-ink">How to Use</h3>
+            <div className="flex items-center gap-2.5">
+              <BookOpen className="size-4 text-heritage" strokeWidth={1.5} />
+              <h3 className="text-[20px] font-medium --font-fraunces tracking-[-0.01em] text-ink">
+                How to use
+              </h3>
             </div>
-            <span className="text-[12px] text-mute">Installation Guide</span>
+            <span className="text-[12.5px] text-mute">Installation guide</span>
           </div>
 
-          <div className="mt-5 space-y-4">
+          <div className="mt-5 space-y-5">
             {howToUsePoints.map((pt) => (
-              <div
-                key={pt.step}
-                className="flex items-start gap-3.5"
-              >
-                <span className="text-[15px] font-bold text-heritage shrink-0 select-none">
+              <div key={pt.step} className="flex items-start gap-4">
+                <span
+                  className="w-7 shrink-0 select-none text-[18px] --font-fraunces leading-6 text-heritage"
+                >
                   {pt.step}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-[14px] font-semibold text-ink leading-snug">{pt.title}</h4>
-                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-mute">{pt.desc}</p>
+                  <h4 className="text-[14px] font-medium leading-snug text-ink">{pt.title}</h4>
+                  <p className="mt-1 text-[13px] leading-[1.7] text-mute">{pt.desc}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-line flex items-center justify-between text-[12px] text-mute">
+        <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-[12.5px] text-mute">
           <span>Factory fitment guaranteed</span>
-          <span className="text-stock flex items-center gap-1 font-medium">
-            <CheckCircle2 className="size-3" /> Step-by-step verified
+          <span className="flex items-center gap-1 text-stock">
+            <CheckCircle2 className="size-3.5" strokeWidth={1.5} /> Step-by-step verified
           </span>
         </div>
       </div>
 
-      {/* Inside Factory Package Card */}
-      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5 flex flex-col justify-between">
+      {/* Factory package */}
+      <div className="flex flex-col justify-between rounded-panel border border-line bg-canvas p-4 md:p-6">
         <div>
           <div className="flex items-center justify-between border-b border-line pb-4">
-            <div className="flex items-center gap-2">
-              <Package className="size-4 text-heritage" />
-              <h3 className="text-[18px] font-semibold text-ink">What&apos;s In The Factory Box</h3>
+            <div className="flex items-center gap-2.5">
+              <Package className="size-4 text-heritage" strokeWidth={1.5} />
+              <h3 className="text-[20px] font-medium --font-fraunces tracking-[-0.01em] text-ink">
+                What&apos;s in the factory box
+              </h3>
             </div>
-            <span className="text-[12px] text-mute">Sealed Inventory</span>
+            <span className="text-[12.5px] text-mute">Sealed inventory</span>
           </div>
 
-          <p className="mt-3 text-[12px] text-mute">
+          <p className="mt-3 text-[13px] leading-[1.7] text-mute">
             All components are sealed in nitrogen-purged vapor barrier film with anti-corrosion VCI paper lining.
           </p>
 
@@ -189,39 +193,31 @@ export function TechSpecsAndContents({ part }: { part: Part }) {
             {packageContents.map((pkg) => (
               <div
                 key={pkg.index}
-                className="flex items-start justify-between gap-3 pb-3 border-b border-line/40 last:border-b-0 last:pb-0"
+                className="flex items-start justify-between gap-3 border-b border-line/60 pb-3.5 last:border-b-0 last:pb-0"
               >
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <span className="text-[14px] font-semibold text-mute shrink-0 select-none">
-                    {pkg.index}
-                  </span>
+                <div className="flex min-w-0 items-start gap-4">
+                  <span className="w-7 shrink-0 select-none text-[13px] text-mute">{pkg.index}</span>
                   <div className="min-w-0">
-                    <h4 className="text-[13.5px] font-medium text-ink">{pkg.name}</h4>
-                    <p className="text-[11.5px] text-mute mt-0.5">{pkg.spec}</p>
+                    <h4 className="text-[14px] font-medium text-ink">{pkg.name}</h4>
+                    <p className="mt-0.5 text-[12.5px] text-mute">{pkg.spec}</p>
                   </div>
                 </div>
-                <span className="shrink-0 text-[12px] font-medium text-mute pl-2">
-                  {pkg.qty}
-                </span>
+                <span className="shrink-0 pl-2 text-[12.5px] text-mute">{pkg.qty}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Digital Certificate of Authenticity */}
-        <div className="mt-5 rounded-control border border-stock/30 bg-stock/5 p-3 flex items-center justify-between">
+        {/* Certificate of authenticity */}
+        <div className="mt-6 flex items-center justify-between gap-3 border-l-2 border-heritage pl-3.5">
           <div className="flex items-center gap-2.5">
-            <QrCode className="size-4 text-stock" />
+            <QrCode className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
             <div>
-              <p className="text-[12px] font-semibold text-ink">Digital Certificate of Authenticity</p>
-              <p className="text-[11px] text-mute">
-                QR label for instant warranty activation
-              </p>
+              <p className="text-[13px] font-medium text-ink">Digital certificate of authenticity</p>
+              <p className="text-[12px] text-mute">QR label for instant warranty activation</p>
             </div>
           </div>
-          <span className="text-[11px] font-medium text-stock bg-canvas px-2 py-0.5 rounded border border-stock/20">
-            Verified
-          </span>
+          <span className="shrink-0 text-[12px] text-stock">Verified</span>
         </div>
       </div>
     </section>

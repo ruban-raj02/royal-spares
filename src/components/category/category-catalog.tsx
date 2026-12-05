@@ -4,20 +4,15 @@ import Link from "next/link";
 import {
   Search,
   SlidersHorizontal,
-  LayoutGrid,
-  List,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Check,
   Plus,
   ShoppingBag,
   RotateCcw,
-  ShieldCheck,
-  Zap,
   X,
-  ArrowRight,
   Truck,
-  FileText,
-  Package,
 } from "lucide-react";
 import {
   CategoryDetail,
@@ -30,6 +25,7 @@ import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { isProductMatchingBike } from "@/lib/api";
 import { WishlistButton } from "@/components/wishlist";
+
 
 export function CategoryCatalog({
   category,
@@ -197,11 +193,24 @@ export function CategoryCatalog({
     );
   };
 
+  const activeFilterCount =
+    selectedModels.length + (selectedMount !== "all" ? 1 : 0);
+
+  const mountButtonClass = (active: boolean) =>
+    `rounded-control border py-1.5 text-center text-[12.5px] transition-colors cursor-pointer ${
+      active
+        ? "border-heritage bg-heritage text-white"
+        : "border-line bg-canvas text-mute hover:border-ink hover:text-ink"
+    }`;
+
+  const scrollToParts = () =>
+    document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+
   return (
-    <div className="space-y-5">
-      {/* 1. Sub-Category Selector Pills */}
-      <div className="no-scrollbar overflow-x-auto pb-1">
-        <div className="flex gap-2 min-w-max">
+    <div className="space-y-6">
+      {/* 1. Sub-category tabs */}
+      <div className="no-scrollbar overflow-x-auto overflow-y-hidden">
+        <div className="flex w-full min-w-max gap-1 border-b border-line">
           {category.subCategories.map((sub) => {
             const count = subCategoryCounts[sub.id] ?? sub.count;
             const isActive = selectedSubCat === sub.id;
@@ -209,145 +218,137 @@ export function CategoryCatalog({
               <button
                 key={sub.id}
                 onClick={() => setSelectedSubCat(sub.id)}
-                className={`flex items-center gap-2 rounded-control px-3.5 py-1.5 text-[12px] md:text-[13px] font-medium transition-all cursor-pointer ${
+                aria-pressed={isActive}
+                className={`-mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13.5px] transition-colors ${
                   isActive
-                    ? "bg-ink text-white shadow-sm"
-                    : "bg-canvas border border-line text-mute hover:border-ink hover:text-ink"
+                    ? "border-heritage font-medium text-ink"
+                    : "border-transparent text-mute hover:text-ink"
                 }`}
               >
                 <span>{sub.name}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
-                    isActive ? "bg-white/20 text-white" : "bg-well text-mute"
-                  }`}
-                >
-                  {count}
-                </span>
+                <span className="text-[12px] text-mute">{count}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 2. Mobile Search Input */}
-      <div className="relative md:hidden">
-        <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Search ${category.name} (e.g. pads, caliper, rotor)...`}
-          className="field h-11 pl-10 pr-4 text-[13px] rounded-control"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery("")}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
-
-      {/* 3. Action Strip: Filter Trigger, Verified Count & Sort */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas p-3 md:px-5">
-        <div className="flex items-center gap-3">
-          {/* Mobile/Tablet Filter Button */}
-          <button
-            onClick={() => setIsFilterDrawerOpen(true)}
-            className="lg:hidden flex items-center gap-1.5 rounded-control border border-line bg-well px-3 py-1.5 text-[12px] font-medium text-ink hover:border-ink cursor-pointer"
-          >
-            <SlidersHorizontal className="size-3.5 text-heritage" />
-            <span>Filters</span>
-            {(selectedModels.length > 0 || selectedMount !== "all") && (
-              <span className="grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
-                {selectedModels.length + (selectedMount !== "all" ? 1 : 0)}
-              </span>
-            )}
-          </button>
-
-          <span className="text-[13px] md:text-[14px] font-semibold text-ink">
-            Showing 1-{sortedProducts.length} of {sortedProducts.length} Parts
-          </span>
-
-          {/* <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-stock font-mono font-medium">
-            <Check className="size-3" /> Express dispatch available
-          </span> */}
+      {/* 2. Search and controls */}
+      <div className="space-y-3">
+        {/* Mobile search */}
+        <div className="relative md:hidden">
+          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" strokeWidth={1.5} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search ${category.name} (e.g. pads, caliper, rotor)`}
+            className="field h-11 rounded-control pl-10 pr-10 text-[13px]"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Desktop Grid / List view toggle */}
-          {/* <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {/* Mobile / tablet filter button */}
             <button
-              onClick={() => setViewMode("grid")}
-              className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
-                viewMode === "grid" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
-              }`}
-              aria-label="Grid view"
+              onClick={() => setIsFilterDrawerOpen(true)}
+              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-canvas px-3 text-[13px] text-ink transition-colors hover:border-ink lg:hidden"
             >
-              <LayoutGrid className="size-4" />
+              <SlidersHorizontal className="size-3.5 text-heritage" strokeWidth={1.5} />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="grid size-4 place-items-center rounded-full bg-heritage text-[10px] text-white">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
-            <button
-              onClick={() => setViewMode("list")}
-              className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
-                viewMode === "list" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
-              }`}
-              aria-label="List view"
-            >
-              <List className="size-4" />
-            </button>
-          </div> */}
 
-          {/* Sort Dropdown */}
-          <div className="relative">
-            <select
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as any)}
-              className="field h-9 appearance-none truncate pr-8 pl-3 text-[12px] rounded-control font-medium bg-canvas cursor-pointer"
-            >
-              <option value="relevance">SORT: OEM Index / Relevance</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="discount">Highest Savings (%)</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute" />
+            <p className="text-[13.5px] text-mute">
+              <span className="--font-fraunces text-[17px] text-ink">
+                {sortedProducts.length}
+              </span>{" "}
+              {sortedProducts.length === 1 ? "part" : "parts"}
+            </p>
+
+            {(selectedSubCat !== "all" || activeFilterCount > 0 || searchQuery) && (
+              <div className="hidden items-center gap-2 lg:flex">
+                <button
+                  onClick={resetFilters}
+                  className="cursor-pointer text-[12.5px] text-mute underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-ink"
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Sort */}
+            <div className="relative">
+              <select
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value as any)}
+                aria-label="Sort parts"
+                className="field h-9 cursor-pointer appearance-none truncate rounded-control bg-canvas pl-3 pr-8 text-[13px]"
+              >
+                <option value="relevance">Recommended</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+                <option value="discount">Biggest discount</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
+                strokeWidth={1.5}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 5. Main Layout: Left Sidebar + Right Products Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left Sidebar Filters (Desktop Only, 3 Cols, Image 3) */}
-        <aside className="hidden lg:block lg:col-span-3 rounded-card border border-line bg-canvas p-4 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-line">
-            <span className="text-[13px] font-semibold text-ink">Filters</span>
+      {/* 3. Sidebar + products */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
+        {/* Sidebar filters (desktop) */}
+        <aside className="hidden space-y-5 rounded-card border border-line bg-canvas p-4 lg:col-span-3 lg:block">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <span className="--font-fraunces text-[18px] font-medium tracking-[-0.01em] text-ink">
+              Filters
+            </span>
             <button
               onClick={resetFilters}
-              className="text-[12px] text-mute hover:text-ink flex items-center gap-1 cursor-pointer"
+              className="flex cursor-pointer items-center gap-1 text-[12.5px] text-mute transition-colors hover:text-ink"
             >
-              <RotateCcw className="size-3" /> Reset all
+              <RotateCcw className="size-3" strokeWidth={1.5} /> Reset
             </button>
           </div>
 
-          {/* Sub-Categories List */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
-            <h4 className="text-[12px] text-ink font-semibold">Sub-Categories</h4>
-            <div className="space-y-1.5 text-[13px]">
+          {/* Sub-categories */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-medium text-ink">Sub-categories</h4>
+            <div className="space-y-1 text-[13.5px]">
               {category.subCategories
                 .filter((s) => s.id !== "all")
                 .map((sub) => (
                   <label
                     key={sub.id}
-                    className="flex items-center justify-between text-mute hover:text-ink cursor-pointer select-none py-0.5"
+                    className="flex cursor-pointer select-none items-center justify-between py-1 text-mute transition-colors hover:text-ink"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <input
                         type="checkbox"
                         checked={selectedSubCat === sub.id}
                         onChange={() =>
                           setSelectedSubCat(selectedSubCat === sub.id ? "all" : sub.id)
                         }
-                        className="size-4 accent-heritage rounded cursor-pointer"
+                        className="size-4 cursor-pointer rounded accent-heritage"
                       />
                       <span className="truncate">{sub.name}</span>
                     </div>
@@ -357,21 +358,21 @@ export function CategoryCatalog({
             </div>
           </div>
 
-          {/* Model Compatibility */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
-            <h4 className="text-[12px] text-ink font-semibold">Model Compatibility</h4>
-            <div className="space-y-1.5 text-[13px]">
+          {/* Model compatibility */}
+          <div className="space-y-2.5 border-t border-line pt-4">
+            <h4 className="text-[13px] font-medium text-ink">Model compatibility</h4>
+            <div className="space-y-1 text-[13.5px]">
               {modelOptions.map((opt) => (
                 <label
                   key={opt.slug}
-                  className="flex items-center justify-between text-mute hover:text-ink cursor-pointer select-none py-0.5"
+                  className="flex cursor-pointer select-none items-center justify-between py-1 text-mute transition-colors hover:text-ink"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <input
                       type="checkbox"
                       checked={selectedModels.includes(opt.slug)}
                       onChange={() => handleToggleModel(opt.slug)}
-                      className="size-4 accent-heritage rounded cursor-pointer"
+                      className="size-4 cursor-pointer rounded accent-heritage"
                     />
                     <span className="truncate">{opt.name}</span>
                   </div>
@@ -381,51 +382,39 @@ export function CategoryCatalog({
             </div>
           </div>
 
-          {/* Mount Position */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
-            <h4 className="text-[12px] text-ink font-semibold">Mount Position</h4>
-            <div className="grid grid-cols-2 gap-2 text-[12px]">
+          {/* Mount position */}
+          <div className="space-y-2.5 border-t border-line pt-4">
+            <h4 className="text-[13px] font-medium text-ink">Mount position</h4>
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedMount(selectedMount === "front" ? "all" : "front")}
-                className={`py-1.5 rounded-control border text-center transition-all cursor-pointer ${
-                  selectedMount === "front"
-                    ? "bg-heritage text-white border-heritage"
-                    : "bg-well text-mute border-line hover:border-ink"
-                }`}
+                className={mountButtonClass(selectedMount === "front")}
               >
                 Front
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMount(selectedMount === "rear" ? "all" : "rear")}
-                className={`py-1.5 rounded-control border text-center transition-all cursor-pointer ${
-                  selectedMount === "rear"
-                    ? "bg-heritage text-white border-heritage"
-                    : "bg-well text-mute border-line hover:border-ink"
-                }`}
+                className={mountButtonClass(selectedMount === "rear")}
               >
                 Rear
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedMount(selectedMount === "dual" ? "all" : "dual")}
-                className={`col-span-2 py-1.5 rounded-control border text-center transition-all cursor-pointer ${
-                  selectedMount === "dual"
-                    ? "bg-heritage text-white border-heritage"
-                    : "bg-well text-mute border-line hover:border-ink"
-                }`}
+                className={`col-span-2 ${mountButtonClass(selectedMount === "dual")}`}
               >
-                Dual-Channel Setup
+                Dual-channel setup
               </button>
             </div>
           </div>
 
-          {/* Price Bracket Slider */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
+          {/* Price */}
+          <div className="space-y-2 border-t border-line pt-4">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] text-ink font-semibold">Price Bracket</span>
-              <span className="text-[12px] text-ink font-semibold">
+              <span className="text-[13px] font-medium text-ink">Price</span>
+              <span className="text-[12.5px] text-ink">
                 {inr(340)} – {inr(maxPrice)}
               </span>
             </div>
@@ -436,222 +425,88 @@ export function CategoryCatalog({
               step={150}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-full accent-heritage cursor-pointer"
+              aria-label="Maximum price"
+              className="w-full cursor-pointer accent-heritage"
             />
-            <div className="flex justify-between text-[11px] text-mute">
+            <div className="flex justify-between text-[11.5px] text-mute">
               <span>{inr(340)}</span>
               <span>{inr(4850)}</span>
             </div>
           </div>
         </aside>
 
-        {/* Right Products Container (lg: 9 Cols) */}
-        <div id="category-parts-view" className="lg:col-span-9 space-y-6">
+        {/* Products */}
+        <div id="category-parts-view" className="space-y-6 lg:col-span-9">
           {sortedProducts.length === 0 ? (
-            <div className="py-20 text-center rounded-panel border border-line bg-canvas p-8">
-              <p className="text-[16px] font-semibold text-ink">No components match your filter criteria</p>
-              <p className="text-[13px] text-mute mt-1 max-w-sm mx-auto">
-                Try expanding your price range or select &ldquo;All RE Models&rdquo; to browse all genuine spares.
+            <div className="rounded-panel border border-line bg-canvas p-8 py-16 text-center">
+              <p className="--font-fraunces text-[20px] font-medium text-ink">
+                No parts match these filters
               </p>
-              <button onClick={resetFilters} className="btn-secondary h-10 px-4 mt-4 text-[13px] cursor-pointer">
-                Reset All Filters
+              <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
+                Expand the price range or select &ldquo;All RE Models&rdquo; to browse all genuine spares.
+              </p>
+              <button onClick={resetFilters} className="btn-secondary mt-5 h-10 cursor-pointer px-4 text-[13px]">
+                Reset filters
               </button>
             </div>
           ) : (
             <>
-              {/* Desktop & Tablet Product Cards Grid (Images 1 & 3) */}
+              {/* Tablet and desktop grid */}
               <div
-                className={`hidden md:grid gap-2.5 lg:gap-3 ${
-                  viewMode === "grid"
-                    ? "grid-cols-2 lg:grid-cols-3"
-                    : "grid-cols-1"
+                className={`hidden gap-2.5 md:grid lg:gap-3 ${
+                  viewMode === "grid" ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
                 }`}
               >
-                {pagedProducts.map((p) => (
-                  <article
-                    key={p.id}
-                    className="card card-hover flex flex-col justify-between p-3 bg-canvas group"
-                  >
-                    <div>
-                      {/* Top Bar: OEM code */}
-                      <div className="flex items-center justify-between text-[11px] font-mono">
+                {pagedProducts.map((p) => {
+                  const inCart = isInCart(p.partId);
+                  return (
+                    <article key={p.id} className="card card-hover group flex flex-col p-3">
+                      <div className="flex items-center justify-between gap-2">
                         <Link
                           href={`/parts/${p.partId}`}
-                          className="part-ref truncate hover:underline"
+                          className="flex min-w-0 items-center gap-1.5 truncate text-[12px] font-semibold text-mute transition-colors hover:text-ink"
                         >
-                          OEM # {p.oem}
+                          #{p.oem}
                         </Link>
                         <WishlistButton productId={p.partId} size="sm" />
                       </div>
 
-                      {/* Image Stage */}
                       <Link
                         href={`/parts/${p.partId}`}
-                        className="relative mt-2.5 aspect-[4/3] w-full rounded-control bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60"
+                        className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
                       >
                         {p.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={p.img}
-                            alt={p.name}
-                            className="h-full w-full object-contain"
-                          />
+                          <img src={p.img} alt={p.name} className="h-full w-full object-contain" />
                         ) : (
                           <PartOemBadge oem={p.oem} name={p.name} />
                         )}
-                        {p.img && (
-                          <span className="absolute bottom-2 left-2 rounded bg-ink/75 px-1.5 py-0.5 font-mono text-[9px] text-white backdrop-blur">
-                            {p.imageLabel}
-                          </span>
-                        )}
                       </Link>
 
-                      {/* Title & Fitment */}
-                      <Link href={`/parts/${p.partId}`} className="block mt-2.5">
-                        <h3 className="text-[14px] font-semibold text-ink line-clamp-1 leading-snug">
-                          {p.name}
-                        </h3>
+                      <Link href={`/parts/${p.partId}`} className="mt-3 block">
+                        <h3 className="line-clamp-1 text-[14.5px] font-medium leading-5 text-ink">{p.name}</h3>
                       </Link>
+                      <p className="mt-1 line-clamp-2 text-[12.5px] leading-5 text-mute">{p.description}</p>
 
-                      <p className="mt-1 text-[12px] text-stock flex items-center gap-1 font-medium truncate">
-                        <Check className="size-3.5 text-stock shrink-0" />
-                        <span>{p.fitsText}</span>
+                      <p className="mt-2.5 flex items-center gap-1 truncate text-[12px] text-stock">
+                        <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">{p.fitsText}</span>
                       </p>
 
-                      <p className="mt-1 text-[12px] text-mute line-clamp-2 leading-relaxed">
-                        {p.description}
-                      </p>
-                    </div>
-
-                    {/* Price & Add to Bag */}
-                    <div className="mt-4 pt-3 border-t border-line/70">
-                      <div className="flex items-baseline justify-between">
-                        <div>
-                          <span className="text-[18px] font-bold text-ink">{inr(p.price)}</span>
-                          <span className="ml-2 font-mono text-[12px] text-mute line-through">
-                            {inr(p.mrp)}
+                      <div className="mt-auto flex items-end justify-between gap-3 border-t border-line/70 pt-3">
+                        <div className="min-w-0">
+                          <span className="block text-[21px] font-semibold leading-6 tracking-tight text-ink">
+                            {inr(p.price)}
                           </span>
-                        </div>
-                        <span className="font-mono text-[10px] text-stock bg-stock/10 px-1.5 py-0.5 rounded font-semibold">
-                          Save {inr(p.mrp - p.price)} ({p.discountPct}%)
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() =>
-                          add({
-                            id: p.partId,
-                            name: p.name,
-                            price: p.price,
-                            img: p.img,
-                            oem: p.oem,
-                          })
-                        }
-                        className={`w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer inline-flex items-center justify-center rounded-control transition-colors ${
-                          isInCart(p.partId)
-                            ? "bg-stock text-white hover:bg-stock/90"
-                            : "btn-primary"
-                        }`}
-                      >
-                        {isInCart(p.partId) ? (
-                          <>
-                            <Check className="size-3.5" />
-                            <span>Added to Bag</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag className="size-3.5" />
-                            <span>Add to Bag</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              {/* Mobile Product List (Amazon-style horizontal card) */}
-              <div className="md:hidden space-y-2.5">
-                {sortedProducts.slice(0, mobileVisibleCount).map((p) => (
-                  <article
-                    key={p.id}
-                    className="card card-hover overflow-hidden flex items-stretch"
-                  >
-                    {/* Left Side: Full-height Image */}
-                    <Link
-                      href={`/parts/${p.partId}`}
-                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2 flex items-center justify-center overflow-hidden"
-                    >
-                      {p.img ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={p.img}
-                          alt={p.name}
-                          className="h-full w-full max-h-36 object-contain"
-                        />
-                      ) : (
-                        <PartOemBadge oem={p.oem} name={p.name} />
-                      )}
-                    </Link>
-
-                    {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Ready to Dispatch & Add */}
-                    <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between gap-1.5">
-                      <div className="space-y-1">
-                        {/* 1. OEM */}
-                        <div className="flex items-center justify-between gap-1.5">
-                          <Link
-                            href={`/parts/${p.partId}`}
-                            className="part-ref text-[11px] truncate hover:underline"
-                          >
-                            OEM #{p.oem}
-                          </Link>
-                          <WishlistButton productId={p.partId} size="sm" />
-                        </div>
-
-                        {/* 2. Name */}
-                        <Link href={`/parts/${p.partId}`} className="block">
-                          <h4 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
-                            {p.name}
-                          </h4>
-                        </Link>
-
-                        {/* 3. Fits */}
-                        <p className="text-[12px] text-stock font-medium flex items-center gap-1 truncate">
-                          <Check className="size-3.5 shrink-0" />
-                          <span className="truncate">
-                            {formatShortFitText(
-                              p.fitsText,
-                              p.name,
-                              selectedModels.length === 1
-                                ? modelOptions.find((m) => m.slug === selectedModels[0])?.name
-                                : undefined
+                          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                            <span className="text-mute line-through">{inr(p.mrp)}</span>
+                            {p.mrp > p.price && (
+                              <span className="text-stock">
+                                {p.discountPct}% off, save {inr(p.mrp - p.price)}
+                              </span>
                             )}
-                          </span>
-                        </p>
-
-                        {/* 4. Price */}
-                        <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
-                          <span className="text-[16.5px] font-bold text-ink">{inr(p.price)}</span>
-                          {p.mrp > p.price && (
-                            <span className="font-mono text-[12px] text-mute line-through">
-                              {inr(p.mrp)}
-                            </span>
-                          )}
-                          {p.discountPct > 0 && (
-                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10.5px] font-semibold text-stock">
-                              {p.discountPct}% OFF
-                            </span>
-                          )}
+                          </p>
                         </div>
-                      </div>
-
-                      {/* 5. Ready to Dispatch & Add Button */}
-                      <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
-                        <p className="font-mono text-[11px] text-stock flex items-center gap-1 truncate">
-                          <Truck className="size-3 text-stock shrink-0" />
-                          <span className="truncate">Ready to Dispatch</span>
-                        </p>
-
                         <button
                           onClick={() =>
                             add({
@@ -660,81 +515,180 @@ export function CategoryCatalog({
                               price: p.price,
                               img: p.img,
                               oem: p.oem,
-                              subtext: p.description || p.fitsText,
                             })
                           }
-                          className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
-                            isInCart(p.partId)
-                              ? "bg-stock text-white hover:bg-stock/90"
-                              : "btn-primary"
+                          className={`btn-add shrink-0 cursor-pointer transition-colors ${
+                            inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
                           }`}
+                          aria-label={`Add ${p.name} to bag`}
                         >
-                          {isInCart(p.partId) ? (
+                          {inCart ? (
                             <>
-                              <Check className="size-3" /> Added
+                              <Check className="size-3.5" />
+                              <span>Added</span>
                             </>
                           ) : (
                             <>
-                              <Plus className="size-3" /> Add
+                              <ShoppingBag className="size-3.5" />
+                              <span>Add</span>
                             </>
                           )}
                         </button>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+              </div>
 
-                {/* Mobile Progress & Load Next */}
-                <div className="pt-4 text-center space-y-3">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="h-1.5 w-24 rounded-full bg-well overflow-hidden">
+              {/* Mobile list */}
+              <div className="space-y-2.5 md:hidden">
+                {sortedProducts.slice(0, mobileVisibleCount).map((p) => {
+                  const inCart = isInCart(p.partId);
+                  return (
+                    <article key={p.id} className="card card-hover flex items-stretch overflow-hidden">
+                      <Link
+                        href={`/parts/${p.partId}`}
+                        className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-gradient-to-b from-canvas to-well/70 p-2 sm:w-32"
+                      >
+                        {p.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={p.img} alt={p.name} className="h-full max-h-36 w-full object-contain" />
+                        ) : (
+                          <PartOemBadge oem={p.oem} name={p.name} />
+                        )}
+                      </Link>
+
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <Link
+                              href={`/parts/${p.partId}`}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-[11.5px] text-mute"
+                            >
+                              #{p.oem}
+                            </Link>
+                            <WishlistButton productId={p.partId} size="sm" />
+                          </div>
+
+                          <Link href={`/parts/${p.partId}`} className="block">
+                            <h4 className="line-clamp-2 text-[14.5px] font-medium leading-5 text-ink">{p.name}</h4>
+                          </Link>
+
+                          <p className="flex items-center gap-1 truncate text-[12px] text-stock">
+                            <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                            <span className="truncate">
+                              {formatShortFitText(
+                                p.fitsText,
+                                p.name,
+                                selectedModels.length === 1
+                                  ? modelOptions.find((m) => m.slug === selectedModels[0])?.name
+                                  : undefined
+                              )}
+                            </span>
+                          </p>
+
+                          <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
+                            <span className="text-[19px] font-semibold leading-6 tracking-tight text-ink">
+                              {inr(p.price)}
+                            </span>
+                            {p.mrp > p.price && (
+                              <span className="text-[12px] text-mute line-through">{inr(p.mrp)}</span>
+                            )}
+                            {p.discountPct > 0 && (
+                              <span className="text-[12px] text-stock">{p.discountPct}% off</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
+                          <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-stock">
+                            <Truck className="size-3.5 shrink-0" strokeWidth={1.5} />
+                            <span className="truncate">Ready to dispatch</span>
+                          </p>
+
+                          <button
+                            onClick={() =>
+                              add({
+                                id: p.partId,
+                                name: p.name,
+                                price: p.price,
+                                img: p.img,
+                                oem: p.oem,
+                                subtext: p.description || p.fitsText,
+                              })
+                            }
+                            className={`btn-add shrink-0 cursor-pointer transition-colors ${
+                              inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
+                            }`}
+                            aria-label={`Add ${p.name} to bag`}
+                          >
+                            {inCart ? (
+                              <>
+                                <Check className="size-3.5" />
+                                <span>Added</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="size-3.5" />
+                                <span>Add</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {/* Progress and load more */}
+                <div className="space-y-3 pt-4 text-center">
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="h-px w-24 overflow-hidden bg-line">
                       <div
-                        className="h-full bg-ink rounded-full"
+                        className="h-full bg-heritage"
                         style={{
-                          width: `${Math.min(
-                            100,
-                            (mobileVisibleCount / sortedProducts.length) * 100
-                          )}%`,
+                          width: `${Math.min(100, (mobileVisibleCount / sortedProducts.length) * 100)}%`,
                         }}
                       />
                     </div>
-                    <span className="font-mono text-[11px] text-mute">
-                      Showing {Math.min(mobileVisibleCount, sortedProducts.length)} of{" "}
-                      {sortedProducts.length} parts
+                    <span className="text-[12.5px] text-mute">
+                      {Math.min(mobileVisibleCount, sortedProducts.length)} of {sortedProducts.length} parts
                     </span>
                   </div>
 
                   {mobileVisibleCount < sortedProducts.length && (
                     <button
                       onClick={() => setMobileVisibleCount((prev) => prev + 10)}
-                      className="btn-secondary w-full h-11 text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-[13px]"
                     >
-                      <span>Load Next 10 Parts</span>
-                      <ChevronDown className="size-4" />
+                      <span>Show 10 more</span>
+                      <ChevronDown className="size-4" strokeWidth={1.5} />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Desktop & Tablet Pagination */}
-              <div className="hidden md:flex items-center justify-between border-t border-line pt-5 font-mono text-[12px] text-mute">
+              {/* Tablet and desktop pagination */}
+              <div className="hidden items-center justify-between border-t border-line pt-5 text-[12.5px] text-mute md:flex">
                 <span>
-                  Showing {Math.min((currentPage - 1) * pageSize + 1, sortedProducts.length)} to{" "}
-                  {Math.min(currentPage * pageSize, sortedProducts.length)} of {sortedProducts.length} Parts (Page {currentPage} of {totalPages})
+                  {Math.min((currentPage - 1) * pageSize + 1, sortedProducts.length)}–
+                  {Math.min(currentPage * pageSize, sortedProducts.length)} of {sortedProducts.length} parts
+                  <span className="ml-2 text-mute/70">
+                    Page {currentPage} of {totalPages}
+                  </span>
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => {
                       setCurrentPage((p) => Math.max(1, p - 1));
-                      document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                      scrollToParts();
                     }}
                     disabled={currentPage === 1}
-                    aria-label="Previous Page"
-                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label="Previous page"
+                    className="grid size-8 cursor-pointer place-items-center rounded-control border border-line bg-canvas text-mute transition-colors hover:border-ink hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-mute"
                   >
-                    &lt;
+                    <ChevronLeft className="size-4" strokeWidth={1.5} />
                   </button>
-
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum = i + 1;
                     if (totalPages > 5 && currentPage > 3) {
@@ -745,11 +699,12 @@ export function CategoryCatalog({
                         key={pageNum}
                         onClick={() => {
                           setCurrentPage(pageNum);
-                          document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                          scrollToParts();
                         }}
-                        className={`grid size-8 place-items-center rounded-control cursor-pointer transition-colors ${
+                        aria-current={currentPage === pageNum ? "page" : undefined}
+                        className={`grid size-8 cursor-pointer place-items-center rounded-control text-[13px] transition-colors ${
                           currentPage === pageNum
-                            ? "bg-ink text-white font-semibold"
+                            ? "bg-ink text-white"
                             : "border border-line bg-canvas text-mute hover:border-ink hover:text-ink"
                         }`}
                       >
@@ -757,17 +712,16 @@ export function CategoryCatalog({
                       </button>
                     );
                   })}
-
                   <button
                     onClick={() => {
                       setCurrentPage((p) => Math.min(totalPages, p + 1));
-                      document.getElementById("category-parts-view")?.scrollIntoView({ behavior: "smooth" });
+                      scrollToParts();
                     }}
                     disabled={currentPage === totalPages}
-                    aria-label="Next Page"
-                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label="Next page"
+                    className="grid size-8 cursor-pointer place-items-center rounded-control border border-line bg-canvas text-mute transition-colors hover:border-ink hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-mute"
                   >
-                    &gt;
+                    <ChevronRight className="size-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -776,53 +730,42 @@ export function CategoryCatalog({
         </div>
       </div>
 
-      {/* 6. Mobile & Tablet Filter Drawer */}
+      {/* 4. Mobile and tablet filter drawer */}
       {isFilterDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="dialog" aria-modal="true">
-          <div
-            className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsFilterDrawerOpen(false)}
-          />
+        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+          <div className="fixed inset-0 bg-ink/40" onClick={() => setIsFilterDrawerOpen(false)} />
 
           <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div className="w-screen max-w-sm bg-canvas shadow-2xl flex flex-col border-l border-line">
+            <div className="flex w-screen max-w-sm flex-col border-l border-line bg-canvas">
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="size-4 text-heritage" />
-                  <h3 className="text-[16px] font-semibold text-ink">Category Filters</h3>
-                </div>
+                <h3 className="--font-fraunces text-[20px] font-medium tracking-[-0.01em] text-ink">
+                  Filters
+                </h3>
                 <button
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                  aria-label="Close filters"
+                  className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-5">
-                {/* Mount Position */}
+              <div className="flex-1 space-y-5 overflow-y-auto p-5">
+                {/* Mount position */}
                 <div>
-                  <h4 className="text-[13px] text-ink font-semibold mb-2">Mount Position</h4>
-                  <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  <h4 className="mb-2 text-[13px] font-medium text-ink">Mount position</h4>
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedMount(selectedMount === "front" ? "all" : "front")}
-                      className={`py-1.5 rounded-control border text-center transition-all ${
-                        selectedMount === "front"
-                          ? "bg-heritage text-white border-heritage"
-                          : "bg-well text-mute border-line"
-                      }`}
+                      className={mountButtonClass(selectedMount === "front")}
                     >
                       Front
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedMount(selectedMount === "rear" ? "all" : "rear")}
-                      className={`py-1.5 rounded-control border text-center transition-all ${
-                        selectedMount === "rear"
-                          ? "bg-heritage text-white border-heritage"
-                          : "bg-well text-mute border-line"
-                      }`}
+                      className={mountButtonClass(selectedMount === "rear")}
                     >
                       Rear
                     </button>
@@ -830,21 +773,21 @@ export function CategoryCatalog({
                 </div>
 
                 {/* Sub-categories */}
-                <div className="pt-3 border-t border-line/60">
-                  <h4 className="text-[13px] text-ink font-semibold mb-2">Sub-Categories</h4>
-                  <div className="space-y-2 text-[13px]">
+                <div className="border-t border-line pt-4">
+                  <h4 className="mb-2 text-[13px] font-medium text-ink">Sub-categories</h4>
+                  <div className="space-y-2.5 text-[14px]">
                     {category.subCategories
                       .filter((s) => s.id !== "all")
                       .map((sub) => (
-                        <label key={sub.id} className="flex items-center justify-between text-mute">
-                          <span className="flex items-center gap-2">
+                        <label key={sub.id} className="flex cursor-pointer items-center justify-between text-mute">
+                          <span className="flex items-center gap-2.5">
                             <input
                               type="checkbox"
                               checked={selectedSubCat === sub.id}
                               onChange={() =>
                                 setSelectedSubCat(selectedSubCat === sub.id ? "all" : sub.id)
                               }
-                              className="size-4 accent-heritage rounded"
+                              className="size-4 rounded accent-heritage"
                             />
                             {sub.name}
                           </span>
@@ -854,20 +797,18 @@ export function CategoryCatalog({
                   </div>
                 </div>
 
-                {/* Model Compatibility */}
-                <div className="pt-3 border-t border-line/60">
-                  <h4 className="text-[13px] text-ink font-semibold mb-2">
-                    Model Compatibility
-                  </h4>
-                  <div className="space-y-2 text-[13px]">
+                {/* Model compatibility */}
+                <div className="border-t border-line pt-4">
+                  <h4 className="mb-2 text-[13px] font-medium text-ink">Model compatibility</h4>
+                  <div className="space-y-2.5 text-[14px]">
                     {modelOptions.map((opt) => (
-                      <label key={opt.slug} className="flex items-center justify-between text-mute">
-                        <span className="flex items-center gap-2">
+                      <label key={opt.slug} className="flex cursor-pointer items-center justify-between text-mute">
+                        <span className="flex items-center gap-2.5">
                           <input
                             type="checkbox"
                             checked={selectedModels.includes(opt.slug)}
                             onChange={() => handleToggleModel(opt.slug)}
-                            className="size-4 accent-heritage rounded"
+                            className="size-4 rounded accent-heritage"
                           />
                           {opt.name}
                         </span>
@@ -877,11 +818,11 @@ export function CategoryCatalog({
                   </div>
                 </div>
 
-                {/* Price Bracket */}
-                <div className="pt-3 border-t border-line/60">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[13px] text-ink font-semibold">Max Price</span>
-                    <span className="text-[13px] font-semibold text-ink">{inr(maxPrice)}</span>
+                {/* Price */}
+                <div className="border-t border-line pt-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[13px] font-medium text-ink">Max price</span>
+                    <span className="text-[13px] text-ink">{inr(maxPrice)}</span>
                   </div>
                   <input
                     type="range"
@@ -890,23 +831,21 @@ export function CategoryCatalog({
                     step={150}
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(Number(e.target.value))}
+                    aria-label="Maximum price"
                     className="w-full accent-heritage"
                   />
                 </div>
               </div>
 
-              <div className="border-t border-line p-4 bg-offset flex gap-2">
-                <button
-                  onClick={resetFilters}
-                  className="btn-secondary flex-1 h-11 text-[13px] font-medium cursor-pointer"
-                >
+              <div className="flex gap-2 border-t border-line bg-offset p-4">
+                <button onClick={resetFilters} className="btn-secondary h-11 flex-1 cursor-pointer text-[13px]">
                   Reset
                 </button>
                 <button
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="btn-primary flex-1 h-11 text-[13px] font-medium cursor-pointer"
+                  className="btn-primary h-11 flex-1 cursor-pointer text-[13px]"
                 >
-                  Apply Filters
+                  Show {sortedProducts.length} {sortedProducts.length === 1 ? "part" : "parts"}
                 </button>
               </div>
             </div>

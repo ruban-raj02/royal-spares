@@ -6,46 +6,46 @@ export function WorkshopReviews({ part }: { part: Part }) {
   const { reviews } = part;
 
   return (
-    <section className="mt-5 space-y-4">
-      {/* Reviews Container */}
-      <div className="rounded-panel border border-line bg-canvas p-3.5 md:p-5">
+    <section className="mt-8">
+      <div className="rounded-panel border border-line bg-canvas p-4 md:p-6">
         {/* Header */}
-        <div className="border-b border-line pb-3">
-          <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
-            Verified Workshop Reviews
+        <div className="border-b border-line pb-4">
+          <span className="mb-3 block h-px w-12 bg-heritage" aria-hidden />
+          <h2
+            className="text-[22px] font-medium --font-fraunces leading-tight tracking-[-0.02em] text-ink md:text-[26px]"
+          >
+            Verified workshop reviews
           </h2>
-          <p className="text-[13px] text-mute mt-1">
+          <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-6 text-mute">
             Real feedback from certified Royal Enfield technicians and verified high-mileage riders.
           </p>
         </div>
 
-        {/* Rating Breakdown Header */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center pb-6 border-b border-line/60">
-          {/* Big Rating Block (4 cols) */}
-          <div className="md:col-span-4 flex items-center gap-4">
-            <span className="text-[48px] font-bold tracking-tight text-ink leading-none">
+        {/* Rating breakdown */}
+        <div className="grid grid-cols-1 items-center gap-6 border-b border-line py-6 md:grid-cols-12">
+          <div className="flex items-center gap-4 md:col-span-4">
+            <span className="text-[52px] font-medium --font-fraunces leading-none tracking-tight text-ink">
               {reviews.rating}
             </span>
             <div>
               <div className="flex items-center gap-1 text-amber-500">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="size-4 fill-amber-500 text-amber-500" />
+                  <Star key={i} className="size-4 fill-amber-500 text-amber-500" strokeWidth={1.5} />
                 ))}
               </div>
-              <p className="text-[12px] text-mute mt-1">
+              <p className="mt-1 text-[12.5px] text-mute">
                 Based on {reviews.totalReviews} verified installations
               </p>
             </div>
           </div>
 
-          {/* Distribution Bars (8 cols) */}
-          <div className="md:col-span-8 space-y-1.5">
+          <div className="space-y-1.5 md:col-span-8">
             {reviews.distribution.map((d) => (
-              <div key={d.stars} className="flex items-center gap-3 text-[12px] text-mute">
+              <div key={d.stars} className="flex items-center gap-3 text-[12.5px] text-mute">
                 <span className="w-12 text-right">{d.stars} stars</span>
-                <div className="h-2 flex-1 rounded-full bg-well overflow-hidden">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-well">
                   <div
-                    className="h-full bg-heritage rounded-full transition-all duration-500"
+                    className="h-full rounded-full bg-heritage transition-all duration-500"
                     style={{ width: `${d.pct}%` }}
                   />
                 </div>
@@ -55,45 +55,39 @@ export function WorkshopReviews({ part }: { part: Part }) {
           </div>
         </div>
 
-        {/* Reviews List */}
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Reviews */}
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
           {reviews.items.map((rev, idx) => (
-            <div
-              key={idx}
-              className="card p-3.5 flex flex-col justify-between bg-well/30"
-            >
+            <div key={idx} className="card flex flex-col justify-between p-4">
               <div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} className="size-3.5 fill-amber-500 text-amber-500" />
+                      <Star key={i} className="size-3.5 fill-amber-500 text-amber-500" strokeWidth={1.5} />
                     ))}
                   </div>
-                  <span className="text-[11px] text-mute">{rev.date}</span>
+                  <span className="text-[12px] text-mute">{rev.date}</span>
                 </div>
 
-                <h4 className="mt-3 text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
+                <h4
+                  className="mt-3 line-clamp-2 text-[17px] font-medium --font-fraunces leading-snug text-ink"
+                >
                   &ldquo;{rev.headline}&rdquo;
                 </h4>
 
-                <p className="mt-2 text-[12px] leading-relaxed text-mute line-clamp-4">
-                  {rev.content}
-                </p>
+                <p className="mt-2 line-clamp-4 text-[13px] leading-[1.7] text-mute">{rev.content}</p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-line/60 flex items-center justify-between">
+              <div className="mt-4 flex items-center justify-between border-t border-line/70 pt-3">
                 <div>
-                  <p className="text-[12px] font-semibold text-ink flex items-center gap-1">
-                    <UserCheck className="size-3 text-stock" />
+                  <p className="flex items-center gap-1 text-[12.5px] font-medium text-ink">
+                    <UserCheck className="size-3.5 text-stock" strokeWidth={1.5} />
                     {rev.author}
                   </p>
-                  <p className="text-[11px] text-mute">
+                  <p className="text-[12px] text-mute">
                     {rev.role} · {rev.city}
                   </p>
                 </div>
-                {/* <span className="text-[10px] font-semibold text-stock bg-stock/10 px-1.5 py-0.5 rounded">
-                  Verified
-                </span> */}
               </div>
             </div>
           ))}

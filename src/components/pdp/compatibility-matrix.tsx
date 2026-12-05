@@ -13,42 +13,45 @@ export function CompatibilityMatrix({ part }: { part: Part }) {
       : compatibility.filter((item) => item.status !== "incompatible");
 
   return (
-    <section className="mt-5 rounded-panel border border-line bg-canvas p-3.5 md:p-5">
+    <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between border-b border-line pb-3">
+      <div className="flex flex-col gap-2 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="text-[20px] md:text-[24px] font-bold tracking-tight text-ink">
-            Verified Vehicle Compatibility
+          <span className="mb-3 block h-px w-12 bg-heritage" aria-hidden />
+          <h2
+            className="text-[22px] font-medium --font-fraunces leading-tight tracking-[-0.02em] text-ink md:text-[26px]"
+          >
+            Verified vehicle compatibility
           </h2>
-          <p className="text-[13px] text-mute mt-1">
+          <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-6 text-mute">
             Guaranteed 100% factory direct fit for the following motorcycle models.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-stock self-start md:self-auto">
-          <ShieldCheck className="size-3.5" />
-          <span>Guaranteed Fitment</span>
+        <div className="inline-flex items-center gap-1.5 self-start text-[12.5px] text-stock md:self-auto">
+          <ShieldCheck className="size-3.5" strokeWidth={1.5} />
+          <span>Guaranteed fitment</span>
         </div>
       </div>
 
-      {/* Guaranteed Fit Bikes - aesthetic list, no card inside card */}
-      <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2">
+      {/* Guaranteed fit bikes */}
+      <div className="mt-4 grid grid-cols-1 gap-x-8 md:grid-cols-2 lg:grid-cols-3">
         {displayBikes.map((item, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between py-2.5 border-b border-line/60"
+            className="flex items-center justify-between border-b border-line/60 py-3"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Bike className="size-4 text-heritage shrink-0" />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Bike className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
               <div className="min-w-0">
-                <h4 className="text-[13.5px] font-medium text-ink truncate">{item.model}</h4>
-                <p className="text-[11.5px] text-mute">{item.years}</p>
+                <h4 className="truncate text-[14px] font-medium text-ink">{item.model}</h4>
+                <p className="text-[12px] text-mute">{item.years}</p>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1 shrink-0 text-[11.5px] font-medium text-stock">
-              <CheckCircle2 className="size-3.5" />
-              <span>100% Fit</span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-stock">
+              <CheckCircle2 className="size-3.5" strokeWidth={1.5} />
+              <span>100% fit</span>
             </span>
           </div>
         ))}

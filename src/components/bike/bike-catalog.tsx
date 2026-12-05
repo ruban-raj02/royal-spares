@@ -5,14 +5,13 @@ import { useSearchParams } from "next/navigation";
 import {
   Search,
   SlidersHorizontal,
-  LayoutGrid,
-  List,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Check,
   Plus,
   ShoppingBag,
   RotateCcw,
-  Sparkles,
   ShieldCheck,
   X,
   Truck,
@@ -182,56 +181,55 @@ export function BikeCatalog({
     setCurrentPage(1);
   };
 
+  const activeFilterCount =
+    selectedBrands.length + (isReadyDispatchOnly ? 1 : 0) + (priceMax < 12500 ? 1 : 0);
+
   return (
     <div className="space-y-6">
-      {/* 1. Assembly Filter Tabs (Desktop, Tablet, Mobile) */}
-      <div className="no-scrollbar overflow-x-auto pb-1">
-        <div className="flex gap-2 min-w-max">
-          {bike.assemblies.map((asm) => {
-            const count = assemblyCounts[asm.id] ?? asm.count;
-            const isActive = selectedAssembly === asm.id;
-            return (
-              <button
-                key={asm.id}
-                onClick={() => {
-                  setSelectedAssembly(asm.id);
-                  setCurrentPage(1);
-                }}
-                className={`flex items-center gap-2 rounded-control px-3.5 py-2 text-[13px] font-medium transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-ink text-white shadow-sm"
-                    : "bg-canvas border border-line text-mute hover:border-ink hover:text-ink"
-                }`}
-              >
-                <span>{asm.name}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 font-mono text-[11px] ${
-                    isActive ? "bg-white/20 text-white" : "bg-well text-mute"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 2. Search & Controls Bar */}
+      {/* 1. Assembly tabs */}
+      {/* 1. Assembly tabs */}
+<div className="no-scrollbar overflow-x-auto overflow-y-hidden">
+  <div className="flex w-full min-w-max gap-1 border-b border-line">
+    {bike.assemblies.map((asm) => {
+      const count = assemblyCounts[asm.id] ?? asm.count;
+      const isActive = selectedAssembly === asm.id;
+      return (
+        <button
+          key={asm.id}
+          onClick={() => {
+            setSelectedAssembly(asm.id);
+            setCurrentPage(1);
+          }}
+          aria-pressed={isActive}
+          className={`-mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13.5px] transition-colors ${
+            isActive
+              ? "border-heritage font-medium text-ink"
+              : "border-transparent text-mute hover:text-ink"
+          }`}
+        >
+          <span>{asm.name}</span>
+          <span className="text-[12px] text-mute">{count}</span>
+        </button>
+      );
+    })}
+  </div>
+</div>
+      {/* 2. Search and controls */}
       <div className="space-y-3">
-        {/* Mobile Search Input */}
+        {/* Mobile search */}
         <div className="relative md:hidden">
-          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
+          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" strokeWidth={1.5} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${bike.name} parts (e.g. sprocket, gasket)...`}
-            className="field h-11 pl-10 pr-4 text-[13px] rounded-control"
+            placeholder={`Search ${bike.name} parts (e.g. sprocket, gasket)`}
+            className="field h-11 rounded-control pl-10 pr-10 text-[13px]"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mute hover:text-ink"
             >
               <X className="size-4" />
@@ -239,120 +237,102 @@ export function BikeCatalog({
           )}
         </div>
 
-        {/* Action Header Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas p-3 md:px-5">
-          {/* Left: Filter Trigger (Mobile/Tablet) + Result Count */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            {/* Mobile/Tablet Filter Button */}
+            {/* Mobile / tablet filter button */}
             <button
               onClick={() => setIsFilterDrawerOpen(true)}
-              className="lg:hidden flex items-center gap-1.5 rounded-control border border-line bg-well px-3 py-1.5 text-[12px] font-medium text-ink hover:border-ink cursor-pointer"
+              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-canvas px-3 text-[13px] text-ink transition-colors hover:border-ink lg:hidden"
             >
-              <SlidersHorizontal className="size-3.5 text-heritage" />
+              <SlidersHorizontal className="size-3.5 text-heritage" strokeWidth={1.5} />
               <span>Filters</span>
-              {(selectedBrands.length > 0 || isReadyDispatchOnly || priceMax < 12500) && (
-                <span className="grid size-4 place-items-center rounded-full bg-heritage text-[9px] font-bold text-white">
-                  {selectedBrands.length + (isReadyDispatchOnly ? 1 : 0) + (priceMax < 12500 ? 1 : 0)}
+              {activeFilterCount > 0 && (
+                <span className="grid size-4 place-items-center rounded-full bg-heritage text-[10px] text-white">
+                  {activeFilterCount}
                 </span>
               )}
             </button>
 
-            {/* Desktop Verified count */}
-            <span className="text-[13px] md:text-[14px] font-semibold text-ink">
-              {sortedParts.length} Verified Components
-            </span>
+            <p className="text-[13.5px] text-mute">
+              <span className="--font-fraunces text-[17px] text-ink">
+                {sortedParts.length}
+              </span>{" "}
+              {sortedParts.length === 1 ? "part" : "parts"}
+            </p>
 
-            {/* Desktop Active Filter Chips */}
             {selectedAssembly !== "all" && (
-              <div className="hidden lg:flex items-center gap-2">
+              <div className="hidden items-center gap-2 lg:flex">
                 <button
                   onClick={resetFilters}
-                  className="text-[11px] text-link hover:underline ml-1 cursor-pointer"
+                  className="cursor-pointer text-[12.5px] text-mute underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-ink"
                 >
-                  Clear Filters
+                  Clear filters
                 </button>
               </div>
             )}
           </div>
 
-          {/* Right: View Mode Toggle & Sort Dropdown */}
-          <div className="flex items-center gap-2">
-            {/* Desktop Grid / List view toggle */}
-            {/* <div className="hidden md:flex items-center rounded-control border border-line bg-well p-0.5">
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
-                  viewMode === "grid" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
-                }`}
-                aria-label="Grid view"
-              >
-                <LayoutGrid className="size-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("list")}
-                className={`grid size-7 place-items-center rounded-md transition-colors cursor-pointer ${
-                  viewMode === "list" ? "bg-canvas shadow-sm text-ink" : "text-mute hover:text-ink"
-                }`}
-                aria-label="List view"
-              >
-                <List className="size-4" />
-              </button>
-            </div> */}
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 text-[12.5px] text-mute sm:inline-flex lg:hidden">
+              <ShieldCheck className="size-3.5 text-heritage" strokeWidth={1.5} />
+              100% OEM validated
+            </span>
 
-            {/* Sort Dropdown */}
+            {/* Sort */}
             <div className="relative">
               <select
                 value={sortOption}
                 onChange={(e) => setSortOption(e.target.value as any)}
-                className="field h-9 appearance-none truncate pr-8 pl-3 text-[12px] rounded-control font-medium bg-canvas cursor-pointer"
+                aria-label="Sort parts"
+                className="field h-9 cursor-pointer appearance-none truncate rounded-control bg-canvas pl-3 pr-8 text-[13px]"
               >
-                <option value="recommended">Sort: OEM Recommended</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="discount">Highest Savings (%)</option>
+                <option value="recommended">Recommended</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+                <option value="discount">Biggest discount</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute" />
+              <ChevronDown
+                className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
+                strokeWidth={1.5}
+              />
             </div>
-
-            {/* OEM Validated Badge on Mobile/Tablet */}
-            <span className="hidden sm:inline-flex lg:hidden items-center gap-1 font-mono text-[11px] text-stock font-medium bg-stock/10 px-2.5 py-1 rounded">
-              <ShieldCheck className="size-3" /> 100% OEM Validated
-            </span>
           </div>
         </div>
       </div>
 
-      {/* 3. Main Catalog Layout: Left Sidebar + Right Products List */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left Sidebar Filters (Desktop Only, 3 Cols) */}
-        <aside className="hidden lg:block lg:col-span-3 rounded-card border border-line bg-canvas p-4 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-line">
-            <span className="text-[13px] font-semibold text-ink">Filters</span>
+      {/* 3. Sidebar + products */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
+        {/* Sidebar filters (desktop) */}
+        <aside className="hidden space-y-5 rounded-card border border-line bg-canvas p-4 lg:col-span-3 lg:block">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <span className="--font-fraunces text-[18px] font-medium tracking-[-0.01em] text-ink">
+              Filters
+            </span>
             <button
               onClick={resetFilters}
-              className="text-[12px] text-mute hover:text-ink flex items-center gap-1 cursor-pointer"
+              className="flex cursor-pointer items-center gap-1 text-[12.5px] text-mute transition-colors hover:text-ink"
             >
-              <RotateCcw className="size-3" /> Reset
+              <RotateCcw className="size-3" strokeWidth={1.5} /> Reset
             </button>
           </div>
 
-          {/* Major Assembly Filter */}
+          {/* Assembly */}
           <div className="space-y-2.5">
-            <h4 className="text-[12px] text-ink font-semibold">Major Assembly</h4>
-            <div className="space-y-1.5 text-[13px]">
+            <h4 className="text-[13px] font-medium text-ink">Assembly</h4>
+            <div className="space-y-1 text-[13.5px]">
               {bike.assemblies
                 .filter((a) => a.id !== "all")
                 .map((asm) => (
                   <label
                     key={asm.id}
-                    className="flex items-center justify-between text-mute hover:text-ink cursor-pointer select-none py-0.5"
+                    className="flex cursor-pointer select-none items-center justify-between py-1 text-mute transition-colors hover:text-ink"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <input
                         type="checkbox"
                         checked={selectedAssembly === asm.id}
                         onChange={() => setSelectedAssembly(asm.id)}
-                        className="size-4 accent-heritage rounded cursor-pointer"
+                        className="size-4 cursor-pointer rounded accent-heritage"
                       />
                       <span className="truncate">{asm.name}</span>
                     </div>
@@ -362,11 +342,11 @@ export function BikeCatalog({
             </div>
           </div>
 
-          {/* Price Range Slider */}
-          <div className="pt-3 border-t border-line/70 space-y-2">
+          {/* Price */}
+          <div className="space-y-2 border-t border-line pt-4">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] text-ink font-semibold">Price Range</span>
-              <span className="text-[12px] text-ink font-semibold">
+              <span className="text-[13px] font-medium text-ink">Price</span>
+              <span className="text-[12.5px] text-ink">
                 {inr(185)} – {inr(priceMax)}
               </span>
             </div>
@@ -377,208 +357,89 @@ export function BikeCatalog({
               step={250}
               value={priceMax}
               onChange={(e) => setPriceMax(Number(e.target.value))}
-              className="w-full accent-heritage cursor-pointer"
+              aria-label="Maximum price"
+              className="w-full cursor-pointer accent-heritage"
             />
-            <div className="flex justify-between text-[11px] text-mute">
+            <div className="flex justify-between text-[11.5px] text-mute">
               <span>{inr(185)}</span>
               <span>{inr(12500)}</span>
             </div>
           </div>
         </aside>
 
-        {/* Right Content: Products Grid / List (lg: 9 Cols) */}
-        <div className="lg:col-span-9 space-y-6">
+        {/* Products */}
+        <div className="space-y-6 lg:col-span-9">
           {sortedParts.length === 0 ? (
-            <div className="py-20 text-center rounded-panel border border-line bg-canvas p-8">
-              <p className="text-[16px] font-semibold text-ink">No matching motorcycle components found</p>
-              <p className="text-[13px] text-mute mt-1 max-w-sm mx-auto">
-                Try clearing your search query or reset the filter criteria to browse all genuine spares.
+            <div className="rounded-panel border border-line bg-canvas p-8 py-16 text-center">
+              <p className="--font-fraunces text-[20px] font-medium text-ink">
+                No parts match these filters
               </p>
-              <button onClick={resetFilters} className="btn-secondary h-10 px-4 mt-4 text-[13px] cursor-pointer">
-                Reset All Filters
+              <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
+                Clear the search or reset the filters to see every part for this motorcycle.
+              </p>
+              <button onClick={resetFilters} className="btn-secondary mt-5 h-10 cursor-pointer px-4 text-[13px]">
+                Reset filters
               </button>
             </div>
           ) : (
             <>
-              {/* Desktop & Tablet Product Cards Grid (Images 1 & 2) */}
+              {/* Tablet and desktop grid */}
               <div
-                className={`hidden md:grid gap-2.5 lg:gap-3 ${
-                  viewMode === "grid"
-                    ? "grid-cols-2 lg:grid-cols-3"
-                    : "grid-cols-1"
+                className={`hidden gap-2.5 md:grid lg:gap-3 ${
+                  viewMode === "grid" ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
                 }`}
               >
-                {pagedParts.map((item) => (
-                  <article
-                    key={item.id}
-                    className="card card-hover flex flex-col justify-between p-3 bg-canvas group"
-                  >
-                    <div>
-                      {/* Top Bar: OEM Ref */}
-                      <div className="text-[11px] flex items-center justify-between">
+                {pagedParts.map((item) => {
+                  const inCart = isInCart(item.partId);
+                  return (
+                    <article key={item.id} className="card card-hover group flex flex-col p-3">
+                      <div className="flex items-center justify-between gap-2">
                         <Link
                           href={`/parts/${item.partId}`}
-                          className="text-mute font-semibold truncate hover:underline"
+                          className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-mute transition-colors hover:text-ink font-semibold"
                         >
-                          OEM # {item.oem}
+                          {/* <span className="size-1 shrink-0 bg-heritage" aria-hidden /> */}
+                          #{item.oem}
                         </Link>
                         <WishlistButton productId={item.partId} size="sm" />
                       </div>
 
-                      {/* Product Image Stage */}
                       <Link
                         href={`/parts/${item.partId}`}
-                        className="relative mt-2.5 aspect-[4/3] w-full rounded-control bg-well/40 p-2 overflow-hidden flex items-center justify-center border border-line/60"
+                        className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
                       >
                         {item.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={item.img}
-                            alt={item.name}
-                            className="h-full w-full object-contain"
-                          />
+                          <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
                         ) : (
                           <PartOemBadge oem={item.oem} name={item.name} />
                         )}
                       </Link>
 
-                      {/* Title & Description */}
-                      <Link href={`/parts/${item.partId}`} className="block mt-2.5">
-                        <h3 className="text-[14px] font-semibold text-ink line-clamp-1 leading-snug">
-                          {item.name}
-                        </h3>
+                      <Link href={`/parts/${item.partId}`} className="mt-3 block">
+                        <h3 className="line-clamp-1 text-[14.5px] font-medium leading-5 text-ink">{item.name}</h3>
                       </Link>
-                      <p className="mt-1 text-[12px] text-mute line-clamp-2 leading-relaxed">
-                        {item.description}
+                      <p className="mt-1 line-clamp-2 text-[12.5px] leading-5 text-mute">{item.description}</p>
+
+                      <p className="mt-2.5 flex items-center gap-1 truncate text-[12px] text-stock">
+                        <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">Fits {bike.name}</span>
                       </p>
 
-                      {/* Fitment Status */}
-                      <div className="mt-2.5 text-[11px] text-stock font-medium">
-                        <span className="truncate">Compatible for {bike.name}</span>
-                      </div>
-                    </div>
-
-                    {/* Pricing & Add to Bag */}
-                    <div className="mt-4 pt-3 border-t border-line/70">
-                      <div className="flex items-baseline flex-wrap gap-2">
-                        <span className="text-[18px] font-bold text-ink">{inr(item.price)}</span>
-                        <span className="text-[13px] text-mute line-through">
-                          {inr(item.mrp)}
-                        </span>
-                        {item.mrp > item.price && (
-                          <span className="text-[12px] font-semibold text-stock">
-                            save {item.discountPct}% upto {inr(item.mrp - item.price)}
+                      <div className="mt-auto flex items-end justify-between gap-3 border-t border-line/70 pt-3">
+                        <div className="min-w-0">
+                          <span className="block text-[21px] font-semibold leading-6 tracking-tight text-ink">
+                            {inr(item.price)}
                           </span>
-                        )}
-                      </div>
-
-                      <button
-                        onClick={() =>
-                          add({
-                            id: item.partId,
-                            name: item.name,
-                            price: item.price,
-                            img: item.img,
-                            oem: item.oem,
-                          })
-                        }
-                        className={`w-full h-10 mt-2.5 text-[13px] font-semibold gap-2 cursor-pointer inline-flex items-center justify-center rounded-control transition-colors ${
-                          isInCart(item.partId)
-                            ? "bg-stock text-white hover:bg-stock/90"
-                            : "btn-primary"
-                        }`}
-                      >
-                        {isInCart(item.partId) ? (
-                          <>
-                            <Check className="size-3.5" />
-                            <span>Added to Bag</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag className="size-3.5" />
-                            <span>Add to Bag</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              {/* Mobile Product List (Amazon-style horizontal card) */}
-              <div className="md:hidden space-y-2.5">
-                {sortedParts.slice(0, mobileVisibleCount).map((item) => (
-                  <article
-                    key={item.id}
-                    className="card card-hover overflow-hidden flex items-stretch"
-                  >
-                    {/* Left Side: Full-height Image */}
-                    <Link
-                      href={`/parts/${item.partId}`}
-                      className="relative w-28 sm:w-32 shrink-0 bg-well/40 border-r border-line/60 p-2 flex items-center justify-center overflow-hidden"
-                    >
-                      {item.img ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={item.img}
-                          alt={item.name}
-                          className="h-full w-full max-h-36 object-contain"
-                        />
-                      ) : (
-                        <PartOemBadge oem={item.oem} name={item.name} />
-                      )}
-                    </Link>
-
-                    {/* Right Side: 1. OEM, 2. Name, 3. Fits, 4. Price, 5. Ready to Dispatch & Add */}
-                    <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between gap-1.5">
-                      <div className="space-y-1">
-                        {/* 1. OEM */}
-                        <div className="flex items-center justify-between gap-1.5">
-                          <Link
-                            href={`/parts/${item.partId}`}
-                            className="part-ref text-[11px] truncate hover:underline"
-                          >
-                            OEM #{item.oem}
-                          </Link>
-                          <WishlistButton productId={item.partId} size="sm" />
+                          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                            <span className="text-mute line-through">{inr(item.mrp)}</span>
+                            {item.mrp > item.price && (
+                              <span className="text-stock">
+                                {item.discountPct}% off, save {inr(item.mrp - item.price)}
+                              </span>
+                            )}
+                          </p>
                         </div>
-
-                        {/* 2. Name */}
-                        <Link href={`/parts/${item.partId}`} className="block">
-                          <h4 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
-                            {item.name}
-                          </h4>
-                        </Link>
-
-                        {/* 3. Fits */}
-                        <p className="text-[12px] text-stock font-medium flex items-center gap-1 truncate">
-                          <Check className="size-3.5 shrink-0" />
-                          <span className="truncate">Fits {bike.name}</span>
-                        </p>
-
-                        {/* 4. Price */}
-                        <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
-                          <span className="text-[16.5px] font-bold text-ink">{inr(item.price)}</span>
-                          {item.mrp > item.price && (
-                            <span className="font-mono text-[12px] text-mute line-through">
-                              {inr(item.mrp)}
-                            </span>
-                          )}
-                          {item.discountPct > 0 && (
-                            <span className="rounded bg-stock/10 px-1 py-0.5 font-mono text-[10.5px] font-semibold text-stock">
-                              {item.discountPct}% OFF
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 5. Ready to Dispatch & Add Button */}
-                      <div className="pt-1.5 mt-0.5 border-t border-line/60 flex items-center justify-between gap-2">
-                        <p className="font-mono text-[11px] text-stock flex items-center gap-1 truncate">
-                          <Truck className="size-3 text-stock shrink-0" />
-                          <span className="truncate">Ready to Dispatch</span>
-                        </p>
-
                         <button
                           onClick={() =>
                             add({
@@ -587,75 +448,169 @@ export function BikeCatalog({
                               price: item.price,
                               img: item.img,
                               oem: item.oem,
-                              subtext: item.description || item.fitmentLabel,
                             })
                           }
-                          className={`h-8 px-3 text-[12px] font-semibold shrink-0 cursor-pointer inline-flex items-center justify-center rounded-control gap-1 transition-colors ${
-                            isInCart(item.partId)
-                              ? "bg-stock text-white hover:bg-stock/90"
-                              : "btn-primary"
+                          className={`btn-add shrink-0 cursor-pointer transition-colors ${
+                            inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
                           }`}
+                          aria-label={`Add ${item.name} to bag`}
                         >
-                          {isInCart(item.partId) ? (
+                          {inCart ? (
                             <>
-                              <Check className="size-3" /> Added
+                              <Check className="size-3.5" />
+                              <span>Added</span>
                             </>
                           ) : (
                             <>
-                              <Plus className="size-3" /> Add
+                              <ShoppingBag className="size-3.5" />
+                              <span>Add</span>
                             </>
                           )}
                         </button>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+              </div>
 
-                {/* Mobile Progress Bar & Load Next */}
-                <div className="pt-4 text-center space-y-3">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="h-1.5 w-24 rounded-full bg-well overflow-hidden">
+              {/* Mobile list */}
+              <div className="space-y-2.5 md:hidden">
+                {sortedParts.slice(0, mobileVisibleCount).map((item) => {
+                  const inCart = isInCart(item.partId);
+                  return (
+                    <article key={item.id} className="card card-hover flex items-stretch overflow-hidden">
+                      <Link
+                        href={`/parts/${item.partId}`}
+                        className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-gradient-to-b from-canvas to-well/70 p-2 sm:w-32"
+                      >
+                        {item.img ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={item.img} alt={item.name} className="h-full max-h-36 w-full object-contain" />
+                        ) : (
+                          <PartOemBadge oem={item.oem} name={item.name} />
+                        )}
+                      </Link>
+
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <Link
+                              href={`/parts/${item.partId}`}
+                              className="flex min-w-0 items-center gap-1.5 truncate text-[11.5px] text-mute"
+                            >
+                              {/* <span className="size-1 shrink-0 bg-heritage" aria-hidden /> */}
+                              #{item.oem}
+                            </Link>
+                            <WishlistButton productId={item.partId} size="sm" />
+                          </div>
+
+                          <Link href={`/parts/${item.partId}`} className="block">
+                            <h4 className="line-clamp-2 text-[14.5px] font-medium leading-5 text-ink">{item.name}</h4>
+                          </Link>
+
+                          <p className="flex items-center gap-1 truncate text-[12px] text-stock">
+                            <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
+                            <span className="truncate">Fits {bike.name}</span>
+                          </p>
+
+                          <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
+                            <span  className="text-[19px] font-semibold leading-6 tracking-tight text-ink">
+                              {inr(item.price)}
+                            </span>
+                            {item.mrp > item.price && (
+                              <span className="text-[12px] text-mute line-through">{inr(item.mrp)}</span>
+                            )}
+                            {item.discountPct > 0 && (
+                              <span className="text-[12px] text-stock">{item.discountPct}% off</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
+                          <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-stock">
+                            <Truck className="size-3.5 shrink-0" strokeWidth={1.5} />
+                            <span className="truncate">Ready to dispatch</span>
+                          </p>
+
+                          <button
+                            onClick={() =>
+                              add({
+                                id: item.partId,
+                                name: item.name,
+                                price: item.price,
+                                img: item.img,
+                                oem: item.oem,
+                                subtext: item.description || item.fitmentLabel,
+                              })
+                            }
+                            className={`btn-add shrink-0 cursor-pointer transition-colors ${
+                              inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
+                            }`}
+                            aria-label={`Add ${item.name} to bag`}
+                          >
+                            {inCart ? (
+                              <>
+                                <Check className="size-3.5" />
+                                <span>Added</span>
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="size-3.5" />
+                                <span>Add</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {/* Progress and load more */}
+                <div className="space-y-3 pt-4 text-center">
+                  <div className="flex items-center justify-center gap-3">
+                    <div className="h-px w-24 overflow-hidden bg-line">
                       <div
-                        className="h-full bg-ink rounded-full"
+                        className="h-full bg-heritage"
                         style={{
-                          width: `${Math.min(
-                            100,
-                            (mobileVisibleCount / sortedParts.length) * 100
-                          )}%`,
+                          width: `${Math.min(100, (mobileVisibleCount / sortedParts.length) * 100)}%`,
                         }}
                       />
                     </div>
-                    <span className="text-[12px] text-mute">
-                      Showing {Math.min(mobileVisibleCount, sortedParts.length)} of {sortedParts.length} parts
+                    <span className="text-[12.5px] text-mute">
+                      {Math.min(mobileVisibleCount, sortedParts.length)} of {sortedParts.length} parts
                     </span>
                   </div>
 
                   {mobileVisibleCount < sortedParts.length && (
                     <button
                       onClick={() => setMobileVisibleCount((prev) => prev + 10)}
-                      className="btn-secondary w-full h-11 text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-[13px]"
                     >
-                      <span>Load Next 10 Parts</span>
-                      <ChevronDown className="size-4" />
+                      <span>Show 10 more</span>
+                      <ChevronDown className="size-4" strokeWidth={1.5} />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Desktop & Tablet Pagination */}
-              <div className="hidden md:flex items-center justify-between border-t border-line pt-5 text-[12px] text-mute">
+              {/* Tablet and desktop pagination */}
+              <div className="hidden items-center justify-between border-t border-line pt-5 text-[12.5px] text-mute md:flex">
                 <span>
-                  Showing {(currentPage - 1) * pageSize + 1} to{" "}
-                  {Math.min(currentPage * pageSize, sortedParts.length)} of {sortedParts.length}{" "}
-                  Parts (Page {currentPage} of {totalPages})
+                  {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, sortedParts.length)} of{" "}
+                  {sortedParts.length} parts
+                  <span className="ml-2 text-mute/70">
+                    Page {currentPage} of {totalPages}
+                  </span>
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink disabled:opacity-40 disabled:hover:border-line cursor-pointer"
+                    aria-label="Previous page"
+                    className="grid size-8 cursor-pointer place-items-center rounded-control border border-line bg-canvas text-mute transition-colors hover:border-ink hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-mute"
                   >
-                    &lt;
+                    <ChevronLeft className="size-4" strokeWidth={1.5} />
                   </button>
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum = i + 1;
@@ -666,7 +621,8 @@ export function BikeCatalog({
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`grid size-8 place-items-center rounded-control font-semibold cursor-pointer ${
+                        aria-current={currentPage === pageNum ? "page" : undefined}
+                        className={`grid size-8 cursor-pointer place-items-center rounded-control text-[13px] transition-colors ${
                           currentPage === pageNum
                             ? "bg-ink text-white"
                             : "border border-line bg-canvas text-mute hover:border-ink hover:text-ink"
@@ -679,9 +635,10 @@ export function BikeCatalog({
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="grid size-8 place-items-center rounded-control border border-line bg-canvas text-mute hover:border-ink disabled:opacity-40 disabled:hover:border-line cursor-pointer"
+                    aria-label="Next page"
+                    className="grid size-8 cursor-pointer place-items-center rounded-control border border-line bg-canvas text-mute transition-colors hover:border-ink hover:text-ink disabled:opacity-40 disabled:hover:border-line disabled:hover:text-mute"
                   >
-                    &gt;
+                    <ChevronRight className="size-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
@@ -690,44 +647,38 @@ export function BikeCatalog({
         </div>
       </div>
 
-      {/* 4. Mobile & Tablet Filter Drawer / Sheet */}
+      {/* 4. Mobile and tablet filter drawer */}
       {isFilterDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="dialog" aria-modal="true">
-          <div
-            className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsFilterDrawerOpen(false)}
-          />
+        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+          <div className="fixed inset-0 bg-ink/40" onClick={() => setIsFilterDrawerOpen(false)} />
 
           <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div className="w-screen max-w-sm bg-canvas shadow-2xl flex flex-col border-l border-line">
+            <div className="flex w-screen max-w-sm flex-col border-l border-line bg-canvas">
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="size-4 text-heritage" />
-                  <h3 className="text-[16px] font-semibold text-ink">Catalog Filters</h3>
-                </div>
+                <h3 className="--font-fraunces text-[20px] font-medium tracking-[-0.01em] text-ink">
+                  Filters
+                </h3>
                 <button
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink cursor-pointer"
+                  aria-label="Close filters"
+                  className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
                   <X className="size-4" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-5">
-                {/* Major Assembly */}
+              <div className="flex-1 space-y-5 overflow-y-auto p-5">
+                {/* Assembly */}
                 <div>
-                  <h4 className="text-[13px] text-ink font-semibold mb-2">Major Assembly</h4>
-                  <div className="space-y-2 text-[13px]">
+                  <h4 className="mb-2 text-[13px] font-medium text-ink">Assembly</h4>
+                  <div className="space-y-2.5 text-[14px]">
                     {bike.assemblies
                       .filter((a) => a.id !== "all")
                       .map((asm) => {
                         const count = assemblyCounts[asm.id] ?? asm.count;
                         return (
-                          <label
-                            key={asm.id}
-                            className="flex items-center justify-between text-mute cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
+                          <label key={asm.id} className="flex cursor-pointer items-center justify-between text-mute">
+                            <span className="flex items-center gap-2.5">
                               <input
                                 type="checkbox"
                                 checked={selectedAssembly === asm.id}
@@ -735,7 +686,7 @@ export function BikeCatalog({
                                   setSelectedAssembly(selectedAssembly === asm.id ? "all" : asm.id);
                                   setCurrentPage(1);
                                 }}
-                                className="size-4 accent-heritage rounded"
+                                className="size-4 rounded accent-heritage"
                               />
                               {asm.name}
                             </span>
@@ -746,10 +697,10 @@ export function BikeCatalog({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-line/60">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[13px] text-ink font-semibold">Max Price</span>
-                    <span className="text-[13px] font-semibold text-ink">{inr(priceMax)}</span>
+                <div className="border-t border-line pt-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[13px] font-medium text-ink">Max price</span>
+                    <span className="text-[13px] text-ink">{inr(priceMax)}</span>
                   </div>
                   <input
                     type="range"
@@ -758,23 +709,21 @@ export function BikeCatalog({
                     step={250}
                     value={priceMax}
                     onChange={(e) => setPriceMax(Number(e.target.value))}
+                    aria-label="Maximum price"
                     className="w-full accent-heritage"
                   />
                 </div>
               </div>
 
-              <div className="border-t border-line p-4 bg-offset flex gap-2">
-                <button
-                  onClick={resetFilters}
-                  className="btn-secondary flex-1 h-11 text-[13px] font-medium cursor-pointer"
-                >
+              <div className="flex gap-2 border-t border-line bg-offset p-4">
+                <button onClick={resetFilters} className="btn-secondary h-11 flex-1 cursor-pointer text-[13px]">
                   Reset
                 </button>
                 <button
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="btn-primary flex-1 h-11 text-[13px] font-medium cursor-pointer"
+                  className="btn-primary h-11 flex-1 cursor-pointer text-[13px]"
                 >
-                  Apply Filters
+                  Show {sortedParts.length} {sortedParts.length === 1 ? "part" : "parts"}
                 </button>
               </div>
             </div>
