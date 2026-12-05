@@ -426,7 +426,7 @@ export function Hero() {
               aria-hidden
             />
             <h1
-              className="hero-rise text-ink text-balance --font-fraunces !font-[500] !tracking-[-0.025em] !text-[40px] !leading-[1.04] md:!text-[58px] lg:!text-[clamp(2.5rem,min(3.9vw,6.8vh),3.9rem)]"
+              className="hero-rise text-ink text-balance font-[family-name:var(--font-heading)] !font-[500] !tracking-[-0.025em] !text-[40px] !leading-[1.04] md:!text-[58px] lg:!text-[clamp(2.5rem,min(3.9vw,6.8vh),3.9rem)]"
               style={delay(200)}
             >
               Genuine Royal Enfield OEM Spare Parts{" "}
@@ -537,14 +537,14 @@ export function Hero() {
               </div>
             </div>
 
-            <p className="--font-fraunces absolute left-1 top-2 text-[14px] italic text-mute md:left-3">
+            <p className="font-[family-name:var(--font-heading)] absolute left-1 top-2 text-[14px] italic text-mute md:left-3">
               OEM. <span className="not-italic text-ink">570443/D</span>
             </p>
 
             {/* Floating plaque */}
             <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[470px] items-end justify-between gap-5 rounded-[28px] bg-canvas/85 px-6 py-4 shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_34px_60px_-30px_rgba(0,0,0,0.55)] backdrop-blur-xl">
               <div className="min-w-0">
-                <p className="--font-fraunces truncate text-[18px] leading-6 text-ink">
+                <p className="font-[family-name:var(--font-heading)] truncate text-[18px] leading-6 text-ink">
                   Complete Clutch Assembly
                 </p>
                 <p className="mt-0.5 truncate text-[12px] text-mute">
@@ -552,8 +552,8 @@ export function Hero() {
                 </p>
               </div>
               <p className="shrink-0 text-right">
-                <span className="--font-fraunces block text-[11.5px] text-mute line-through">₹3,950</span>
-                <span className="--font-fraunces block text-[22px] leading-6 text-ink">₹3,800</span>
+                <span className="block text-[11.5px] text-mute line-through">₹3,950</span>
+                <span className="font-[family-name:var(--font-heading)] block text-[22px] leading-6 text-ink">₹3,800</span>
                 <span className="block text-[11.5px] text-stock">You save ₹150</span>
               </p>
             </div>
