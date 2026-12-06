@@ -407,7 +407,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   </p>
                   <div className="mt-auto flex items-end justify-between pt-3">
                     <p>
-                      <span className="block text-[20px] font-medium leading-6 tracking-tight">
+                      <span className="block font-sans text-[20px] font-bold leading-6 tracking-tight">
                         {inr(p.price)}
                       </span>
                       <span className="text-[10px] text-mute">Incl. GST</span>

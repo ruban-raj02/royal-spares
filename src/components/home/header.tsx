@@ -1,9 +1,8 @@
-
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   ShoppingBag,
@@ -17,6 +16,8 @@ import {
   LogOut,
   Package,
   CheckCircle2,
+  Clock,
+  ArrowUpRight,
 } from "lucide-react";
 
 import { useCart } from "@/components/cart";
@@ -38,11 +39,100 @@ const navItems: NavItem[] = [
     href: "/categories/brakes-hydraulics",
     prefix: "/categories",
   },
-  { name: "OEM part finder", href: "/#finder", prefix: "/#finder" },
   { name: "Guides", href: "/guides", prefix: "/guides" },
 ];
 
 const quickLinkIcons = [Bike, Package, Search, ScanLine, Package];
+
+const RECENT_SEARCHES_KEY = "royalspares_recent_searches";
+const POPULAR_SEARCHES = [
+  "Chain Sprocket Kit",
+  "Front Brake Pad",
+  "Oil Filter",
+  "Clutch Cable",
+];
+
+const normalize = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function scoreAndMatchParts(
+  items: Part[],
+  rawQuery: string,
+  activeBikeName?: string
+): Part[] {
+  const q = rawQuery.trim().toLowerCase();
+  const compactQ = normalize(rawQuery);
+  if (!q) return [];
+
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const bikeLower = activeBikeName?.toLowerCase();
+
+  const scored: { part: Part; score: number }[] = [];
+
+  for (const p of items) {
+    const nameLower = p.name.toLowerCase();
+    const oemLower = p.oem.toLowerCase();
+    const compactOem = normalize(p.oem);
+    const fitsLower = p.fits.toLowerCase();
+
+    let score = 0;
+
+    // 1. OEM matching (highest priority)
+    if (oemLower === q || (compactQ.length > 0 && compactOem === compactQ)) {
+      score += 100;
+    } else if (
+      oemLower.startsWith(q) ||
+      (compactQ.length > 0 && compactOem.startsWith(compactQ))
+    ) {
+      score += 80;
+    } else if (
+      oemLower.includes(q) ||
+      (compactQ.length > 0 && compactOem.includes(compactQ))
+    ) {
+      score += 65;
+    }
+
+    // 2. Part name (p.name) matching: exact, phrase, or multi-word token match
+    if (nameLower === q) {
+      score += 90;
+    } else if (nameLower.startsWith(q)) {
+      score += 70;
+    } else if (nameLower.includes(q)) {
+      score += 55;
+    } else if (
+      tokens.length > 1 &&
+      tokens.every((t) => nameLower.includes(t))
+    ) {
+      score += 45;
+    }
+
+    if (score === 0) continue;
+
+    // 3. Slight boost when part fits currently selected bike
+    if (bikeLower && fitsLower.includes(bikeLower)) {
+      score += 10;
+    }
+
+    scored.push({ part: p, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((entry) => entry.part);
+}
+
+function mergeUniqueParts(primary: Part[], secondary: Part[]): Part[] {
+  const seen = new Set<string>();
+  const merged: Part[] = [];
+
+  for (const item of [...primary, ...secondary]) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+}
 
 export function Logo() {
   return (
@@ -61,11 +151,16 @@ export function Logo() {
 
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const { count, setIsOpen } = useCart();
 
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+  const [isMobileSearchFocused, setIsMobileSearchFocused] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   const [isBikeModalOpen, setIsBikeModalOpen] = useState(false);
   const [activeBikeSlug, setActiveBikeSlug] = useState("classic-350");
@@ -82,10 +177,57 @@ export function Header() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<Part[]>([]);
+  const [totalMatches, setTotalMatches] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLDivElement>(null);
   const quickLinksRef = useRef<HTMLDivElement>(null);
   const lastScrollY = useRef(0);
+
+  const activeBike = bikes.find((b) => b.slug === activeBikeSlug);
+
+  // Load recent searches from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(RECENT_SEARCHES_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setRecentSearches(parsed.slice(0, 4));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const saveRecentSearch = useCallback((term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+
+    setRecentSearches((prev) => {
+      const next = [
+        clean,
+        ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, 4);
+
+      try {
+        localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const clearRecentSearches = () => {
+    setRecentSearches([]);
+    try {
+      localStorage.removeItem(RECENT_SEARCHES_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Account deletion toast
   useEffect(() => {
@@ -98,11 +240,7 @@ export function Header() {
 
       sessionStorage.removeItem("royalspares_flash_toast");
 
-      window.history.replaceState(
-        {},
-        document.title,
-        window.location.pathname
-      );
+      window.history.replaceState({}, document.title, window.location.pathname);
 
       const timer = setTimeout(() => {
         setToastMessage(null);
@@ -125,10 +263,11 @@ export function Header() {
         }
       });
 
-      const { data: authListener } =
-        supabase.auth.onAuthStateChange((_event, session) => {
+      const { data: authListener } = supabase.auth.onAuthStateChange(
+        (_event, session) => {
           setCurrentUser(session?.user ?? null);
-        });
+        }
+      );
 
       return () => {
         authListener?.subscription?.unsubscribe();
@@ -145,14 +284,11 @@ export function Header() {
 
       if (match && match[1]) {
         setActiveBikeSlug(match[1]);
-
         localStorage.setItem("royalspares_active_bike", match[1]);
-
         return;
       }
 
       const saved = localStorage.getItem("royalspares_active_bike");
-
       if (saved) {
         setActiveBikeSlug(saved);
       }
@@ -165,16 +301,9 @@ export function Header() {
 
     return () => {
       window.removeEventListener("storage", syncBike);
-      window.removeEventListener(
-        "bike-change",
-        syncBike as EventListener
-      );
+      window.removeEventListener("bike-change", syncBike as EventListener);
     };
   }, [pathname]);
-
-  const activeBike = bikes.find(
-    (b) => b.slug === activeBikeSlug
-  );
 
   const activeNavItems = navItems.map((item) =>
     item.prefix === "/bikes"
@@ -185,6 +314,7 @@ export function Header() {
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsMobileSearchFocused(false);
   }, [pathname]);
 
   // Close Quick Links on route change
@@ -229,39 +359,63 @@ export function Header() {
     };
   }, []);
 
-  // Search parts
+  // Search parts by OEM and part name (p.name), merging API + local catalog
   useEffect(() => {
-    if (!query.trim()) {
+    const trimmed = query.trim();
+    setHighlightedIndex(-1);
+
+    if (!trimmed) {
       setSearchResults([]);
+      setTotalMatches(0);
+      setIsSearching(false);
       return;
     }
 
-    const timer = setTimeout(() => {
-      fetch(
-        `/api/parts?q=${encodeURIComponent(
-          query.trim()
-        )}&limit=6&format=part`
-      )
-        .then((res) => res.json())
-        .then((json) => {
-          if (json.data && json.data.length > 0) {
-            setSearchResults(json.data);
-          } else {
-            const local = parts.filter(
-              (p) =>
-                p.name.toLowerCase().includes(query.toLowerCase()) ||
-                p.oem.toLowerCase().includes(query.toLowerCase()) ||
-                p.fits.toLowerCase().includes(query.toLowerCase())
-            );
+    const controller = new AbortController();
+    setIsSearching(true);
 
-            setSearchResults(local);
-          }
-        })
-        .catch(() => {});
+    const timer = setTimeout(async () => {
+      const localRanked = scoreAndMatchParts(
+        parts,
+        trimmed,
+        activeBike?.name
+      );
+
+      try {
+        const res = await fetch(
+          `/api/parts?q=${encodeURIComponent(
+            trimmed
+          )}&limit=15&format=part`,
+          { signal: controller.signal }
+        );
+        const json = await res.json();
+
+        const apiItems: Part[] = Array.isArray(json?.data) ? json.data : [];
+        const combined = mergeUniqueParts(apiItems, localRanked);
+        const ranked = scoreAndMatchParts(
+          combined,
+          trimmed,
+          activeBike?.name
+        );
+
+        setTotalMatches(ranked.length);
+        setSearchResults(ranked.slice(0, 6));
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setTotalMatches(localRanked.length);
+        setSearchResults(localRanked.slice(0, 6));
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
+      }
     }, 150);
 
-    return () => clearTimeout(timer);
-  }, [query]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, activeBike?.name]);
 
   // Close desktop search dropdown on outside click
   useEffect(() => {
@@ -271,16 +425,32 @@ export function Header() {
         !containerRef.current.contains(e.target as Node)
       ) {
         setIsFocused(false);
+        setHighlightedIndex(-1);
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // Close mobile search dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        mobileSearchRef.current &&
+        !mobileSearchRef.current.contains(e.target as Node)
+      ) {
+        setIsMobileSearchFocused(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -298,12 +468,57 @@ export function Header() {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setIsFocused(false);
+      setHighlightedIndex(-1);
+      return;
+    }
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!isFocused) setIsFocused(true);
+      if (searchResults.length === 0) return;
+      setHighlightedIndex((prev) =>
+        prev < searchResults.length - 1 ? prev + 1 : 0
+      );
+      return;
+    }
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (searchResults.length === 0) return;
+      setHighlightedIndex((prev) =>
+        prev > 0 ? prev - 1 : searchResults.length - 1
+      );
+      return;
+    }
+
+    if (e.key === "Enter" && query.trim()) {
+      e.preventDefault();
+      saveRecentSearch(query);
+
+      if (highlightedIndex >= 0 && searchResults[highlightedIndex]) {
+        const selected = searchResults[highlightedIndex];
+        setIsFocused(false);
+        setQuery("");
+        router.push(`/parts/${selected.id}`);
+        return;
+      }
+
+      setIsFocused(false);
+      router.push(`/parts?q=${encodeURIComponent(query.trim())}`);
+    }
+  };
+
+  const fitsActiveBike = (part: Part) => {
+    if (!activeBike?.name) return false;
+    return part.fits.toLowerCase().includes(activeBike.name.toLowerCase());
+  };
 
   return (
     <>
@@ -316,91 +531,213 @@ export function Header() {
       )}
 
       <header className="sticky top-0 z-40 border-b border-line bg-offset/80 backdrop-blur-xl">
-
         {/* SINGLE HEADER ROW */}
         <div className="shell flex h-14 items-center gap-4 lg:h-16 lg:gap-8">
-
           {/* Logo */}
           <Logo />
 
-          {/* Desktop Search - Original Size and Styling */}
+          {/* Desktop Search */}
           <div
             ref={containerRef}
             className="relative mx-auto hidden max-w-xl flex-1 md:block"
           >
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />
+              <Search
+                className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute"
+                aria-hidden
+              />
 
               <input
                 aria-label="Search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setIsFocused(true);
+                }}
                 onFocus={() => setIsFocused(true)}
+                onKeyDown={handleSearchKeyDown}
                 className="h-10 w-full rounded-[10px] border border-line bg-well pl-9 pr-8 text-[13px] outline-none placeholder:text-mute focus:border-ink focus:bg-canvas transition-colors"
                 placeholder="Search parts, bike model or OEM number (e.g. 570547/C, Chain Kit)…"
               />
 
               {query && (
                 <button
-                  onClick={() => setQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink"
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    setHighlightedIndex(-1);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink cursor-pointer"
                 >
                   <X className="size-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Desktop Search Dropdown Results */}
-            {isFocused && searchResults.length > 0 && (
-              <div className="absolute top-12 inset-x-0 rounded-card border border-line bg-canvas shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-2 py-1 text-[11px] font-medium text-mute">
-                  Matching Genuine Parts ({searchResults.length})
-                </div>
-
-                <ul className="space-y-1 mt-1">
-                  {searchResults.map((p) => (
-                    <li key={p.id}>
-                      <Link
-                        href={`/parts/${p.id}`}
-                        onClick={() => {
-                          setIsFocused(false);
-                          setQuery("");
-                        }}
-                        className="flex items-center justify-between p-2 rounded-control hover:bg-well transition-colors text-left"
+            {/* Desktop Search Dropdown: Empty Query (Recent + Popular) */}
+            {isFocused && !query.trim() && (
+              <div className="absolute top-12 inset-x-0 rounded-card border border-line bg-canvas shadow-xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3">
+                {recentSearches.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between px-1 pb-1.5">
+                      <span className="text-[11px] font-medium text-mute">
+                        Recently Searched
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearRecentSearches}
+                        className="text-[11px] font-medium text-heritage hover:underline cursor-pointer"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="size-9 rounded-md bg-white border border-line overflow-hidden p-0.5 shrink-0 flex items-center justify-center">
-                            {p.img ? (
-                              <img
-                                src={p.img}
-                                alt={p.name}
-                                className="h-full w-full object-contain"
-                              />
-                            ) : (
-                              <Package className="size-4 text-heritage" strokeWidth={2.8}/>
-                            )}
-                          </div>
+                        Clear All
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => setQuery(term)}
+                          className="inline-flex items-center gap-1.5 rounded-control border border-line bg-well px-2.5 py-1 text-[12px] text-ink hover:border-ink transition-colors cursor-pointer"
+                        >
+                          <Clock className="size-3 text-mute" />
+                          <span>{term}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-medium text-ink truncate">
-                              {p.name}
-                            </p>
+                <div>
+                  <div className="px-1 pb-1.5 text-[11px] font-medium text-mute">
+                    Popular Genuine Parts
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POPULAR_SEARCHES.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => setQuery(term)}
+                        className="rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] text-ink hover:bg-well transition-colors cursor-pointer"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
-                            <p className="text-[11px] text-mute truncate">
-                              OEM #{p.oem} · {p.fits}
-                            </p>
-                          </div>
-                        </div>
+            {/* Desktop Search Dropdown: Active Query */}
+            {isFocused && query.trim() && (
+              <div className="absolute top-12 inset-x-0 rounded-card border border-line bg-canvas shadow-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                {isSearching && searchResults.length === 0 ? (
+                  <div className="px-3 py-4 text-center text-[12px] text-mute">
+                    Searching OEM &amp; part names…
+                  </div>
+                ) : searchResults.length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium text-mute">
+                      <span>
+                        Matching Genuine Parts ({totalMatches})
+                      </span>
+                      <span>↑↓ Navigate · Enter</span>
+                    </div>
 
-                        <div className="text-right shrink-0 pl-2">
-                          <p className="text-[13px] font-semibold text-ink">
-                            {inr(p.price)}
-                          </p>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                    <ul className="space-y-1 mt-1">
+                      {searchResults.map((p, idx) => {
+                        const isHighlighted = idx === highlightedIndex;
+                        const compatible = fitsActiveBike(p);
+
+                        return (
+                          <li key={p.id}>
+                            <Link
+                              href={`/parts/${p.id}`}
+                              onMouseEnter={() => setHighlightedIndex(idx)}
+                              onClick={() => {
+                                saveRecentSearch(query);
+                                setIsFocused(false);
+                                setQuery("");
+                              }}
+                              className={`flex items-center justify-between p-2 rounded-control transition-colors text-left ${
+                                isHighlighted ? "bg-well" : "hover:bg-well"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="size-9 rounded-md bg-white border border-line overflow-hidden p-0.5 shrink-0 flex items-center justify-center">
+                                  {p.img ? (
+                                    <img
+                                      src={p.img}
+                                      alt={p.name}
+                                      className="h-full w-full object-contain"
+                                    />
+                                  ) : (
+                                    <Package
+                                      className="size-4 text-heritage"
+                                      strokeWidth={2.8}
+                                    />
+                                  )}
+                                </div>
+
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="text-[13px] font-medium text-ink truncate">
+                                      {p.name}
+                                    </p>
+
+                                    {compatible && activeBike && (
+                                      <span className="shrink-0 rounded bg-stock/10 px-1.5 py-0.5 text-[10px] font-medium text-stock">
+                                        Fits {activeBike.name}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <p className="text-[11px] text-mute truncate">
+                                    OEM #{p.oem} · {p.fits}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="text-right shrink-0 pl-2">
+                                <p className="font-sans text-[13px] font-bold text-ink">
+                                  {inr(p.price)}
+                                </p>
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    {totalMatches > searchResults.length && (
+                      <div className="mt-1.5 border-t border-line pt-1.5">
+                        <Link
+                          href={`/parts?q=${encodeURIComponent(query.trim())}`}
+                          onClick={() => {
+                            saveRecentSearch(query);
+                            setIsFocused(false);
+                          }}
+                          className="flex items-center justify-between rounded-control px-2.5 py-1.5 text-[12px] font-medium text-heritage hover:bg-well transition-colors"
+                        >
+                          <span>
+                            View all {totalMatches} matching parts
+                          </span>
+                          <ArrowUpRight className="size-3.5" />
+                        </Link>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="px-3 py-4 text-center space-y-1">
+                    <p className="text-[13px] font-medium text-ink">
+                      No matching OEM or part name for &ldquo;{query.trim()}
+                      &rdquo;
+                    </p>
+                    <p className="text-[11px] text-mute">
+                      Try an OEM number (e.g. 570547/C) or shorter part keyword
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -412,9 +749,7 @@ export function Header() {
           >
             <button
               type="button"
-              onClick={() =>
-                setIsQuickLinksOpen(!isQuickLinksOpen)
-              }
+              onClick={() => setIsQuickLinksOpen(!isQuickLinksOpen)}
               aria-expanded={isQuickLinksOpen}
               className="flex items-center gap-1.5 px-2 py-2 text-[12px] font-medium text-ink hover:text-heritage transition-colors cursor-pointer"
             >
@@ -430,7 +765,6 @@ export function Header() {
             {/* Dropdown */}
             {isQuickLinksOpen && (
               <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-card border border-line bg-canvas p-2 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-
                 {activeNavItems.map((item, index) => {
                   const isActive =
                     item.prefix && item.prefix !== "/#finder"
@@ -470,13 +804,16 @@ export function Header() {
 
           {/* RIGHT ACTION ICONS */}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-
             {/* Select Bike Desktop Trigger */}
             <button
+              type="button"
               onClick={() => setIsBikeModalOpen(true)}
               className="hidden sm:flex items-center gap-1.5 rounded-control border border-line bg-well px-3 py-1.5 text-[12px] font-medium text-ink hover:border-ink cursor-pointer"
             >
-              <Bike className="size-3.5 text-heritage" strokeWidth={2.8}/>
+              <Bike
+                className="size-3.5 text-heritage"
+                strokeWidth={2.8}
+              />
 
               <span>{activeBike?.name || "Select Bike"}</span>
 
@@ -499,12 +836,15 @@ export function Header() {
               >
                 <div className="size-6 rounded-full bg-heritage text-white text-[10px] font-bold flex items-center justify-center">
                   {currentUser.user_metadata?.full_name
-                    ? currentUser.user_metadata.full_name.slice(0, 2).toUpperCase()
+                    ? currentUser.user_metadata.full_name
+                        .slice(0, 2)
+                        .toUpperCase()
                     : currentUser.email?.slice(0, 2).toUpperCase() || "RE"}
                 </div>
 
                 <span className="max-w-[100px] truncate">
-                  {currentUser.user_metadata?.full_name?.split(" ")[0] || "Garage"}
+                  {currentUser.user_metadata?.full_name?.split(" ")[0] ||
+                    "Garage"}
                 </span>
               </Link>
             ) : (
@@ -519,13 +859,14 @@ export function Header() {
 
             {/* Shopping Bag */}
             <button
+              type="button"
               onClick={() => setIsOpen(true)}
               aria-label={`Bag, ${count} items`}
               className="relative grid size-10 place-items-center cursor-pointer text-ink hover:text-heritage transition-colors"
             >
               <ShoppingBag className="size-5" />
 
-              {count > 0 && (
+              {mounted && count > 0 && (
                 <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-heritage text-[10px] font-medium text-white">
                   {count}
                 </span>
@@ -540,7 +881,9 @@ export function Header() {
                 className="grid size-8 place-items-center rounded-full bg-heritage text-[11px] font-medium text-white lg:hidden"
               >
                 {currentUser.user_metadata?.full_name
-                  ? currentUser.user_metadata.full_name.slice(0, 2).toUpperCase()
+                  ? currentUser.user_metadata.full_name
+                      .slice(0, 2)
+                      .toUpperCase()
                   : currentUser.email?.slice(0, 2).toUpperCase() || "RS"}
               </Link>
             ) : (
@@ -555,18 +898,15 @@ export function Header() {
 
             {/* Hamburger - Mobile and Tablet */}
             <button
-              onClick={() =>
-                setIsMobileMenuOpen(!isMobileMenuOpen)
-              }
+              type="button"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="grid size-9 place-items-center text-ink md:hidden cursor-pointer rounded-lg hover:bg-well transition-colors"
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
             >
               <div className="w-4 h-3.5 flex flex-col justify-between">
                 <span
                   className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
-                    isMobileMenuOpen
-                      ? "rotate-45 translate-y-[6px]"
-                      : ""
+                    isMobileMenuOpen ? "rotate-45 translate-y-[6px]" : ""
                   }`}
                 />
 
@@ -578,9 +918,7 @@ export function Header() {
 
                 <span
                   className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
-                    isMobileMenuOpen
-                      ? "-rotate-45 -translate-y-[6px]"
-                      : ""
+                    isMobileMenuOpen ? "-rotate-45 -translate-y-[6px]" : ""
                   }`}
                 />
               </div>
@@ -588,13 +926,11 @@ export function Header() {
           </div>
         </div>
 
-        {/* MOBILE SEARCH - Original Design */}
-        <div className="md:hidden">
+        {/* MOBILE SEARCH */}
+        <div ref={mobileSearchRef} className="md:hidden">
           <div
             className={`overflow-hidden transition-all duration-300 ease-in-out ${
-              mobileCollapsed
-                ? "max-h-0 opacity-0"
-                : "max-h-12 opacity-100"
+              mobileCollapsed ? "max-h-0 opacity-0" : "max-h-12 opacity-100"
             }`}
           >
             {/* Delivery strip */}
@@ -602,38 +938,195 @@ export function Header() {
 
           <div className="shell py-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />
+              <Search
+                className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute"
+                aria-hidden
+              />
 
               <input
                 aria-label="Search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setIsMobileSearchFocused(true);
+                }}
+                onFocus={() => setIsMobileSearchFocused(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && query.trim()) {
+                    e.preventDefault();
+                    saveRecentSearch(query);
+                    setIsMobileSearchFocused(false);
+                    router.push(`/parts?q=${encodeURIComponent(query.trim())}`);
+                  }
+                }}
                 className="h-10 w-full rounded-control border border-line bg-canvas pl-9 pr-10 text-sm outline-none placeholder:text-mute focus:border-ink"
                 placeholder="Search parts, bike model or OEM…"
               />
 
-              <ScanLine className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-mute" aria-hidden />
+              {query ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink"
+                >
+                  <X className="size-4" />
+                </button>
+              ) : (
+                <ScanLine
+                  className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-mute"
+                  aria-hidden
+                />
+              )}
             </div>
 
-            {/* Mobile Search Results */}
-            {query.trim() && searchResults.length > 0 && (
-              <div className="mt-2 rounded-card border border-line bg-canvas shadow-lg p-2">
-                {searchResults.slice(0, 3).map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/parts/${p.id}`}
-                    onClick={() => setQuery("")}
-                    className="flex items-center justify-between py-2 border-b border-line/50 last:border-none"
-                  >
-                    <span className="text-[13px] font-medium text-ink truncate">
-                      {p.name}
-                    </span>
+            {/* Mobile Empty Query Quick Chips (Recently Searched + Clear All + Popular) */}
+            {isMobileSearchFocused && !query.trim() && (
+              <div className="mt-2 rounded-card border border-line bg-canvas shadow-lg p-3 space-y-3">
+                {recentSearches.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between pb-1.5">
+                      <span className="text-[11px] font-medium text-mute">
+                        Recently Searched
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearRecentSearches}
+                        className="text-[11px] font-medium text-heritage hover:underline cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => setQuery(term)}
+                          className="inline-flex items-center gap-1 rounded-control border border-line bg-well px-2.5 py-1 text-[12px] text-ink"
+                        >
+                          <Clock className="size-3 text-mute" />
+                          <span>{term}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                    <span className="text-[13px] font-semibold text-ink shrink-0 ml-2">
-                      {inr(p.price)}
-                    </span>
-                  </Link>
-                ))}
+                <div>
+                  <div className="pb-1.5 text-[11px] font-medium text-mute">
+                    Popular Genuine Parts
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POPULAR_SEARCHES.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => setQuery(term)}
+                        className="rounded-control border border-line bg-canvas px-2.5 py-1 text-[12px] text-ink"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Search Results with Part Image (like Desktop) */}
+            {query.trim() && isMobileSearchFocused && (
+              <div className="mt-2 rounded-card border border-line bg-canvas shadow-lg p-2">
+                {isSearching && searchResults.length === 0 ? (
+                  <p className="py-3 text-center text-[12px] text-mute">
+                    Searching OEM &amp; part names…
+                  </p>
+                ) : searchResults.length > 0 ? (
+                  <>
+                    <div className="px-2 py-1 text-[11px] font-medium text-mute">
+                      Matching Genuine Parts ({totalMatches})
+                    </div>
+
+                    <ul className="space-y-1 mt-1">
+                      {searchResults.slice(0, 4).map((p) => {
+                        const compatible = fitsActiveBike(p);
+
+                        return (
+                          <li key={p.id}>
+                            <Link
+                              href={`/parts/${p.id}`}
+                              onClick={() => {
+                                saveRecentSearch(query);
+                                setIsMobileSearchFocused(false);
+                                setQuery("");
+                              }}
+                              className="flex items-center justify-between p-2 rounded-control hover:bg-well transition-colors text-left"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="size-10 rounded-md bg-white border border-line overflow-hidden p-0.5 shrink-0 flex items-center justify-center">
+                                  {p.img ? (
+                                    <img
+                                      src={p.img}
+                                      alt={p.name}
+                                      className="h-full w-full object-contain"
+                                    />
+                                  ) : (
+                                    <Package
+                                      className="size-4 text-heritage"
+                                      strokeWidth={2.8}
+                                    />
+                                  )}
+                                </div>
+
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="text-[13px] font-medium text-ink truncate">
+                                      {p.name}
+                                    </p>
+
+                                    {compatible && activeBike && (
+                                      <span className="shrink-0 rounded bg-stock/10 px-1.5 py-0.5 text-[10px] font-medium text-stock">
+                                        Fits {activeBike.name}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <p className="text-[11px] text-mute truncate">
+                                    OEM #{p.oem} · {p.fits}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="text-right shrink-0 pl-2">
+                                <p className="font-sans text-[13px] font-bold text-ink">
+                                  {inr(p.price)}
+                                </p>
+                              </div>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    {totalMatches > 4 && (
+                      <Link
+                        href={`/parts?q=${encodeURIComponent(query.trim())}`}
+                        onClick={() => {
+                          saveRecentSearch(query);
+                          setIsMobileSearchFocused(false);
+                        }}
+                        className="mt-1.5 flex items-center justify-between px-2.5 py-2 border-t border-line text-[12px] font-medium text-heritage"
+                      >
+                        <span>View all {totalMatches} matching parts</span>
+                        <ArrowUpRight className="size-3.5" />
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <p className="py-3 text-center text-[12px] text-mute">
+                    No matching OEM or part name for &ldquo;{query.trim()}
+                    &rdquo;
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -650,7 +1143,6 @@ export function Header() {
       >
         <div className="space-y-6 pt-2">
           <nav className="flex flex-col space-y-3 text-[17px] font-semibold text-ink">
-
             {/* Home */}
             <Link
               href="/"
@@ -686,7 +1178,10 @@ export function Header() {
               className="flex items-center justify-between py-3 border-b border-line/60"
             >
               <span className="flex items-center gap-3">
-                <Search className="size-5 text-heritage" strokeWidth={2.8}/>
+                <Search
+                  className="size-5 text-heritage"
+                  strokeWidth={2.8}
+                />
                 Search Parts
               </span>
 
@@ -695,6 +1190,7 @@ export function Header() {
 
             {/* Shopping Bag */}
             <button
+              type="button"
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 setIsOpen(true);
@@ -727,7 +1223,8 @@ export function Header() {
                 >
                   <span className="flex items-center gap-3">
                     <User className="size-5 text-heritage" />
-                    {currentUser.user_metadata?.full_name || "Account & Garage"}
+                    {currentUser.user_metadata?.full_name ||
+                      "Account & Garage"}
                   </span>
 
                   <ChevronRight className="size-4 text-mute" />

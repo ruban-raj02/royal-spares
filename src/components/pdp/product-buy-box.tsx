@@ -108,17 +108,19 @@ export function ProductBuyBox({ part }: { part: Part }) {
       {/* Pricing */}
       <div className="border-y border-line py-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-[34px] --font-fraunces font-medium leading-none tracking-tight text-ink">
+          <span className="font-sans text-[34px] font-bold leading-none tracking-tight text-ink">
             {inr(part.price)}
           </span>
-          <span className="text-[15px] text-mute line-through">{inr(part.mrp)}</span>
+          <span className="font-sans text-[15px] font-bold text-mute line-through">{inr(part.mrp)}</span>
           <span className="text-[13px] text-stock">
-            {part.discountPct}% off, save {inr(part.saveAmount)}
+            {part.discountPct}% off, save <span className="font-sans font-bold">{inr(part.saveAmount)}</span>
           </span>
         </div>
         <p className="mt-1.5 text-[12px] leading-5 text-mute">
           {part.taxNote}{" "}
-          <span className="text-mute/80">(Incl. 18% GST: ₹{part.gstAmount})</span>
+          <span className="text-mute/80">
+            (Incl. 18% GST: <span className="font-sans font-bold">₹{part.gstAmount}</span>)
+          </span>
         </p>
       </div>
 
@@ -167,13 +169,15 @@ export function ProductBuyBox({ part }: { part: Part }) {
               <>
                 <Check className="size-4" />
                 <span>
-                  In bag ({qtyInCart}) · Add +{qty} ({inr(part.price * qty)})
+                  In bag ({qtyInCart}) · Add +{qty} (<span className="font-sans font-bold">{inr(part.price * qty)}</span>)
                 </span>
               </>
             ) : (
               <>
                 <ShoppingBag className="size-4" strokeWidth={1.5} />
-                <span>Add to bag · {inr(part.price * qty)}</span>
+                <span>
+                  Add to bag · <span className="font-sans font-bold">{inr(part.price * qty)}</span>
+                </span>
               </>
             )}
           </button>

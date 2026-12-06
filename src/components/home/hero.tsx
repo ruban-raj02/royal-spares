@@ -393,7 +393,7 @@ export function Hero() {
           className="hero-rise mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 py-2.5 text-center text-[12.5px] leading-[18px] text-mute md:mb-0 md:py-1 md:text-[13.5px]"
           style={delay(0)}
         >
-          <p>Need help choosing a part?</p>
+          <p className="font-semibold">Need help choosing a part?</p>
           <div className="flex items-center gap-5">
             <a
               href="https://wa.me/919940043885"
@@ -425,6 +425,14 @@ export function Hero() {
               style={delay(100)}
               aria-hidden
             />
+            <div className="pb-2 pl-1">
+              <p
+                className="hero-rise text-[17px] font-semibold tracking-[0.02em] text-ink"
+                style={delay(150)}
+              >
+                GSTIN : 33CHKPN9696J1ZG
+              </p>
+            </div>
             <h1
               className="hero-rise text-ink text-balance font-[family-name:var(--font-heading)] !font-[500] !tracking-[-0.025em] !text-[40px] !leading-[1.04] md:!text-[58px] lg:!text-[clamp(2.5rem,min(3.9vw,6.8vh),3.9rem)]"
               style={delay(200)}
@@ -552,9 +560,11 @@ export function Hero() {
                 </p>
               </div>
               <p className="shrink-0 text-right">
-                <span className="block text-[11.5px] text-mute line-through">₹3,950</span>
-                <span className="font-[family-name:var(--font-heading)] block text-[22px] leading-6 text-ink">₹3,800</span>
-                <span className="block text-[11.5px] text-stock">You save ₹150</span>
+                <span className="block font-sans text-[11.5px] font-bold text-mute line-through">₹3,950</span>
+                <span className="block font-sans text-[22px] font-bold leading-6 text-ink">₹3,800</span>
+                <span className="block text-[11.5px] text-stock">
+                  You save <span className="font-sans font-bold">₹150</span>
+                </span>
               </p>
             </div>
           </div>

@@ -336,11 +336,11 @@ export function PartsDirectory({
                   {/* Price + add */}
                   <div className="mt-2 border-t border-line/70 pt-2 md:mt-3 md:pt-2.5">
                     <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                      <span className="text-[16px] font-semibold tracking-tight text-ink md:text-[18px]">
+                      <span className="font-sans text-[16px] font-bold tracking-tight text-ink md:text-[18px]">
                         {inr(item.price)}
                       </span>
                       {item.mrp > item.price && (
-                        <span className="text-[11.5px] text-mute line-through md:text-[12px]">
+                        <span className="font-sans text-[11.5px] font-bold text-mute line-through md:text-[12px]">
                           {inr(item.mrp)}
                         </span>
                       )}

@@ -831,8 +831,8 @@ export function GuideDetail() {
 
                       <div className="mt-4 pt-3 border-t border-line flex items-center justify-between">
                         <div>
-                          <span className="text-[16px] font-bold text-ink">{inr(part.price)}</span>
-                          <span className="ml-2 text-[12px] text-mute line-through">{inr(part.mrp)}</span>
+                          <span className="font-sans text-[16px] font-bold text-ink">{inr(part.price)}</span>
+                          <span className="ml-2 font-sans text-[12px] font-bold text-mute line-through">{inr(part.mrp)}</span>
                         </div>
 
                         <button
@@ -866,7 +866,9 @@ export function GuideDetail() {
                     <span className="text-[12px] font-semibold text-heritage">
                       Service Essentials Bundle
                     </span>
-                    <span className="text-[12px] text-stock font-semibold">Save ₹180</span>
+                    <span className="text-[12px] text-stock font-semibold">
+                      Save <span className="font-sans font-bold">₹180</span>
+                    </span>
                   </div>
                   <h4 className="text-[15px] font-bold text-ink mt-1">Complete 10,000 KM Periodic Service Bundle</h4>
                   <p className="text-[12px] text-mute mt-0.5">
@@ -876,8 +878,8 @@ export function GuideDetail() {
 
                 <div className="flex items-center gap-4 shrink-0">
                   <div className="text-right">
-                    <span className="text-xl font-bold text-ink">{inr(bundlePrice)}</span>
-                    <span className="block text-[12px] text-mute line-through">{inr(bundleTotalMrp)}</span>
+                    <span className="font-sans text-xl font-bold text-ink">{inr(bundlePrice)}</span>
+                    <span className="block font-sans text-[12px] font-bold text-mute line-through">{inr(bundleTotalMrp)}</span>
                   </div>
 
                   <button
@@ -1199,8 +1201,8 @@ export function GuideDetail() {
               Service Essentials Bundle
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[17px] font-bold text-ink">{inr(bundlePrice)}</span>
-              <span className="text-[12px] text-mute line-through">{inr(bundleTotalMrp)}</span>
+              <span className="font-sans text-[17px] font-bold text-ink">{inr(bundlePrice)}</span>
+              <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(bundleTotalMrp)}</span>
             </div>
           </div>
 

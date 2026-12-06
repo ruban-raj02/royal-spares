@@ -414,7 +414,7 @@ export function CategoryCatalog({
           <div className="space-y-2 border-t border-line pt-4">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-medium text-ink">Price</span>
-              <span className="text-[12.5px] text-ink">
+              <span className="font-sans text-[12.5px] font-bold text-ink">
                 {inr(340)} – {inr(maxPrice)}
               </span>
             </div>
@@ -428,7 +428,7 @@ export function CategoryCatalog({
               aria-label="Maximum price"
               className="w-full cursor-pointer accent-heritage"
             />
-            <div className="flex justify-between text-[11.5px] text-mute">
+            <div className="flex justify-between font-sans text-[11.5px] font-bold text-mute">
               <span>{inr(340)}</span>
               <span>{inr(4850)}</span>
             </div>
@@ -495,14 +495,14 @@ export function CategoryCatalog({
 
                       <div className="mt-auto flex items-end justify-between gap-3 border-t border-line/70 pt-3">
                         <div className="min-w-0">
-                          <span className="block text-[21px] font-semibold leading-6 tracking-tight text-ink">
+                          <span className="block font-sans text-[21px] font-bold leading-6 tracking-tight text-ink">
                             {inr(p.price)}
                           </span>
                           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
-                            <span className="text-mute line-through">{inr(p.mrp)}</span>
+                            <span className="font-sans font-bold text-mute line-through">{inr(p.mrp)}</span>
                             {p.mrp > p.price && (
                               <span className="text-stock">
-                                {p.discountPct}% off, save {inr(p.mrp - p.price)}
+                                {p.discountPct}% off, save <span className="font-sans font-bold">{inr(p.mrp - p.price)}</span>
                               </span>
                             )}
                           </p>
@@ -588,11 +588,11 @@ export function CategoryCatalog({
                           </p>
 
                           <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
-                            <span className="text-[19px] font-semibold leading-6 tracking-tight text-ink">
+                            <span className="font-sans text-[19px] font-bold leading-6 tracking-tight text-ink">
                               {inr(p.price)}
                             </span>
                             {p.mrp > p.price && (
-                              <span className="text-[12px] text-mute line-through">{inr(p.mrp)}</span>
+                              <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(p.mrp)}</span>
                             )}
                             {p.discountPct > 0 && (
                               <span className="text-[12px] text-stock">{p.discountPct}% off</span>
@@ -822,7 +822,7 @@ export function CategoryCatalog({
                 <div className="border-t border-line pt-4">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-[13px] font-medium text-ink">Max price</span>
-                    <span className="text-[13px] text-ink">{inr(maxPrice)}</span>
+                    <span className="font-sans text-[13px] font-bold text-ink">{inr(maxPrice)}</span>
                   </div>
                   <input
                     type="range"

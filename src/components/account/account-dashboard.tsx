@@ -784,7 +784,8 @@ export function AccountDashboard() {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13px] font-medium text-ink">{item.name}</p>
                             <p className="text-[11.5px] text-mute">
-                              #{item.oem || "OEM"} · Qty {item.qty || 1} · {inr(item.price || 0)}
+                              #{item.oem || "OEM"} · Qty {item.qty || 1} ·{" "}
+                              <span className="font-sans font-bold">{inr(item.price || 0)}</span>
                             </p>
                           </div>
                         </div>
@@ -793,7 +794,9 @@ export function AccountDashboard() {
                   )}
 
                   <div className="flex items-center justify-between border-t border-line/70 pt-2.5">
-                    <span className="text-[13.5px] font-semibold text-ink">Total {inr(ordTotal)}</span>
+                    <span className="text-[13.5px] font-semibold text-ink">
+                      Total <span className="font-sans font-bold">{inr(ordTotal)}</span>
+                    </span>
                     <div className="flex items-center gap-2">
                       {items[0] && (
                         <button
@@ -887,11 +890,11 @@ export function AccountDashboard() {
                         <span className="truncate">{fitLabel}</span>
                       </p>
                       <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
-                        <span className="text-[18px] font-semibold leading-6 tracking-tight text-ink">
+                        <span className="font-sans text-[18px] font-bold leading-6 tracking-tight text-ink">
                           {inr(price)}
                         </span>
                         {mrp > price && (
-                          <span className="text-[12px] text-mute line-through">{inr(mrp)}</span>
+                          <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(mrp)}</span>
                         )}
                         {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
                       </div>
@@ -1362,7 +1365,7 @@ export function AccountDashboard() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-[14px] font-semibold text-ink">
+                        <p className="font-sans text-[14px] font-bold text-ink">
                           {inr((item.price || 0) * (item.qty || 1))}
                         </p>
                         <button
@@ -1387,13 +1390,13 @@ export function AccountDashboard() {
                 </div>
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="text-ink">
+                  <span className="font-sans font-bold text-ink">
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-line/70 pt-2 text-[15px] font-semibold text-ink">
                   <span>Total amount</span>
-                  <span>
+                  <span className="font-sans font-bold">
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
@@ -1464,14 +1467,17 @@ export function AccountDashboard() {
                 <Edit3 className="size-3.5" strokeWidth={1.5} />
                 <span>Edit profile</span>
               </button>
-              <button
-                onClick={handleSignOut}
-                className="btn-secondary h-9 cursor-pointer gap-1.5 text-[13px] text-mute hover:text-ink"
-                title="Sign out"
-              >
-                <LogOut className="size-3.5" strokeWidth={1.5} />
-                <span>Sign out</span>
-              </button>
+              {/* Sign out lives here on tablet/desktop; on mobile it's at the bottom of the page */}
+              <div className="hidden md:block">
+                <button
+                  onClick={handleSignOut}
+                  className="btn-secondary h-9 cursor-pointer gap-1.5 text-[13px] text-mute hover:text-ink"
+                  title="Sign out"
+                >
+                  <LogOut className="size-3.5" strokeWidth={1.5} />
+                  <span>Sign out</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1650,7 +1656,7 @@ export function AccountDashboard() {
                     </div>
                     <div>
                       <span className="block text-[12px] text-mute">Total amount</span>
-                      <span className="font-semibold text-ink">{inr(ordTotal)}</span>
+                      <span className="font-sans font-bold text-ink">{inr(ordTotal)}</span>
                     </div>
                     <div>
                       <span className="block text-[12px] text-mute">Ship to</span>
@@ -1804,10 +1810,12 @@ export function AccountDashboard() {
 
                   <div className="mt-auto border-t border-line/70 pt-3">
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="text-[19px] font-semibold leading-6 tracking-tight text-ink">
+                      <span className="font-sans text-[19px] font-bold leading-6 tracking-tight text-ink">
                         {inr(price)}
                       </span>
-                      {mrp > price && <span className="text-[12px] text-mute line-through">{inr(mrp)}</span>}
+                      {mrp > price && (
+                        <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(mrp)}</span>
+                      )}
                       {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
                     </div>
 
@@ -1956,43 +1964,27 @@ export function AccountDashboard() {
               </div>
             </div>
 
-            {/* Delete & sign out */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[13px]">
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => setIsDeleteAccountOpen(true)}
-                  className="flex cursor-pointer items-center gap-1 text-danger hover:underline"
-                >
-                  <Trash2 className="size-3.5" strokeWidth={1.5} /> Delete account
-                </button>
-                <button
-                  onClick={handleSignOut}
-                  className="inline-flex cursor-pointer items-center gap-1 text-mute transition-colors hover:text-ink"
-                >
-                  <LogOut className="size-3.5" strokeWidth={1.5} /> Sign out
-                </button>
-              </div>
+            {/* Delete account (the only place it appears, on every screen size) */}
+            <div className="mt-4 border-t border-line pt-3">
+              <button
+                onClick={() => setIsDeleteAccountOpen(true)}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 text-[13px] text-danger hover:underline md:h-auto"
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.5} /> Delete account
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ===== MOBILE: SIGN OUT & DELETE ===== */}
-      <section className="shell mt-6 space-y-3 md:hidden">
+      {/* ===== MOBILE: SIGN OUT ===== */}
+      <section className="shell mt-6 md:hidden">
         <button
           onClick={handleSignOut}
           className="btn-secondary flex h-11 w-full cursor-pointer items-center justify-center gap-2 text-[13.5px]"
         >
           <LogOut className="size-4 text-mute" strokeWidth={1.5} />
           <span>Sign out</span>
-        </button>
-
-        <button
-          onClick={() => setIsDeleteAccountOpen(true)}
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-danger/30 bg-danger/5 text-[13.5px] font-medium text-danger transition-colors hover:bg-danger/10"
-        >
-          <Trash2 className="size-4" strokeWidth={1.5} />
-          <span>Delete account</span>
         </button>
       </section>
     </div>

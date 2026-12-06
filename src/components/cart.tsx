@@ -1,22 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  X,
-  Plus,
-  Minus,
-  Trash2,
-  ArrowRight,
-  ShieldCheck,
-  ShoppingBag,
-  Truck,
-  MapPin,
-  Check,
-  CheckCircle2,
-  ExternalLink,
-} from "lucide-react";
+import { X, Plus, Minus, Trash2, ArrowRight, ShoppingBag, Truck, MapPin, Check } from "lucide-react";
 import { inr } from "@/lib/data";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import {
@@ -24,6 +19,22 @@ import {
   checkDeliveryPincode,
   getSavedDeliveryPin,
 } from "@/lib/pincode-client";
+
+/* ------------------------------------------------------------------ */
+/* Config                                                              */
+/* ------------------------------------------------------------------ */
+
+const STORAGE_KEY = "royalspares_cart_v1";
+export const FREE_SHIPPING_MIN = 999;
+export const MAX_QTY = 99;
+/** Used for the Delhivery weight when a line has no weightG. */
+export const DEFAULT_WEIGHT_G = 500;
+/** Change this if you add a dedicated /checkout route. */
+const CHECKOUT_HREF = "/cart";
+
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
 
 export type CartLine = {
   id: string;
@@ -33,6 +44,10 @@ export type CartLine = {
   img?: string;
   oem?: string;
   subtext?: string;
+  /** Optional list price. Drives the strike-through and "You save" line. */
+  mrp?: number;
+  /** Optional unit weight in grams. Drives the Delhivery quote. */
+  weightG?: number;
 };
 
 type Ctx = {
@@ -42,7 +57,8 @@ type Ctx = {
   last: CartLine | null;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
-  add: (p: Omit<CartLine, "qty">, qty?: number) => void;
+  /** Pass { openDrawer: false } when adding from a page that already shows the bag. */
+  add: (p: Omit<CartLine, "qty">, qty?: number, opts?: { openDrawer?: boolean }) => void;
   remove: (id: string) => void;
   updateQty: (id: string, qty: number) => void;
   clearCart: () => void;
@@ -52,50 +68,50 @@ type Ctx = {
 
 const CartCtx = createContext<Ctx | null>(null);
 
-const STORAGE_KEY = "royalspares_cart_v1";
+/* ------------------------------------------------------------------ */
+/* Validation (shared by hydration and cross-tab sync)                 */
+/* ------------------------------------------------------------------ */
 
-const defaultInitialLines: CartLine[] = [];
+const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+
+function sanitizeLines(raw: unknown): CartLine[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (item): item is CartLine =>
+      Boolean(item) &&
+      typeof item === "object" &&
+      typeof item.id === "string" &&
+      item.id.trim().length > 0 &&
+      // Legacy mock products
+      !(item.id === "p1" && item.name?.includes("Reborn Chain Sprocket")) &&
+      !(item.id === "p3" && item.name?.includes("Sherpa 450 Oil Filter")) &&
+      typeof item.name === "string" &&
+      item.name.trim().length > 0 &&
+      isNum(item.price) &&
+      item.price >= 0 &&
+      isNum(item.qty) &&
+      item.qty > 0
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Provider                                                            */
+/* ------------------------------------------------------------------ */
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [last, setLast] = useState<CartLine | null>(null);
+  const [lastId, setLastId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Hydrate cart from localStorage on client mount
+  // Hydrate from localStorage on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored !== null) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          // Filter out legacy mock products (p1, p3) or malformed items
-          const valid = parsed.filter(
-            (item): item is CartLine =>
-              Boolean(item) &&
-              typeof item === "object" &&
-              typeof item.id === "string" &&
-              item.id.trim().length > 0 &&
-              !(item.id === "p1" && item.name?.includes("Reborn Chain Sprocket")) &&
-              !(item.id === "p3" && item.name?.includes("Sherpa 450 Oil Filter")) &&
-              typeof item.name === "string" &&
-              item.name.trim().length > 0 &&
-              typeof item.price === "number" &&
-              !isNaN(item.price) &&
-              isFinite(item.price) &&
-              item.price >= 0 &&
-              typeof item.qty === "number" &&
-              !isNaN(item.qty) &&
-              item.qty > 0
-          );
-          setLines(valid);
-          if (valid.length > 0) {
-            setLast(valid[valid.length - 1]);
-          } else {
-            setLast(null);
-            localStorage.removeItem(STORAGE_KEY);
-          }
-        }
+        const valid = sanitizeLines(JSON.parse(stored));
+        setLines(valid);
+        if (valid.length === 0) localStorage.removeItem(STORAGE_KEY);
       }
     } catch (e) {
       console.error("Cart hydration failed:", e);
@@ -103,7 +119,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsHydrated(true);
   }, []);
 
-  // Persist cart to localStorage whenever lines change after initial hydration
+  // Persist after hydration
   useEffect(() => {
     if (!isHydrated) return;
     try {
@@ -113,136 +129,94 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [lines, isHydrated]);
 
-  // Synchronize cart across multiple open tabs/windows
+  // Cross-tab sync. Fires only in other tabs, and now handles clears and validates.
   useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) {
-            setLines(parsed);
-            if (parsed.length > 0) {
-              setLast(parsed[parsed.length - 1]);
-            } else {
-              setLast(null);
-            }
-          }
-        } catch {
-          // ignore parsing error from other tabs
-        }
+    const onStorage = (e: StorageEvent) => {
+      // key === null means localStorage.clear()
+      if (e.key !== null && e.key !== STORAGE_KEY) return;
+      if (e.newValue === null) {
+        setLines([]);
+        return;
+      }
+      try {
+        setLines(sanitizeLines(JSON.parse(e.newValue)));
+      } catch {
+        // ignore malformed data from other tabs
       }
     };
-
-    window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const add = useCallback((p: Omit<CartLine, "qty">, qty: number = 1) => {
+  const add = useCallback((p: Omit<CartLine, "qty">, qty: number = 1, opts?: { openDrawer?: boolean }) => {
     if (!p || typeof p !== "object") return;
-    const safeId = typeof p.id === "string" ? p.id.trim() : "";
-    const safeName = typeof p.name === "string" ? p.name.trim() : "";
-    const safePrice =
-      typeof p.price === "number" && !isNaN(p.price) && isFinite(p.price)
-        ? Math.max(0, p.price)
-        : 0;
-
-    // Validate ID and Name: only genuine items are accepted
-    if (!safeId || !safeName) {
+    const id = typeof p.id === "string" ? p.id.trim() : "";
+    const name = typeof p.name === "string" ? p.name.trim() : "";
+    if (!id || !name) {
       console.warn("Invalid product passed to cart add:", p);
       return;
     }
+    const price = isNum(p.price) ? Math.max(0, p.price) : 0;
+    const safeQty = isNum(qty) ? Math.min(MAX_QTY, Math.max(1, Math.floor(qty))) : 1;
+    const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
-    const safeQty =
-      typeof qty === "number" && !isNaN(qty) && isFinite(qty)
-        ? Math.min(99, Math.max(1, Math.floor(qty)))
-        : 1;
-
-    const validatedItem: Omit<CartLine, "qty"> = {
-      id: safeId,
-      name: safeName,
-      price: safePrice,
-      img: typeof p.img === "string" && p.img.trim().length > 0 ? p.img.trim() : undefined,
-      oem: typeof p.oem === "string" && p.oem.trim().length > 0 ? p.oem.trim() : undefined,
-      subtext: typeof p.subtext === "string" && p.subtext.trim().length > 0 ? p.subtext.trim() : undefined,
+    const item: Omit<CartLine, "qty"> = {
+      id,
+      name,
+      price,
+      img: text(p.img),
+      oem: text(p.oem),
+      subtext: text(p.subtext),
+      mrp: isNum(p.mrp) && p.mrp > price ? p.mrp : undefined,
+      weightG: isNum(p.weightG) && p.weightG > 0 ? Math.round(p.weightG) : undefined,
     };
 
-    setLines((prev) => {
-      const hit = prev.find((l) => l.id === safeId);
-      let next: CartLine[];
-      if (hit) {
-        next = prev.map((l) =>
-          l.id === safeId ? { ...l, qty: Math.min(99, l.qty + safeQty) } : l
-        );
-      } else {
-        next = [...prev, { ...validatedItem, qty: safeQty }];
-      }
-      const item = next.find((l) => l.id === safeId) ?? null;
-      setLast(item);
-      return next;
-    });
-    setIsOpen(true);
+    setLines((prev) =>
+      prev.some((l) => l.id === id)
+        ? prev.map((l) => (l.id === id ? { ...l, qty: Math.min(MAX_QTY, l.qty + safeQty) } : l))
+        : [...prev, { ...item, qty: safeQty }]
+    );
+    setLastId(id);
+    if (opts?.openDrawer !== false) setIsOpen(true);
   }, []);
 
   const remove = useCallback((id: string) => {
-    setLines((prev) => {
-      const next = prev.filter((l) => l.id !== id);
-      setLast((curr) => (curr?.id === id ? next[next.length - 1] ?? null : curr));
-      return next;
-    });
+    setLines((prev) => prev.filter((l) => l.id !== id));
   }, []);
 
   const updateQty = useCallback((id: string, qty: number) => {
     if (!id) return;
-    const cleanQty = typeof qty === "number" && !isNaN(qty) && isFinite(qty) ? Math.floor(qty) : 0;
-    setLines((prev) => {
-      if (cleanQty <= 0) {
-        const next = prev.filter((l) => l.id !== id);
-        setLast((curr) => (curr?.id === id ? next[next.length - 1] ?? null : curr));
-        return next;
-      }
-      return prev.map((l) => (l.id === id ? { ...l, qty: Math.min(99, cleanQty) } : l));
-    });
+    const clean = isNum(qty) ? Math.floor(qty) : 0;
+    setLines((prev) =>
+      clean <= 0
+        ? prev.filter((l) => l.id !== id)
+        : prev.map((l) => (l.id === id ? { ...l, qty: Math.min(MAX_QTY, clean) } : l))
+    );
   }, []);
 
   const clearCart = useCallback(() => {
     setLines([]);
-    setLast(null);
+    setLastId(null);
   }, []);
 
-  const isInCart = useCallback(
-    (id?: string) => {
-      if (!id) return false;
-      return lines.some((l) => l.id === id);
-    },
-    [lines]
-  );
-
+  const isInCart = useCallback((id?: string) => !!id && lines.some((l) => l.id === id), [lines]);
   const getItemQty = useCallback(
-    (id?: string) => {
-      if (!id) return 0;
-      const found = lines.find((l) => l.id === id);
-      return found ? found.qty : 0;
-    },
+    (id?: string) => (id ? lines.find((l) => l.id === id)?.qty ?? 0 : 0),
     [lines]
   );
 
   const subtotal = useMemo(() => lines.reduce((s, l) => s + l.price * l.qty, 0), [lines]);
   const count = useMemo(() => lines.reduce((s, l) => s + l.qty, 0), [lines]);
+  // Derived, so no setState inside updaters (safe under StrictMode)
+  const last = useMemo(
+    () => lines.find((l) => l.id === lastId) ?? lines[lines.length - 1] ?? null,
+    [lines, lastId]
+  );
 
   const value = useMemo(
     () => ({
-      lines,
-      count,
-      subtotal,
-      last,
-      isOpen,
-      setIsOpen,
-      add,
-      remove,
-      updateQty,
-      clearCart,
-      isInCart,
-      getItemQty,
+      lines, count, subtotal, last, isOpen, setIsOpen,
+      add, remove, updateQty, clearCart, isInCart, getItemQty,
     }),
     [lines, count, subtotal, last, isOpen, add, remove, updateQty, clearCart, isInCart, getItemQty]
   );
@@ -261,38 +235,392 @@ export function useCart() {
   return c;
 }
 
+/* ------------------------------------------------------------------ */
+/* Delhivery shipping quote (calls /api/shipping/rate, India only)      */
+/* ------------------------------------------------------------------ */
+
+export type ShippingQuote =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; charge: number; estimated: boolean }
+  | { status: "error"; message: string };
+
+export function useShippingQuote({
+  pincode,
+  grams,
+  enabled,
+}: {
+  pincode: string | null;
+  grams: number;
+  enabled: boolean;
+}): ShippingQuote {
+  const [quote, setQuote] = useState<ShippingQuote>({ status: "idle" });
+
+  useEffect(() => {
+    if (!enabled || !pincode || !/^[1-9]\d{5}$/.test(pincode) || grams < 1) {
+      setQuote({ status: "idle" });
+      return;
+    }
+    const ctrl = new AbortController();
+    setQuote({ status: "loading" });
+
+    // Small debounce so rapid quantity taps make one request
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/shipping/rate?pin=${pincode}&grams=${grams}`, {
+          signal: ctrl.signal,
+        });
+        const json = await res.json();
+        if (!res.ok || !isNum(json.charge)) {
+          throw new Error(json?.error || "Could not calculate delivery charge.");
+        }
+        setQuote({ status: "ready", charge: json.charge, estimated: Boolean(json.estimated) });
+      } catch (e) {
+        if (ctrl.signal.aborted) return;
+        setQuote({
+          status: "error",
+          message: e instanceof Error ? e.message : "Could not calculate delivery charge.",
+        });
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [enabled, pincode, grams]);
+
+  return quote;
+}
+
+/* ------------------------------------------------------------------ */
+/* Drawer pieces                                                       */
+/* ------------------------------------------------------------------ */
+
+export function FreeShippingBar({ subtotal }: { subtotal: number }) {
+  const reached = subtotal >= FREE_SHIPPING_MIN;
+  const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_MIN) * 100));
+  return (
+    <div className="rounded-card border border-line bg-well/50 px-3.5 py-3">
+      <p className="flex items-center gap-1.5 text-[12.5px] text-ink">
+        {reached ? (
+          <>
+            <Check className="size-3.5 text-stock" strokeWidth={2} aria-hidden />
+            <span>Delivery is free on this order</span>
+          </>
+        ) : (
+          <>
+            <Truck className="size-3.5 text-heritage" strokeWidth={1.5} aria-hidden />
+            <span>
+              Add <strong className="font-sans font-bold">{inr(FREE_SHIPPING_MIN - subtotal)}</strong> more for free delivery
+            </span>
+          </>
+        )}
+      </p>
+      <div
+        className="mt-2 h-1 overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={FREE_SHIPPING_MIN}
+        aria-valuenow={Math.min(subtotal, FREE_SHIPPING_MIN)}
+        aria-label="Progress toward free delivery"
+      >
+        <div
+          className={`h-full rounded-full transition-[width] duration-300 ${reached ? "bg-stock" : "bg-heritage"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function CartItem({
+  item,
+  onNavigate,
+  onRemove,
+  onQty,
+}: {
+  item: CartLine;
+  onNavigate: () => void;
+  onRemove: (item: CartLine) => void;
+  onQty: (id: string, qty: number) => void;
+}) {
+  const hasMrp = typeof item.mrp === "number" && item.mrp > item.price;
+  return (
+    <li className="flex gap-3 rounded-card border border-line bg-canvas p-3">
+      <Link
+        href={`/parts/${item.id}`}
+        onClick={onNavigate}
+        className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-control border border-line/70 bg-well/40 p-1.5"
+      >
+        {item.img ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={item.img} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <PartOemBadge oem={item.oem} size="sm" />
+        )}
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+        <div className="min-w-0">
+          {item.oem && <span className="part-ref inline-block max-w-full truncate align-top text-[11px]">OEM #{item.oem}</span>}
+          <Link href={`/parts/${item.id}`} onClick={onNavigate} className="block">
+            <h3 className="line-clamp-2 text-[14px] font-medium leading-snug text-ink">{item.name}</h3>
+          </Link>
+          <p className="mt-0.5 truncate text-[12px] text-mute">
+            {item.subtext || "Genuine factory OEM spare"}
+          </p>
+        </div>
+
+        <div className="flex items-end justify-between gap-2">
+          <div className="flex items-center rounded-control border border-line bg-canvas">
+            <button
+              type="button"
+              onClick={() => (item.qty <= 1 ? onRemove(item) : onQty(item.id, item.qty - 1))}
+              className="grid size-9 cursor-pointer place-items-center text-mute transition-colors hover:text-ink"
+              aria-label={item.qty <= 1 ? `Remove ${item.name}` : "Decrease quantity"}
+            >
+              {item.qty <= 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
+            </button>
+            <span className="w-7 text-center text-[13px] font-medium tabular-nums text-ink" aria-live="polite">
+              {item.qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => onQty(item.id, item.qty + 1)}
+              disabled={item.qty >= MAX_QTY}
+              className="grid size-9 cursor-pointer place-items-center text-mute transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+              aria-label="Increase quantity"
+            >
+              <Plus className="size-3.5" />
+            </button>
+          </div>
+
+          <div className="text-right">
+            {hasMrp && (
+              <span className="block font-sans text-[11.5px] font-bold text-mute line-through">
+                {inr((item.mrp as number) * item.qty)}
+              </span>
+            )}
+            <span className="block font-sans text-[17px] font-bold leading-5 text-ink">
+              {inr(item.price * item.qty)}
+            </span>
+            {item.qty > 1 && (
+              <span className="block text-[11px] text-mute">
+                <span className="font-sans font-bold">{inr(item.price)}</span> each
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function PinChecker({
+  pin,
+  pinInfo,
+  error,
+  checking,
+  inputRef,
+  onChange,
+  onSubmit,
+}: {
+  pin: string;
+  pinInfo: PinDeliveryInfo | null;
+  error: string | null;
+  checking: boolean;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onChange: (v: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  return (
+    <div className="rounded-card border border-line bg-canvas p-3.5">
+      <form onSubmit={onSubmit} className="flex items-center gap-2">
+        <label htmlFor="cart-pin" className="sr-only">
+          Delivery PIN code
+        </label>
+        <div className="relative min-w-0 flex-1">
+          <MapPin
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute"
+            strokeWidth={1.5}
+            aria-hidden
+          />
+          <input
+            ref={inputRef}
+            id="cart-pin"
+            type="text"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            maxLength={6}
+            value={pin}
+            onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+            placeholder="Delivery PIN code (India)"
+            aria-invalid={!!error}
+            aria-describedby="cart-pin-status"
+            className="field h-10 w-full pl-9 text-[13.5px]"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={checking}
+          className="btn-secondary h-10 shrink-0 cursor-pointer px-4 text-[13px] disabled:opacity-50"
+        >
+          {checking ? "Checking…" : "Check"}
+        </button>
+      </form>
+
+      <p
+        id="cart-pin-status"
+        aria-live="polite"
+        className={`mt-2 flex min-h-[16px] items-start gap-1.5 text-[12px] leading-[16px] ${
+          error ? "text-danger" : "text-stock"
+        }`}
+      >
+        {error ? (
+          error
+        ) : pinInfo ? (
+          <>
+            <Truck className="mt-px size-3.5 shrink-0" aria-hidden />
+            <span>
+              {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
+              {pinInfo.eta === "Tomorrow" ? (
+                <>by <strong className="font-medium">Tomorrow</strong></>
+              ) : (
+                <>in <strong className="font-medium">{pinInfo.eta}</strong></>
+              )}
+            </span>
+          </>
+        ) : (
+          <span className="text-mute">Enter your PIN code to see delivery time and charge</span>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Drawer: bottom sheet on mobile, side panel from md up               */
+/* ------------------------------------------------------------------ */
+
 export function CartDrawer() {
-  const { lines, count, subtotal, isOpen, setIsOpen, remove, updateQty } = useCart();
+  const { lines, count, subtotal, isOpen, setIsOpen, add, remove, updateQty } = useCart();
   const router = useRouter();
-  const [mobilePin, setMobilePin] = useState("");
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const pinInputRef = useRef<HTMLInputElement>(null);
+
+  const [pin, setPin] = useState("");
   const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
-  const [isCheckingPin, setIsCheckingPin] = useState(false);
+  const [checkingPin, setCheckingPin] = useState(false);
 
+  const [removed, setRemoved] = useState<CartLine | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Saved PIN + sync with other PIN widgets (hero, product page)
   useEffect(() => {
     const saved = getSavedDeliveryPin();
     if (saved) {
-      setMobilePin(saved.pincode);
+      setPin(saved.pincode);
       setPinInfo(saved);
     }
-    const handlePinChange = (e: Event) => {
+    const onPinChange = (e: Event) => {
       const detail = (e as CustomEvent<PinDeliveryInfo>).detail;
       if (detail) {
-        setMobilePin(detail.pincode);
+        setPin(detail.pincode);
         setPinInfo(detail);
         setPinError(null);
       }
     };
-    window.addEventListener("pincode-change", handlePinChange);
-    return () => window.removeEventListener("pincode-change", handlePinChange);
+    window.addEventListener("pincode-change", onPinChange);
+    return () => window.removeEventListener("pincode-change", onPinChange);
   }, []);
 
-  const handleVerifyMobilePin = async (e: React.FormEvent) => {
+  // Escape, focus trap, scroll lock, focus restore
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled])'
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const lastEl = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    closeRef.current?.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      prevFocus?.focus?.();
+    };
+  }, [isOpen, setIsOpen]);
+
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    []
+  );
+
+  // Shipping
+  const grams = useMemo(
+    () => lines.reduce((s, l) => s + (l.weightG ?? DEFAULT_WEIGHT_G) * l.qty, 0),
+    [lines]
+  );
+  const savings = useMemo(
+    () => lines.reduce((s, l) => s + (l.mrp && l.mrp > l.price ? (l.mrp - l.price) * l.qty : 0), 0),
+    [lines]
+  );
+  const freeShipping = subtotal >= FREE_SHIPPING_MIN;
+  const quote = useShippingQuote({
+    pincode: pinInfo?.pincode ?? null,
+    grams,
+    enabled: isOpen && lines.length > 0 && !freeShipping,
+  });
+
+  if (!isOpen) return null;
+
+  const shipping: number | null = freeShipping ? 0 : quote.status === "ready" ? quote.charge : null;
+  const total = subtotal + (shipping ?? 0);
+
+  const handlePinChange = (v: string) => {
+    setPin(v);
+    if (pinError) setPinError(null);
+    // A verified PIN no longer applies once the user edits it
+    if (pinInfo && v !== pinInfo.pincode) setPinInfo(null);
+  };
+
+  const handleVerifyPin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsCheckingPin(true);
+    if (pin.length !== 6) {
+      setPinInfo(null);
+      setPinError("Enter a valid 6-digit PIN code");
+      return;
+    }
+    setCheckingPin(true);
     setPinError(null);
-    const { data, error } = await checkDeliveryPincode(mobilePin);
-    setIsCheckingPin(false);
+    const { data, error } = await checkDeliveryPincode(pin);
+    setCheckingPin(false);
     if (error || !data) {
       setPinInfo(null);
       setPinError(error || "Invalid PIN code");
@@ -301,349 +629,194 @@ export function CartDrawer() {
     }
   };
 
-  if (!isOpen) return null;
+  const handleRemove = (item: CartLine) => {
+    remove(item.id);
+    setRemoved(item);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setRemoved(null), 6000);
+  };
 
-  const shippingCost = subtotal > 999 ? 0 : 50;
-  const totalPayable = subtotal + shippingCost;
+  const handleUndo = () => {
+    if (!removed) return;
+    const { qty, ...rest } = removed;
+    add(rest, qty);
+    setRemoved(null);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  };
+
+  const close = () => setIsOpen(false);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 overflow-hidden">
+      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={close} aria-hidden />
+
       <div
-        className="fixed inset-0 bg-ink/40 backdrop-blur-sm transition-opacity"
-        onClick={() => setIsOpen(false)}
-      />
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-title"
+        className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[24px] border-t border-line bg-canvas shadow-2xl animate-in duration-200 slide-in-from-bottom motion-reduce:animate-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none md:border-l md:border-t-0 md:slide-in-from-bottom-0 md:slide-in-from-right"
+      >
+        <div className="mx-auto mb-1 mt-3 h-1.5 w-12 rounded-full bg-line md:hidden" aria-hidden />
 
-      {/* ======================================================== */}
-      {/* 1. MOBILE BREAKPOINT (< 768px): Exact Bottom Sheet Drawer */}
-      {/* ======================================================== */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-50 max-h-[90vh] bg-canvas rounded-t-[24px] border-t border-line shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
-        {/* Grab Handle */}
-        <div className="w-12 h-1.5 rounded-full bg-line mx-auto mt-3 mb-1" />
-
-        {/* Sheet Header */}
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[17px] font-bold text-ink">Shopping Bag</h2>
-            <span className="rounded-full bg-well border border-line px-2 py-0.5 text-[11px] font-medium text-mute">
-              {count} {count === 1 ? "Part" : "Parts"}
-            </span>
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-line px-5 py-3 md:py-4">
+          <div className="flex items-center gap-2.5">
+            <h2
+              id="cart-title"
+              className="font-[family-name:var(--font-heading)] text-[20px] leading-6 text-ink"
+            >
+              Shopping bag
+            </h2>
+            {count > 0 && (
+              <span className="rounded-full border border-line bg-well px-2 py-0.5 text-[11px] font-medium text-mute">
+                {count} {count === 1 ? "part" : "parts"}
+              </span>
+            )}
           </div>
-
           <button
-            onClick={() => setIsOpen(false)}
-            className="grid size-8 place-items-center rounded-full bg-well text-mute hover:text-ink transition-colors cursor-pointer"
-            aria-label="Close cart"
+            ref={closeRef}
+            type="button"
+            onClick={close}
+            className="grid size-9 cursor-pointer place-items-center rounded-full bg-well text-mute transition-colors hover:text-ink"
+            aria-label="Close bag"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        {/* Sheet Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
-          {lines.length === 0 ? (
-            <div className="py-12 text-center">
-              <ShoppingBag className="mx-auto size-10 text-mute/50 mb-2" />
-              <p className="text-[14px] font-semibold text-ink">Your bag is empty</p>
-              <p className="text-[12px] text-mute mt-1">Browse OEM components to add genuine spares.</p>
+        {lines.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-8 py-16 text-center">
+            <ShoppingBag className="mb-3 size-10 text-heritage/60" strokeWidth={1.25} aria-hidden />
+            <p className="font-[family-name:var(--font-heading)] text-[18px] text-ink">Your bag is empty</p>
+            <p className="mt-1 max-w-[30ch] text-[13px] text-mute">
+              Pick your motorcycle and add genuine OEM parts checked for fitment.
+            </p>
+            <Link href="/parts" onClick={close} className="btn-primary mt-6 h-11 gap-1.5 px-6 text-[13px]">
+              Browse spare parts <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Scrollable body */}
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-5">
+              <FreeShippingBar subtotal={subtotal} />
+              <ul className="space-y-3">
+                {lines.map((item) => (
+                  <CartItem
+                    key={item.id}
+                    item={item}
+                    onNavigate={close}
+                    onRemove={handleRemove}
+                    onQty={updateQty}
+                  />
+                ))}
+              </ul>
+              <PinChecker
+                pin={pin}
+                pinInfo={pinInfo}
+                error={pinError}
+                checking={checkingPin}
+                inputRef={pinInputRef}
+                onChange={handlePinChange}
+                onSubmit={handleVerifyPin}
+              />
             </div>
-          ) : (
-            lines.map((item) => (
+
+            {/* Undo bar */}
+            {removed && (
               <div
-                key={item.id}
-                className="rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch"
+                role="status"
+                className="flex items-center justify-between gap-3 border-t border-line bg-well px-5 py-2.5 text-[13px]"
               >
-                {/* Left Side: Full-height Image */}
-                <Link
-                  href={`/parts/${item.id}`}
-                  onClick={() => setIsOpen(false)}
-                  className="relative w-24 shrink-0 bg-well/40 border-r border-line/60 p-2 flex items-center justify-center overflow-hidden"
+                <span className="min-w-0 truncate text-ink">{removed.name} removed</span>
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  className="shrink-0 cursor-pointer font-medium text-heritage underline underline-offset-4"
                 >
-                  {item.img ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={item.img}
-                      alt={item.name}
-                      className="h-full w-full max-h-24 object-contain"
-                    />
-                  ) : (
-                    <PartOemBadge oem={item.oem} size="sm" />
-                  )}
-                </Link>
+                  Undo
+                </button>
+              </div>
+            )}
 
-                {/* Right Side: OEM, Name, Subtext, Price + Qty */}
-                <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between gap-1.5">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center justify-between gap-1">
-                      {item.oem ? (
-                        <span className="part-ref text-[11px] truncate">
-                          OEM #{item.oem}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      <button
-                        onClick={() => remove(item.id)}
-                        className="text-mute hover:text-danger p-0.5 shrink-0 cursor-pointer"
-                        aria-label={`Remove ${item.name}`}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
-
-                    <Link
-                      href={`/parts/${item.id}`}
-                      onClick={() => setIsOpen(false)}
-                      className="block"
-                    >
-                      <h4 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
-                        {item.name}
-                      </h4>
-                    </Link>
-
-                    <p className="text-[12px] text-mute truncate">
-                      {item.subtext || "Genuine Factory OEM Spares"}
-                    </p>
-                  </div>
-
-                  <div className="pt-1.5 border-t border-line/60 flex items-center justify-between gap-2">
-                    <span className="text-[15px] font-bold text-ink">
-                      {inr(item.price * item.qty)}
-                    </span>
-
-                    <div className="flex items-center rounded-control border border-line bg-canvas">
-                      <button
-                        onClick={() => updateQty(item.id, item.qty - 1)}
-                        className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="size-3" />
-                      </button>
-                      <span className="w-6 text-center text-[12px] font-semibold text-ink">
-                        {item.qty}
-                      </span>
-                      <button
-                        onClick={() => updateQty(item.id, item.qty + 1)}
-                        className="size-7 grid place-items-center text-mute hover:text-ink cursor-pointer"
-                        aria-label="Increase quantity"
-                      >
-                        <Plus className="size-3" />
-                      </button>
-                    </div>
-                  </div>
+            {/* Sticky summary + checkout */}
+            <div className="space-y-3 border-t border-line bg-canvas px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+              <dl className="space-y-1.5 text-[13px]">
+                <div className="flex justify-between text-mute">
+                  <dt>Subtotal</dt>
+                  <dd className="font-sans font-bold text-ink">{inr(subtotal)}</dd>
                 </div>
-              </div>
-            ))
-          )}
 
-          {/* Mobile PIN Code Dispatch Checker */}
-          <div className="rounded-card border border-line bg-canvas p-3.5 space-y-2">
-            <span className="text-[12px] font-medium text-mute block">
-              Check delivery estimate by PIN code
-            </span>
-            <form onSubmit={handleVerifyMobilePin} className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <MapPin className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-mute" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={mobilePin}
-                  onChange={(e) => {
-                    setMobilePin(e.target.value.replace(/\D/g, ""));
-                    if (pinError) setPinError(null);
-                  }}
-                  className="field h-8 pl-8 text-[12px]"
-                  placeholder="Enter 6-digit PIN code"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isCheckingPin}
-                className="btn-secondary h-8 px-3 text-[11px] font-medium cursor-pointer disabled:opacity-50"
-              >
-                {isCheckingPin ? "Checking..." : "Verify"}
-              </button>
-            </form>
-
-            {pinError && (
-              <p className="text-[11px] text-danger mt-1 font-medium">{pinError}</p>
-            )}
-
-            {!pinError && pinInfo && (
-              <p className="text-[11px] text-stock flex items-center gap-1.5 mt-1 font-medium">
-                <Truck className="size-3.5 shrink-0" />
-                <span>
-                  {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
-                  {pinInfo.eta === "Tomorrow" ? (
-                    <>by <strong>Tomorrow</strong></>
-                  ) : (
-                    <>in <strong>{pinInfo.eta}</strong></>
-                  )}
-                </span>
-              </p>
-            )}
-          </div>
-
-          {/* Price Breakdown */}
-          <div className="space-y-1.5 text-[12px] text-mute border-t border-line/70 pt-3">
-            <div className="flex justify-between">
-              <span>Subtotal:</span>
-              <span className="text-ink font-semibold">{inr(subtotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Standard Delivery:</span>
-              <span>
-                {shippingCost === 0 ? (
-                  <span className="text-stock font-bold">FREE (Above ₹999)</span>
-                ) : (
-                  <span className="font-semibold">Calculated at Checkout</span>
+                {savings > 0 && (
+                  <div className="flex justify-between text-stock">
+                    <dt>You save</dt>
+                    <dd className="font-sans font-bold">{inr(savings)}</dd>
+                  </div>
                 )}
-              </span>
-            </div>
-            <div className="flex justify-between items-baseline pt-2 border-t border-line text-ink">
-              <span className="font-sans font-semibold text-[14px]">Total Payable:</span>
-              <div className="text-right">
-                <span className="text-xl font-bold text-ink">{inr(totalPayable)}</span>
-                <span className="block text-[10px] text-mute">Includes GST</span>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Sheet Footer Checkout Button */}
-        <div className="border-t border-line p-4 bg-canvas space-y-2">
-          <button
-            onClick={() => {
-              setIsOpen(false);
-              router.push("/cart");
-            }}
-            disabled={lines.length === 0}
-            className="btn-primary w-full h-11 text-[13px] font-semibold gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <span>Proceed to Checkout Page</span>
-            <ArrowRight className="size-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. TABLET & DESKTOP (>= 768px): Side Drawer Slide-over */}
-      {/* ======================================================== */}
-      <div className="hidden md:flex fixed inset-y-0 right-0 max-w-full pl-10">
-        <div className="w-screen max-w-md bg-canvas shadow-2xl flex flex-col border-l border-line">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="size-5 text-heritage" />
-              <h2 className="text-[16px] font-semibold tracking-tight">Shopping Bag ({count})</h2>
-            </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="grid size-8 place-items-center rounded-control hover:bg-well transition-colors text-mute hover:text-ink cursor-pointer"
-              aria-label="Close cart"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-
-          {/* List */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
-            {lines.length === 0 ? (
-              <div className="py-16 text-center">
-                <ShoppingBag className="mx-auto size-10 text-mute/50 mb-3" />
-                <p className="text-[14px] font-medium text-ink">Your bag is empty</p>
-                <p className="text-[12px] text-mute mt-1">Browse motorcycle spares and add OEM parts to bag.</p>
-              </div>
-            ) : (
-              lines.map((item) => (
-                <div key={item.id} className="flex gap-3 rounded-card border border-line bg-offset p-3">
-                  <div className="size-16 shrink-0 rounded-control bg-canvas border border-line overflow-hidden grid place-items-center p-1">
-                    {item.img ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={item.img}
-                        alt={item.name}
-                        className="h-full w-full object-contain"
-                      />
+                <div className="flex justify-between text-mute">
+                  <dt>Delivery</dt>
+                  <dd>
+                    {freeShipping ? (
+                      <span className="font-medium text-stock">Free</span>
+                    ) : quote.status === "loading" ? (
+                      <span>Calculating…</span>
+                    ) : quote.status === "ready" ? (
+                      <span className="font-sans font-bold text-ink">
+                        {inr(quote.charge)}
+                        {quote.estimated && <span className="ml-1 font-normal text-mute">(estimate)</span>}
+                      </span>
+                    ) : quote.status === "error" ? (
+                      <span className="text-danger">Unavailable</span>
                     ) : (
-                      <PartOemBadge oem={item.oem} size="sm" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-1">
-                      <h4 className="text-[13px] font-semibold text-ink line-clamp-1">{item.name}</h4>
                       <button
-                        onClick={() => remove(item.id)}
-                        className="text-mute hover:text-danger p-0.5 cursor-pointer"
-                        aria-label={`Remove ${item.name}`}
+                        type="button"
+                        onClick={() => pinInputRef.current?.focus()}
+                        className="cursor-pointer text-heritage underline underline-offset-4"
                       >
-                        <Trash2 className="size-3.5" />
+                        Enter PIN code
                       </button>
-                    </div>
-                    {item.oem && <p className="text-[10px] text-mute mt-0.5">OEM #{item.oem}</p>}
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="flex items-center rounded-lg border border-line bg-canvas">
-                        <button
-                          onClick={() => updateQty(item.id, item.qty - 1)}
-                          className="grid size-6 place-items-center text-mute hover:text-ink cursor-pointer"
-                          aria-label="Decrease quantity"
-                        >
-                          <Minus className="size-3" />
-                        </button>
-                        <span className="w-6 text-center text-[12px] font-medium">{item.qty}</span>
-                        <button
-                          onClick={() => updateQty(item.id, item.qty + 1)}
-                          className="grid size-6 place-items-center text-mute hover:text-ink cursor-pointer"
-                          aria-label="Increase quantity"
-                        >
-                          <Plus className="size-3" />
-                        </button>
-                      </div>
-                      <span className="font-semibold text-[14px]">{inr(item.price * item.qty)}</span>
-                    </div>
-                  </div>
+                    )}
+                  </dd>
                 </div>
-              ))
-            )}
-          </div>
+                {quote.status === "error" && !freeShipping && (
+                  <p className="text-right text-[11.5px] text-danger">{quote.message}</p>
+                )}
 
-          {/* Desktop/Tablet Drawer Footer */}
-          {lines.length > 0 && (
-            <div className="border-t border-line bg-offset p-5 space-y-3">
-              <div className="flex items-center justify-between text-[13px] text-mute">
-                <span>Subtotal (Incl. GST)</span>
-                <span className="font-semibold text-ink text-[16px]">{inr(subtotal)}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-stock font-medium">
-                <Truck className="size-3.5" />
-                <span>Express dispatch via Delhivery Express Courier</span>
-              </div>
+                <div className="flex items-baseline justify-between border-t border-line pt-2.5 text-ink">
+                  <dt className="text-[14px] font-medium">
+                    {shipping === null ? "Total before delivery" : "Total payable"}
+                  </dt>
+                  <dd className="text-right">
+                    <span className="font-sans text-[24px] font-bold leading-7">
+                      {inr(total)}
+                    </span>
+                    <span className="block text-[11px] text-mute">Prices include GST</span>
+                  </dd>
+                </div>
+              </dl>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => {
-                    setIsOpen(false);
-                    router.push("/cart");
-                  }}
-                  className="btn-secondary h-11 text-[13px] font-medium cursor-pointer"
-                >
-                  View Full Bag
-                </button>
-                <button
-                  onClick={() => {
-                    setIsOpen(false);
-                    router.push("/cart");
-                  }}
-                  className="btn-primary h-11 text-[13px] font-medium gap-1 cursor-pointer"
-                >
-                  <span>Checkout</span>
-                  <ArrowRight className="size-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  router.push(CHECKOUT_HREF);
+                }}
+                className="btn-primary h-12 w-full cursor-pointer justify-center gap-1.5 text-[14px] font-medium"
+              >
+                Review bag and checkout <ArrowRight className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={close}
+                className="w-full cursor-pointer text-center text-[13px] text-mute underline underline-offset-4 transition-colors hover:text-ink"
+              >
+                Continue shopping
+              </button>
             </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

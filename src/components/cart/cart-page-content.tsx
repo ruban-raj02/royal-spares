@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   Minus,
   Check,
   CheckCircle2,
+  AlertCircle,
   ShieldCheck,
   ArrowRight,
   RefreshCw,
@@ -18,10 +19,19 @@ import {
   Heart,
   MapPin,
   Truck,
+  X,
 } from "lucide-react";
-import { useCart } from "@/components/cart";
+import {
+  useCart,
+  useShippingQuote,
+  FreeShippingBar,
+  FREE_SHIPPING_MIN,
+  DEFAULT_WEIGHT_G,
+  MAX_QTY,
+  type CartLine,
+  type ShippingQuote,
+} from "@/components/cart";
 import { inr, Part } from "@/lib/data";
-import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { useWishlist } from "@/components/wishlist";
 import {
@@ -29,6 +39,9 @@ import {
   checkDeliveryPincode,
   getSavedDeliveryPin,
 } from "@/lib/pincode-client";
+
+const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const GST_RATE_PCT = 18;
 
 const BIKE_RULES = [
   { slug: "classic-350", name: "Classic 350", pattern: /classic/i },
@@ -64,6 +77,165 @@ function isUniversalOrGeneralPart(p: Part): boolean {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Small pieces                                                        */
+/* ------------------------------------------------------------------ */
+
+function DeliveryCharge({
+  free,
+  quote,
+  onEnterPin,
+}: {
+  free: boolean;
+  quote: ShippingQuote;
+  onEnterPin: () => void;
+}) {
+  if (free) return <span className="font-medium text-stock">Free</span>;
+  if (quote.status === "loading") return <span>Calculating…</span>;
+  if (quote.status === "ready") {
+    return (
+      <span className="font-sans font-bold text-ink">
+        {inr(quote.charge)}
+        {quote.estimated && <span className="ml-1 font-normal text-mute">(estimate)</span>}
+      </span>
+    );
+  }
+  if (quote.status === "error") return <span className="text-danger">Unavailable</span>;
+  return (
+    <button
+      type="button"
+      onClick={onEnterPin}
+      className="cursor-pointer text-heritage underline underline-offset-4"
+    >
+      Enter PIN code
+    </button>
+  );
+}
+
+function CartRow({
+  item,
+  wishlisted,
+  onWishlist,
+  onRemove,
+  onQty,
+}: {
+  item: CartLine;
+  wishlisted: boolean;
+  onWishlist: () => void;
+  onRemove: (item: CartLine) => void;
+  onQty: (id: string, qty: number) => void;
+}) {
+  const hasMrp = typeof item.mrp === "number" && item.mrp > item.price;
+  return (
+    <li className="rounded-card border border-line bg-canvas p-3 sm:p-4">
+      <div className="flex gap-3 sm:gap-4">
+        <Link
+          href={`/parts/${item.id}`}
+          className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-card border border-line/70 bg-well/40 p-2 sm:size-28"
+        >
+          {item.img ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={item.img} alt="" className="h-full w-full object-contain" />
+          ) : (
+            <PartOemBadge oem={item.oem} size="sm" />
+          )}
+        </Link>
+
+        <div className="min-w-0 flex-1">
+          {item.oem && <span className="part-ref inline-block max-w-full truncate align-top text-[11px]">OEM #{item.oem}</span>}
+          <Link href={`/parts/${item.id}`} className="block">
+            <h3 className="line-clamp-2 text-[14px] font-medium leading-snug text-ink transition-colors hover:text-heritage sm:text-[16px]">
+              {item.name}
+            </h3>
+          </Link>
+          <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-mute">
+            {item.subtext || "Genuine Royal Enfield OEM replacement part."}
+          </p>
+          <p className="mt-2 hidden items-center gap-1.5 text-[11.5px] text-mute sm:flex">
+            <Truck className="size-3.5 text-stock" strokeWidth={1.5} aria-hidden />
+            Dispatches within 24 hours
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-3">
+        <div className="flex items-center rounded-control border border-line bg-canvas">
+          <button
+            type="button"
+            onClick={() => (item.qty <= 1 ? onRemove(item) : onQty(item.id, item.qty - 1))}
+            className="grid size-9 cursor-pointer place-items-center rounded-l-control text-mute transition-colors hover:bg-well hover:text-ink"
+            aria-label={item.qty <= 1 ? `Remove ${item.name}` : "Decrease quantity"}
+          >
+            {item.qty <= 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
+          </button>
+          <span className="w-8 text-center text-[13px] font-medium tabular-nums text-ink" aria-live="polite">
+            {item.qty}
+          </span>
+          <button
+            type="button"
+            onClick={() => onQty(item.id, item.qty + 1)}
+            disabled={item.qty >= MAX_QTY}
+            className="grid size-9 cursor-pointer place-items-center rounded-r-control text-mute transition-colors hover:bg-well hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+            aria-label="Increase quantity"
+          >
+            <Plus className="size-3.5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1 text-[12px]">
+          <button
+            type="button"
+            onClick={onWishlist}
+            aria-pressed={wishlisted}
+            aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-well ${
+              wishlisted ? "text-pink-500" : "text-mute hover:text-pink-400"
+            }`}
+          >
+            <Heart className={`size-4 ${wishlisted ? "fill-current" : ""}`} />
+            <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemove(item)}
+            aria-label={`Remove ${item.name}`}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control px-2 text-mute transition-colors hover:bg-well hover:text-danger"
+          >
+            <Trash2 className="size-4" />
+            <span className="hidden sm:inline">Remove</span>
+          </button>
+        </div>
+
+        <div className="text-right">
+          {hasMrp && (
+            <span className="block font-sans text-[11.5px] font-bold text-mute line-through">
+              {inr((item.mrp as number) * item.qty)}
+            </span>
+          )}
+          <span className="block font-sans text-[18px] font-bold leading-5 text-ink sm:text-[20px]">
+            {inr(item.price * item.qty)}
+          </span>
+          {item.qty > 1 && (
+            <span className="block text-[11px] text-mute">
+              <span className="font-sans font-bold">{inr(item.price)}</span> each
+            </span>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
+type Toast = {
+  msg: string;
+  tone: "ok" | "error";
+  action?: { label: string; run: () => void };
+};
+
 export function CartPageContent() {
   const router = useRouter();
   const pathname = usePathname();
@@ -74,17 +246,42 @@ export function CartPageContent() {
   const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
   const [isCheckingPin, setIsCheckingPin] = useState(false);
-  const [needB2bInvoice, setNeedB2bInvoice] = useState(false);
-  const [isBikeModalOpen, setIsBikeModalOpen] = useState(false);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const pinInputRef = useRef<HTMLInputElement>(null);
 
+  const [needB2bInvoice, setNeedB2bInvoice] = useState(false);
+  const [gstin, setGstin] = useState("");
+  const [gstinError, setGstinError] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback(
+    (msg: string, opts?: { tone?: Toast["tone"]; action?: Toast["action"]; ms?: number }) => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      setToast({ msg, tone: opts?.tone ?? "ok", action: opts?.action });
+      toastTimer.current = setTimeout(() => setToast(null), opts?.ms ?? 5000);
+    },
+    []
+  );
+  const closeToast = useCallback(() => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    []
+  );
+
+  // Saved PIN + sync with other PIN widgets
   useEffect(() => {
     const saved = getSavedDeliveryPin();
     if (saved) {
       setPinCode(saved.pincode);
       setPinInfo(saved);
     }
-    const handlePinChange = (e: Event) => {
+    const onPinChange = (e: Event) => {
       const detail = (e as CustomEvent<PinDeliveryInfo>).detail;
       if (detail) {
         setPinCode(detail.pincode);
@@ -92,38 +289,71 @@ export function CartPageContent() {
         setPinError(null);
       }
     };
-    window.addEventListener("pincode-change", handlePinChange);
-    return () => window.removeEventListener("pincode-change", handlePinChange);
+    window.addEventListener("pincode-change", onPinChange);
+    return () => window.removeEventListener("pincode-change", onPinChange);
   }, []);
 
-  // Dynamic recommendations
-  const [recommendations, setRecommendations] = useState<Part[]>([]);
-  const [recBikeName, setRecBikeName] = useState<string | null>(null);
-  const [isLoadingRecs, setIsLoadingRecs] = useState(true);
+  /* ---------------- Totals and Delhivery shipping ---------------- */
 
-  const showToast = useCallback((msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
-  }, []);
+  const grams = useMemo(
+    () => lines.reduce((s, l) => s + (l.weightG ?? DEFAULT_WEIGHT_G) * l.qty, 0),
+    [lines]
+  );
+  const savings = useMemo(
+    () => lines.reduce((s, l) => s + (l.mrp && l.mrp > l.price ? (l.mrp - l.price) * l.qty : 0), 0),
+    [lines]
+  );
+  const freeShipping = subtotal >= FREE_SHIPPING_MIN;
+  const quote = useShippingQuote({
+    pincode: pinInfo?.pincode ?? null,
+    grams,
+    enabled: lines.length > 0 && !freeShipping,
+  });
+  const shipping: number | null = freeShipping ? 0 : quote.status === "ready" ? quote.charge : null;
+  const total = subtotal + (shipping ?? 0);
+  // Prices are GST-inclusive, so the tax portion is rate / (100 + rate) of the price
+  const gstIncluded = Math.round((subtotal * GST_RATE_PCT) / (100 + GST_RATE_PCT));
 
-  const grandTotal = subtotal;
-  const gstAmount = Math.round(grandTotal * 0.18 * 100) / 100;
+  /* ---------------- Handlers ---------------- */
+
+  const focusPin = () => {
+    pinInputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    pinInputRef.current?.focus();
+  };
+
+  const handlePinChange = (v: string) => {
+    setPinCode(v);
+    if (pinError) setPinError(null);
+    // A verified PIN no longer applies once it is edited
+    if (pinInfo && v !== pinInfo.pincode) setPinInfo(null);
+  };
 
   const handleVerifyPin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+    e?.preventDefault();
+    if (pinCode.length !== 6) {
+      setPinInfo(null);
+      setPinError("Enter a valid 6-digit PIN code");
+      return;
+    }
     setIsCheckingPin(true);
     setPinError(null);
     const { data, error } = await checkDeliveryPincode(pinCode);
     setIsCheckingPin(false);
     if (error || !data) {
       setPinInfo(null);
-      const errMsg = error || "Please enter a valid 6-digit Indian PIN code";
-      setPinError(errMsg);
-      showToast(errMsg);
+      setPinError(error || "Please enter a valid 6-digit Indian PIN code");
     } else {
       setPinInfo(data);
-      showToast(`${data.deliveryType} to ${data.city}, ${data.state} (${data.eta})`);
     }
+  };
+
+  const handleRemove = (item: CartLine) => {
+    remove(item.id);
+    const { qty, ...rest } = item;
+    showToast(`${item.name} removed`, {
+      ms: 6000,
+      action: { label: "Undo", run: () => add(rest, qty, { openDrawer: false }) },
+    });
   };
 
   const handleWishlistClick = async (productId: string, productName: string) => {
@@ -136,54 +366,79 @@ export function CartPageContent() {
     showToast(wasIn ? `Removed "${productName}" from wishlist` : `Saved "${productName}" to wishlist`);
   };
 
-  // Fetch dynamic recommendations based on cart content
+  const handleCheckout = () => {
+    if (lines.length === 0) return;
+    if (!pinInfo) {
+      setPinError("Verify your delivery PIN code to continue");
+      focusPin();
+      return;
+    }
+    if (needB2bInvoice && !GSTIN_RE.test(gstin)) {
+      setGstinError("Enter a valid 15-character GSTIN");
+      return;
+    }
+    if (quote.status === "loading") {
+      showToast("Still calculating delivery. Try again in a moment.", { tone: "error" });
+      return;
+    }
+    if (shipping === null) {
+      showToast(quote.status === "error" ? quote.message : "Verify your PIN code to see the delivery charge", {
+        tone: "error",
+      });
+      return;
+    }
+    // TODO: create the order on the server, recompute delivery there from the PIN and
+    // cart weight, then open Razorpay with that server-side amount.
+    showToast(`Proceeding to secure payment for ${inr(total)}`);
+  };
+
+  /* ---------------- Recommendations ---------------- */
+
+  const [recommendations, setRecommendations] = useState<Part[]>([]);
+  const [recBikeName, setRecBikeName] = useState<string | null>(null);
+  const [isLoadingRecs, setIsLoadingRecs] = useState(true);
+
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  // Refetch only when the set of items changes, not on every quantity tap
+  const cartSig = useMemo(() => lines.map((l) => l.id).sort().join(","), [lines]);
+
   useEffect(() => {
     let cancelled = false;
 
     async function loadRecs() {
-      setIsLoadingRecs(true);
-
-      // Detect which bikes are in the cart
-      const detectedBikes = new Map<string, string>(); // slug -> display name
-      for (const line of lines) {
-        const text = `${line.name} ${(line as { subtext?: string }).subtext || ""}`;
+      const current = linesRef.current;
+      const detectedBikes = new Map<string, string>();
+      for (const line of current) {
+        const text = `${line.name} ${line.subtext || ""}`;
         for (const rule of BIKE_RULES) {
-          if (rule.pattern.test(text)) {
-            detectedBikes.set(rule.slug, rule.name);
-          }
+          if (rule.pattern.test(text)) detectedBikes.set(rule.slug, rule.name);
         }
       }
-
-      const cartIds = new Set(lines.map((l) => l.id));
+      const cartIds = new Set(current.map((l) => l.id));
 
       try {
         if (detectedBikes.size === 1) {
-          // Single bike — recommend parts for that specific bike
           const [slug, bikeName] = Array.from(detectedBikes.entries())[0];
-          if (!cancelled) setRecBikeName(bikeName);
-
           const res = await fetch(`/api/parts?bike=${slug}&limit=20&format=part`);
+          if (!res.ok) throw new Error(`Parts API ${res.status}`);
           const json = await res.json();
           const parts: Part[] = json.data || [];
-
-          const recs = parts.filter((p) => !cartIds.has(p.id)).slice(0, 3);
-          if (!cancelled) setRecommendations(recs);
+          if (!cancelled) {
+            setRecBikeName(bikeName);
+            setRecommendations(parts.filter((p) => !cartIds.has(p.id)).slice(0, 3));
+          }
         } else {
-          // Multiple bikes or empty cart — recommend general/universal products
-          if (!cancelled) setRecBikeName(null);
-
           const res = await fetch(`/api/parts?limit=100&format=part`);
+          if (!res.ok) throw new Error(`Parts API ${res.status}`);
           const json = await res.json();
           const all: Part[] = json.data || [];
-
           const general = all.filter((p) => !cartIds.has(p.id) && isUniversalOrGeneralPart(p));
-          // Backfill with other non-cart parts if fewer than 3 general products found
-          const backfill = all.filter(
-            (p) => !cartIds.has(p.id) && !general.some((g) => g.id === p.id)
-          );
-          const recs = [...general, ...backfill].slice(0, 3);
-
-          if (!cancelled) setRecommendations(recs);
+          const backfill = all.filter((p) => !cartIds.has(p.id) && !general.some((g) => g.id === p.id));
+          if (!cancelled) {
+            setRecBikeName(null);
+            setRecommendations([...general, ...backfill].slice(0, 3));
+          }
         }
       } catch (err) {
         console.error("Failed to load cart recommendations:", err);
@@ -194,387 +449,225 @@ export function CartPageContent() {
     }
 
     loadRecs();
-    return () => { cancelled = true; };
-  }, [lines]);
+    return () => {
+      cancelled = true;
+    };
+  }, [cartSig]);
+
+  /* ---------------- Render ---------------- */
+
+  const hasItems = lines.length > 0;
+  const totalLabel = shipping === null ? "Total before delivery" : "Total payable";
 
   return (
-    <div className="bg-offset min-h-screen text-ink pb-24 lg:pb-16">
-      {/* Toast */}
-      {toastMsg && (
-        <div className="fixed top-20 right-4 z-50 rounded-card bg-ink text-white px-4 py-2.5 shadow-xl text-xs font-mono flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="size-4 text-emerald-400" />
-          <span>{toastMsg}</span>
+    <div className="min-h-screen bg-offset pb-28 text-ink lg:pb-16">
+      {toast && (
+        <div
+          role="status"
+          className="fixed inset-x-4 top-20 z-50 flex items-center gap-2.5 rounded-card border border-line bg-white px-4 py-2.5 text-[13px] text-black shadow-xl animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none sm:inset-x-auto sm:right-4 sm:max-w-sm"
+        >
+          <button
+            type="button"
+            onClick={closeToast}
+            aria-label="Close notification"
+            className="absolute -left-2 -top-2 grid size-5 cursor-pointer place-items-center rounded-full border border-line bg-white text-black shadow-sm transition-colors hover:bg-well"
+          >
+            <X className="size-3" strokeWidth={2} />
+          </button>
+
+          {toast.tone === "error" ? (
+            <AlertCircle className="size-4 shrink-0 text-danger" aria-hidden />
+          ) : (
+            <CheckCircle2 className="size-4 shrink-0 text-stock" aria-hidden />
+          )}
+          <span className="min-w-0 flex-1">{toast.msg}</span>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action?.run();
+                closeToast();
+              }}
+              className="shrink-0 cursor-pointer font-medium text-black underline underline-offset-4"
+            >
+              {toast.action.label}
+            </button>
+          )}
         </div>
       )}
 
       <div className="shell pt-4 md:pt-5">
         {/* Title */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-line pb-3">
+        <div className="flex flex-col justify-between gap-2 border-b border-line pb-4 md:flex-row md:items-end">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-ink">Shopping Bag</h1>
-              <span className="rounded-full bg-heritage text-white px-2.5 py-0.5 text-[11px] font-semibold">
-                {count} {count === 1 ? "part" : "parts"}
-              </span>
-            </div>
-            <p className="text-[13px] text-mute mt-1">
-              Review items in your order, confirm delivery destination, and proceed to checkout.
-            </p>
-          </div>
-        </div>
-
-        {/* Two-column layout */}
-        <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* LEFT COLUMN */}
-          <div className="lg:col-span-8 space-y-4">
-            {/* Cart items */}
-            <div className="space-y-2.5 md:space-y-3">
-              {lines.length === 0 ? (
-                <div className="rounded-card border border-line bg-canvas p-12 text-center shadow-sm">
-                  <div className="size-16 rounded-full bg-well mx-auto flex items-center justify-center text-mute mb-3">
-                    <Bike className="size-8" />
-                  </div>
-                  <h3 className="text-lg font-bold text-ink">Your Shopping Bag is empty</h3>
-                  <p className="text-[13px] text-mute mt-1 max-w-sm mx-auto">
-                    Search by OEM part number or browse our motorcycle catalog to add verified factory assemblies.
-                  </p>
-                  <Link href="/bikes/classic-350" className="btn-primary h-10 px-5 text-[13px] mt-4 inline-flex">
-                    Browse Classic 350 Spares
-                  </Link>
-                </div>
-              ) : (
-                lines.map((item) => (
-                  <div key={item.id}>
-                    {/* Mobile Card (matches Categories split card) */}
-                    <article className="sm:hidden rounded-card border border-line bg-canvas overflow-hidden shadow-sm flex items-stretch">
-                      {/* Left Side: Full-height Image */}
-                      <Link
-                        href={`/parts/${item.id}`}
-                        className="relative w-28 shrink-0 bg-well/40 border-r border-line/60 p-2.5 flex items-center justify-center overflow-hidden"
-                      >
-                        {item.img ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={item.img}
-                            alt={item.name}
-                            className="h-full w-full max-h-32 object-contain"
-                          />
-                        ) : (
-                          <PartOemBadge oem={item.oem} size="sm" />
-                        )}
-                      </Link>
-
-                      {/* Right Side: Details, Price, Controls */}
-                      <div className="flex-1 min-w-0 p-3 flex flex-col justify-between gap-2">
-                        <div className="space-y-1">
-                          {/* OEM + Wishlist */}
-                          <div className="flex items-center justify-between gap-1.5">
-                            {item.oem ? (
-                              <Link
-                                href={`/parts/${item.id}`}
-                                className="part-ref text-[11px] truncate hover:underline"
-                              >
-                                OEM #{item.oem}
-                              </Link>
-                            ) : (
-                              <span />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleWishlistClick(item.id, item.name)}
-                              className={`p-1 cursor-pointer transition-colors ${
-                                isInWishlist(item.id)
-                                  ? "text-pink-500"
-                                  : "text-mute hover:text-pink-500"
-                              }`}
-                              aria-label={isInWishlist(item.id) ? "Remove from wishlist" : "Add to wishlist"}
-                            >
-                              <Heart
-                                className={`size-3.5 ${
-                                  isInWishlist(item.id) ? "fill-pink-500 text-pink-500" : ""
-                                }`}
-                              />
-                            </button>
-                          </div>
-
-                          {/* Title */}
-                          <Link href={`/parts/${item.id}`} className="block">
-                            <h3 className="text-[14px] font-semibold text-ink line-clamp-2 leading-snug">
-                              {item.name}
-                            </h3>
-                          </Link>
-
-                          {/* Description */}
-                          <p className="text-[12px] text-mute line-clamp-1 leading-tight">
-                            {item.subtext || "Genuine Royal Enfield OEM replacement part."}
-                          </p>
-
-                          {/* Price */}
-                          <div className="pt-0.5 flex items-baseline flex-wrap gap-1.5">
-                            <span className="text-[16px] font-bold text-ink">
-                              {inr(item.price * item.qty)}
-                            </span>
-                            {item.qty > 1 && (
-                              <span className="text-[10px] text-mute">
-                                ({inr(item.price)} / unit)
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Qty Stepper & Remove */}
-                        <div className="pt-1.5 border-t border-line/60 flex items-center justify-between gap-2">
-                          <div className="flex items-center rounded-control border border-line bg-canvas">
-                            <button
-                              onClick={() => updateQty(item.id, item.qty - 1)}
-                              className="size-7 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-l-control transition-colors cursor-pointer"
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus className="size-3" />
-                            </button>
-                            <span className="w-7 text-center text-[12px] font-semibold text-ink">
-                              {item.qty}
-                            </span>
-                            <button
-                              onClick={() => updateQty(item.id, item.qty + 1)}
-                              className="size-7 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-r-control transition-colors cursor-pointer"
-                              aria-label="Increase quantity"
-                            >
-                              <Plus className="size-3" />
-                            </button>
-                          </div>
-
-                          <button
-                            onClick={() => remove(item.id)}
-                            className="text-danger text-[11px] font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <Trash2 className="size-3.5" />
-                            <span>Remove</span>
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-
-                    {/* Desktop & Tablet Card */}
-                    <div className="hidden sm:block rounded-card border border-line bg-canvas p-3.5 md:p-4 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        {/* Thumbnail & details */}
-                        <div className="flex items-start gap-4 min-w-0">
-                          <Link
-                            href={`/parts/${item.id}`}
-                            className="size-24 rounded-card bg-well border border-line p-2 shrink-0 flex items-center justify-center overflow-hidden"
-                          >
-                            {item.img ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
-                            ) : (
-                              <PartOemBadge oem={item.oem} size="sm" />
-                            )}
-                          </Link>
-
-                          <div className="min-w-0">
-                            {item.oem && <span className="part-ref text-[10px] mb-1 inline-block">#{item.oem}</span>}
-                            <Link
-                              href={`/parts/${item.id}`}
-                              className="text-[15px] sm:text-[16px] font-bold text-ink mt-0.5 leading-snug hover:text-heritage transition-colors block"
-                            >
-                              {item.name}
-                            </Link>
-                            <p className="text-[12px] text-mute mt-1 line-clamp-2">
-                              {item.subtext || "Genuine Royal Enfield OEM replacement part."}
-                            </p>
-                            <div className="mt-2.5 flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 text-[11px] text-mute bg-well px-2 py-0.5 rounded border border-line/60">
-                                <Truck className="size-3 text-stock" /> Dispatches within 24 hours
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Price */}
-                        <div className="sm:text-right shrink-0">
-                          <span className="text-xl sm:text-2xl font-bold text-ink block">{inr(item.price * item.qty)}</span>
-                          <span className="text-[11px] text-mute block mt-0.5">{inr(item.price)} / unit · Incl. GST</span>
-                        </div>
-                      </div>
-
-                      {/* Controls */}
-                      <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
-                        {/* Qty stepper */}
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center rounded-control border border-line bg-canvas shadow-sm">
-                            <button
-                              onClick={() => updateQty(item.id, item.qty - 1)}
-                              className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-l-control transition-colors cursor-pointer"
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus className="size-3.5" />
-                            </button>
-                            <span className="w-8 text-center text-[13px] font-semibold text-ink">{item.qty}</span>
-                            <button
-                              onClick={() => updateQty(item.id, item.qty + 1)}
-                              className="size-8 grid place-items-center text-mute hover:text-ink hover:bg-well rounded-r-control transition-colors cursor-pointer"
-                              aria-label="Increase quantity"
-                            >
-                              <Plus className="size-3.5" />
-                            </button>
-                          </div>
-                          <span className="text-[12px] text-mute hidden sm:inline">Subtotal: {inr(item.price * item.qty)}</span>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex items-center gap-4 text-[12px]">
-                          <button
-                            type="button"
-                            onClick={() => handleWishlistClick(item.id, item.name)}
-                            className={`transition-colors cursor-pointer flex items-center gap-1.5 ${
-                              isInWishlist(item.id)
-                                ? "text-pink-600 font-medium"
-                                : "text-mute hover:text-pink-500"
-                            }`}
-                            aria-label={isInWishlist(item.id) ? "Remove from wishlist" : "Add to wishlist"}
-                          >
-                            <Heart
-                              className={`size-3.5 transition-all ${
-                                isInWishlist(item.id) ? "fill-pink-500 text-pink-500 scale-110" : ""
-                              }`}
-                            />
-                            <span>{isInWishlist(item.id) ? "Wishlisted" : "Wishlist"}</span>
-                          </button>
-
-                          <button
-                            onClick={() => remove(item.id)}
-                            className="text-danger font-medium hover:underline cursor-pointer flex items-center gap-1"
-                          >
-                            <Trash2 className="size-3.5" />
-                            <span>Remove</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
+              <h1 className="font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.02em] md:text-[34px]">
+                Shopping bag
+              </h1>
+              {hasItems && (
+                <span className="rounded-full border border-line bg-well px-2.5 py-0.5 text-[11.5px] font-medium text-mute">
+                  {count} {count === 1 ? "part" : "parts"}
+                </span>
               )}
             </div>
+            <p className="mt-1 text-[13px] text-mute">
+              Review your parts, confirm where they&rsquo;re going, then check out.
+            </p>
+          </div>
+          {hasItems && (
+            <Link href="/parts" className="link-action text-[13px]">
+              Continue shopping
+            </Link>
+          )}
+        </div>
 
-            {/* Delivery destination */}
-            <div className="rounded-card border border-line bg-canvas p-3.5 md:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="size-9 rounded-control bg-well text-heritage flex items-center justify-center shrink-0">
-                  <MapPin className="size-4" />
+        <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
+          {/* LEFT COLUMN */}
+          <div className={`space-y-4 ${hasItems ? "lg:col-span-8" : "lg:col-span-12"}`}>
+            {!hasItems ? (
+              <div className="rounded-card border border-line bg-canvas px-6 py-14 text-center">
+                <div className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-well text-heritage">
+                  <Bike className="size-8" strokeWidth={1.25} />
                 </div>
-                <div>
-                  {pinInfo ? (
-                    <>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[12px] text-mute">Delivery destination:</span>
-                        <span className="text-[12px] font-semibold text-ink">
-                          {pinInfo.pincode} ({pinInfo.city}, {pinInfo.state})
-                        </span>
-                      </div>
-                      <p className="text-[12px] text-stock mt-0.5 font-medium">
-                        {pinInfo.deliveryType} to {pinInfo.city}, {pinInfo.state}{" "}
-                        {pinInfo.eta === "Tomorrow" ? (
-                          <>by <strong>Tomorrow</strong></>
-                        ) : (
-                          <>in <strong>{pinInfo.eta}</strong></>
-                        )}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[12px] font-semibold text-ink block">
-                        Check delivery estimate by PIN code
-                      </span>
-                      <p className={`text-[12px] mt-0.5 ${pinError ? "text-danger font-medium" : "text-mute"}`}>
-                        {pinError || "Enter your 6-digit PIN code to verify delivery estimate."}
-                      </p>
-                    </>
-                  )}
-                </div>
+                <h2 className="font-[family-name:var(--font-heading)] text-[22px] text-ink">
+                  Your bag is empty
+                </h2>
+                <p className="mx-auto mt-1 max-w-sm text-[13px] text-mute">
+                  Search by OEM part number or pick your motorcycle to add genuine factory parts.
+                </p>
+                <Link href="/parts" className="btn-primary mt-5 inline-flex h-11 gap-1.5 px-6 text-[13px]">
+                  Browse spare parts <ArrowRight className="size-4" />
+                </Link>
               </div>
-              <form onSubmit={handleVerifyPin} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={pinCode}
-                  onChange={(e) => {
-                    setPinCode(e.target.value.replace(/\D/g, ""));
-                    if (pinError) setPinError(null);
-                  }}
-                  className="field h-9 w-28 text-[12px] text-center"
-                  placeholder="PIN code"
-                />
-                <button
-                  type="submit"
-                  disabled={isCheckingPin}
-                  className="btn-secondary h-9 px-3 text-[12px] cursor-pointer disabled:opacity-50"
-                >
-                  {isCheckingPin ? "Checking..." : pinInfo ? "Update" : "Verify"}
-                </button>
-              </form>
-            </div>
+            ) : (
+              <>
+                <FreeShippingBar subtotal={subtotal} />
 
-            {/* Recommended for your cart (dynamic) */}
-            <div className="rounded-card border border-line bg-canvas p-3.5 md:p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-line pb-2.5">
-                <div>
-                  <h3 className="text-[15px] font-bold text-ink">Maintenance Consumables</h3>
-                  <p className="text-[12px] text-mute">
-                    {recBikeName
-                      ? `Recommended for ${recBikeName}`
-                      : "Recommended with your current service items"}
-                  </p>
+                <ul className="space-y-3">
+                  {lines.map((item) => (
+                    <CartRow
+                      key={item.id}
+                      item={item}
+                      wishlisted={isInWishlist(item.id)}
+                      onWishlist={() => handleWishlistClick(item.id, item.name)}
+                      onRemove={handleRemove}
+                      onQty={updateQty}
+                    />
+                  ))}
+                </ul>
+
+                {/* Delivery destination */}
+                <div className="flex flex-col justify-between gap-3 rounded-card border border-line bg-canvas p-3.5 sm:flex-row sm:items-center md:p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="grid size-9 shrink-0 place-items-center rounded-control bg-well text-heritage">
+                      <MapPin className="size-4" strokeWidth={1.5} />
+                    </div>
+                    <div className="min-w-0" aria-live="polite">
+                      {pinInfo ? (
+                        <>
+                          <p className="text-[13px] font-medium text-ink">
+                            Delivering to {pinInfo.pincode}, {pinInfo.city}, {pinInfo.state}
+                          </p>
+                          <p className="mt-0.5 text-[12px] font-medium text-stock">
+                            {pinInfo.deliveryType}{" "}
+                            {pinInfo.eta === "Tomorrow" ? (
+                              <>by <strong>Tomorrow</strong></>
+                            ) : (
+                              <>in <strong>{pinInfo.eta}</strong></>
+                            )}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-[13px] font-medium text-ink">Where should we deliver?</p>
+                          <p className={`mt-0.5 text-[12px] ${pinError ? "font-medium text-danger" : "text-mute"}`}>
+                            {pinError || "Enter your 6-digit PIN code to see delivery time and charge."}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <form onSubmit={handleVerifyPin} className="flex items-center gap-2">
+                    <label htmlFor="cart-page-pin" className="sr-only">
+                      Delivery PIN code
+                    </label>
+                    <input
+                      ref={pinInputRef}
+                      id="cart-page-pin"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      maxLength={6}
+                      value={pinCode}
+                      onChange={(e) => handlePinChange(e.target.value.replace(/\D/g, ""))}
+                      aria-invalid={!!pinError}
+                      className="field h-10 w-32 text-center text-[13px]"
+                      placeholder="PIN code"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isCheckingPin}
+                      className="btn-secondary h-10 cursor-pointer px-4 text-[13px] disabled:opacity-50"
+                    >
+                      {isCheckingPin ? "Checking…" : pinInfo ? "Update" : "Check"}
+                    </button>
+                  </form>
                 </div>
-                <span className="rounded bg-well px-2 py-0.5 text-[11px] text-mute hidden sm:inline">
-                  {recBikeName ? `${recBikeName} Spares` : "Recommended for your cart"}
-                </span>
+              </>
+            )}
+
+            {/* Recommendations */}
+            <section className="space-y-3 rounded-card border border-line bg-canvas p-3.5 md:p-4" aria-labelledby="recs-title">
+              <div className="border-b border-line pb-2.5">
+                <h2 id="recs-title" className="font-[family-name:var(--font-heading)] text-[18px] text-ink">
+                  You may also need
+                </h2>
+                <p className="text-[12px] text-mute">
+                  {recBikeName ? `Popular for ${recBikeName}` : "Service items that go with most orders"}
+                </p>
               </div>
 
               {isLoadingRecs ? (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="p-3.5 bg-well/40 border border-line rounded-card h-28 animate-pulse" />
+                    <div key={i} className="h-28 animate-pulse rounded-card border border-line bg-well/40" />
                   ))}
                 </div>
               ) : recommendations.length === 0 ? (
-                <p className="text-[12px] text-mute py-4 text-center">
-                  No additional recommendations available.
-                </p>
+                <p className="py-4 text-center text-[12px] text-mute">No additional recommendations right now.</p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                   {recommendations.map((p) => (
-                    <div
-                      key={p.id}
-                      className="card card-hover p-3 bg-canvas flex flex-col justify-between"
-                    >
+                    <div key={p.id} className="card card-hover flex flex-col justify-between bg-canvas p-3">
                       <div>
-                        {p.oem && (
-                          <span className="text-[10px] text-mute block font-mono">OEM #{p.oem}</span>
-                        )}
+                        {p.oem && <span className="part-ref inline-block max-w-full truncate align-top text-[11px]">OEM #{p.oem}</span>}
                         <Link
                           href={`/parts/${p.id}`}
-                          className="card-title text-[13px] font-semibold text-ink mt-1 leading-snug line-clamp-2 block"
+                          className="card-title mt-1 line-clamp-2 block text-[13px] font-medium leading-snug text-ink"
                         >
                           {p.name}
                         </Link>
-                        <p className="text-[11px] text-mute mt-1 line-clamp-2 leading-tight">
+                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-tight text-mute">
                           {p.fits || p.description || p.sub || "Genuine Royal Enfield OEM component"}
                         </p>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-line/60 flex items-center justify-between">
-                        <span className="text-[13px] font-bold text-ink">{inr(p.price)}</span>
+                      <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5">
+                        <span className="font-sans text-[16px] font-bold text-ink">
+                          {inr(p.price)}
+                        </span>
                         <button
+                          type="button"
                           onClick={() => {
-                            add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem });
-                            showToast(`Added ${p.name} to cart`);
+                            add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem }, 1, {
+                              openDrawer: false,
+                            });
+                            showToast(`Added ${p.name} to your bag`);
                           }}
                           disabled={isInCart(p.id)}
-                          className={`h-7 px-2.5 text-[11px] gap-1 cursor-pointer inline-flex items-center justify-center rounded-control transition-colors ${
+                          className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-control px-3 text-[12px] transition-colors ${
                             isInCart(p.id)
-                              ? "bg-stock/15 text-stock font-medium border border-stock/30 cursor-default"
+                              ? "cursor-default border border-stock/30 bg-stock/15 font-medium text-stock"
                               : "btn-add"
                           }`}
                         >
@@ -589,113 +682,168 @@ export function CartPageContent() {
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           </div>
 
-          {/* RIGHT COLUMN: Order Summary */}
-          <div className="lg:col-span-4 sticky top-20 space-y-4">
-            <div className="rounded-panel border border-line bg-canvas p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="text-lg font-bold text-ink">Order Summary</h3>
-                <span className="text-[12px] text-mute">INR (₹)</span>
-              </div>
+          {/* RIGHT COLUMN: Order summary */}
+          {hasItems && (
+            <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-4" aria-label="Order summary">
+              <div className="space-y-4 rounded-panel border border-line bg-canvas p-4">
+                <h2 className="border-b border-line pb-3 font-[family-name:var(--font-heading)] text-[20px] text-ink">
+                  Order summary
+                </h2>
 
-              {/* Price lines */}
-              <div className="space-y-2 text-[12px] text-mute pt-1">
-                {lines.map((item) => (
-                  <div key={item.id} className="flex justify-between">
-                    <span className="truncate max-w-[65%]">{item.name}{item.qty > 1 ? ` ×${item.qty}` : ""}</span>
-                    <span className="text-ink font-semibold shrink-0">{inr(item.price * item.qty)}</span>
+                <dl className="space-y-2 text-[13px]">
+                  <div className="flex justify-between text-mute">
+                    <dt>
+                      Subtotal ({count} {count === 1 ? "part" : "parts"})
+                    </dt>
+                    <dd className="font-sans font-bold text-ink">{inr(subtotal)}</dd>
                   </div>
-                ))}
-                <div className="flex justify-between text-[11px] border-t border-line/60 pt-2 mt-1">
-                  <span>GST (18% inclusive):</span>
-                  <span className="text-ink">₹{gstAmount}</span>
-                </div>
-              </div>
+                  {savings > 0 && (
+                    <div className="flex justify-between text-stock">
+                      <dt>You save</dt>
+                      <dd className="font-sans font-bold">{inr(savings)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-mute">
+                    <dt>Delivery</dt>
+                    <dd>
+                      <DeliveryCharge free={freeShipping} quote={quote} onEnterPin={focusPin} />
+                    </dd>
+                  </div>
+                  {quote.status === "error" && !freeShipping && (
+                    <p className="text-right text-[11.5px] text-danger">{quote.message}</p>
+                  )}
+                  <div className="flex justify-between text-[12px] text-mute">
+                    <dt>GST included ({GST_RATE_PCT}%)</dt>
+                    <dd className="font-sans font-bold">{inr(gstIncluded)}</dd>
+                  </div>
 
-              {/* Total */}
-              <div className="pt-3 border-t border-line space-y-1">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[14px] font-semibold text-ink">Total Payable:</span>
-                  <span className="text-2xl font-bold text-ink">{inr(grandTotal)}</span>
-                </div>
-                <p className="text-[11px] text-mute text-right">All taxes and duties included</p>
-              </div>
+                  <div className="flex items-baseline justify-between border-t border-line pt-3 text-ink">
+                    <dt className="text-[14px] font-medium">{totalLabel}</dt>
+                    <dd className="text-right">
+                      <span className="font-sans text-[28px] font-bold leading-8">
+                        {inr(total)}
+                      </span>
+                      <span className="block text-[11px] text-mute">Prices include GST</span>
+                    </dd>
+                  </div>
+                </dl>
 
-              {/* B2B Toggle */}
-              <div className="rounded-control border border-line bg-well p-3 flex items-center justify-between">
-                <div>
-                  <span className="text-[12px] font-semibold text-ink block">Need B2B Tax Invoice?</span>
-                  <span className="text-[11px] text-mute">Claim GST input credit</span>
+                {/* B2B invoice */}
+                <div className="rounded-control border border-line bg-well p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <span id="b2b-label" className="block text-[12.5px] font-medium text-ink">
+                        Need a GST tax invoice?
+                      </span>
+                      <span className="text-[11.5px] text-mute">Claim input tax credit</span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={needB2bInvoice}
+                      aria-labelledby="b2b-label"
+                      onClick={() => {
+                        setNeedB2bInvoice((v) => !v);
+                        setGstinError(null);
+                      }}
+                      className={`relative h-6 w-10 shrink-0 cursor-pointer rounded-full transition-colors ${
+                        needB2bInvoice ? "bg-heritage" : "bg-line"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-1 size-4 rounded-full bg-white transition-all ${
+                          needB2bInvoice ? "left-5" : "left-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {needB2bInvoice && (
+                    <div className="mt-3">
+                      <label htmlFor="gstin" className="sr-only">
+                        GSTIN
+                      </label>
+                      <input
+                        id="gstin"
+                        type="text"
+                        maxLength={15}
+                        value={gstin}
+                        onChange={(e) => {
+                          setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""));
+                          if (gstinError) setGstinError(null);
+                        }}
+                        aria-invalid={!!gstinError}
+                        className="field h-10 w-full text-[13px] tracking-wide"
+                        placeholder="15-character GSTIN"
+                      />
+                      {gstinError && <p className="mt-1.5 text-[12px] text-danger">{gstinError}</p>}
+                    </div>
+                  )}
                 </div>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setNeedB2bInvoice(!needB2bInvoice);
-                    showToast(needB2bInvoice ? "B2B invoice disabled" : "GSTIN prompt enabled");
-                  }}
-                  className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${
-                    needB2bInvoice ? "bg-heritage" : "bg-line"
-                  }`}
+                  onClick={handleCheckout}
+                  className="btn-primary h-12 w-full cursor-pointer justify-center gap-2 text-[14px] font-medium"
                 >
-                  <span
-                    className={`size-3.5 rounded-full bg-white absolute top-0.5 transition-transform ${
-                      needB2bInvoice ? "left-5" : "left-1"
-                    }`}
-                  />
+                  Proceed to checkout <ArrowRight className="size-4" />
                 </button>
-              </div>
 
-              {/* Checkout CTA */}
-              <button
-                onClick={() => alert(`Proceeding to Razorpay Secure Gateway for ${inr(grandTotal)}`)}
-                disabled={lines.length === 0}
-                className="btn-primary w-full h-12 text-[14px] font-semibold shadow-md gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <span>Proceed to Checkout</span>
-                <ArrowRight className="size-4" />
-              </button>
+                <ul className="space-y-2 border-t border-line/60 pt-3 text-[12px] text-mute">
+                  <li className="flex items-center gap-2">
+                    <ShieldCheck className="size-4 shrink-0 text-stock" strokeWidth={1.5} />
+                    100% genuine OEM spares guarantee
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <RefreshCw className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
+                    10-day easy returns on fitment issues
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Lock className="size-4 shrink-0 text-link" strokeWidth={1.5} />
+                    Encrypted Razorpay checkout
+                  </li>
+                </ul>
 
-              {/* Trust badges */}
-              <div className="space-y-2 pt-2 border-t border-line/60 text-[12px] text-mute">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="size-4 text-stock shrink-0" />
-                  <span>100% Genuine OEM Spares Guarantee</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RefreshCw className="size-4 text-heritage shrink-0" />
-                  <span>10-day easy returns on fitment issues</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Lock className="size-4 text-link shrink-0" />
-                  <span>Encrypted Razorpay checkout</span>
+                <div className="flex items-center justify-between gap-3 rounded-control border border-line bg-well p-3.5">
+                  <div>
+                    <span className="block text-[12.5px] font-medium text-ink">Need fitment help?</span>
+                    <span className="text-[11.5px] text-mute">Speak with our technician</span>
+                  </div>
+                  <a
+                    href="tel:18004207727"
+                    className="btn-secondary h-9 shrink-0 cursor-pointer gap-1.5 px-3 text-[12px]"
+                  >
+                    <PhoneCall className="size-3.5" /> Call desk
+                  </a>
                 </div>
               </div>
-
-              {/* Help desk */}
-              <div className="rounded-control border border-line bg-well p-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-[12px] font-semibold text-ink block">Need Fitment Help?</span>
-                  <span className="text-[11px] text-mute">Speak with our technician</span>
-                </div>
-                <button
-                  onClick={() => alert("Connecting to Royal Spares Workshop Help Desk: 1800-420-7727")}
-                  className="btn-secondary h-8 px-3 text-[11px] gap-1 shrink-0 cursor-pointer"
-                >
-                  <PhoneCall className="size-3" /> Call desk
-                </button>
-              </div>
-            </div>
-          </div>
+            </aside>
+          )}
         </div>
       </div>
 
-      <BikeModelSwitchModal
-        isOpen={isBikeModalOpen}
-        onClose={() => setIsBikeModalOpen(false)}
-        currentSlug="classic-350"
-      />
+      {/* Mobile checkout bar */}
+      {hasItems && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+          <div className="flex items-center gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] text-mute">{totalLabel}</p>
+              <p className="font-sans text-[22px] font-bold leading-6 text-ink">
+                {inr(total)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              className="btn-primary h-12 flex-1 cursor-pointer justify-center gap-1.5 text-[14px] font-medium"
+            >
+              Checkout <ArrowRight className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
