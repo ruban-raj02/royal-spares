@@ -10,13 +10,13 @@ import {
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
-  Loader2,
   ArrowRight,
   KeyRound,
 } from "lucide-react";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { createClient } from "@/lib/supabase/client";
+import { SpeedometerLoader } from "@/components/ui/loader";
 
 // Password minimum length: Must match Supabase Auth settings (currently 6).
 // Keep in sync with client & server validation.
@@ -158,7 +158,7 @@ export default function ResetPasswordPage() {
                 className="w-full h-11 sm:h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
                 {isLoading ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <SpeedometerLoader size="xs" />
                 ) : (
                   <>
                     <span>Update Password</span>

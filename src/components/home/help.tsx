@@ -261,7 +261,7 @@ export function HelpPageContent() {
         <header className="border-b border-line pb-8">
           <span className="mb-6 block h-px w-16 bg-heritage" aria-hidden />
           <h1 className="font-[family-name:var(--font-heading)] text-[34px] leading-[1.08] tracking-[-0.025em] md:text-[48px]">
-            Help <em className="font-normal italic text-heritage">centre</em>
+            Help <em className="font-normal italic text-heritage">Centre</em>
           </h1>
           <p className="mt-4 max-w-[56ch] text-[15.5px] leading-[1.7] text-ink/75">
             Answers about parts, fitment, orders, delivery, payments and returns. Not sure which
@@ -307,13 +307,13 @@ export function HelpPageContent() {
               Topics
             </p>
             <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0">
-              {SECTIONS.map((s) => (
+              {SECTIONS.map((s, index) => (
                 <li key={s.id} className="shrink-0">
                   <a
                     href={`#${s.id}`}
                     className="block whitespace-nowrap rounded-control px-3 py-2 text-[13.5px] text-mute transition-colors hover:bg-well hover:text-ink lg:whitespace-normal lg:px-0 lg:hover:bg-transparent"
                   >
-                    {s.title}
+                    {index + 1}. {s.title}
                   </a>
                 </li>
               ))}
@@ -334,7 +334,7 @@ export function HelpPageContent() {
             {!q && (
               <section
                 aria-labelledby="verify-title"
-                className="rounded-panel border border-line border-t-2 border-t-heritage bg-canvas p-5 md:p-6"
+                className="rounded-panel border border-line  bg-canvas p-5 md:p-6"
               >
                 <div className="grid gap-6 md:grid-cols-[1.1fr_0.9fr] md:items-center">
                   <div>
@@ -359,10 +359,10 @@ export function HelpPageContent() {
                     </a>
                   </div>
                   <ul className="space-y-2 border-t border-line pt-4 text-[13.5px] text-ink md:border-l md:border-t-0 md:pl-6 md:pt-0">
-                    {VERIFY_DETAILS.map((d) => (
+                    {VERIFY_DETAILS.map((d, index) => (
                       <li key={d} className="flex gap-2.5">
-                        <span className="mt-[9px] h-px w-3 shrink-0 bg-heritage" aria-hidden />
-                        {d}
+                        <span className="tabular-nums shrink-0">{index + 1}.</span>
+                        <span>{d}</span>
                       </li>
                     ))}
                   </ul>

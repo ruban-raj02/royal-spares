@@ -766,13 +766,74 @@ export const articles = [
   },
 ];
 
-export const footerCols = [
-  { title: "Shop by motorcycle", links: ["Interceptor 650", "Continental GT 650", "Himalayan 450 / 411", "Classic 350 (Reborn)", "Bullet 350", "Hunter 350"] },
-  { title: "Spare parts", links: ["Engine & Transmission", "Braking & Hydraulics", "Electrical & ECU", "Suspension & Chassis", "Periodic Service Kits"] },
-  { title: "Navigation", links: ["Categories Catalog", "OEM Part Schematics", "VIN Decoder", "Technical Manuals", "Torque Spec Sheets"] },
-  { title: "Logistics", links: ["PIN Code Delivery", "Shipping & Courier SLAs", "Authenticity Guarantee", "Hassle-Free Returns"] },
-  { title: "Support", links: ["Contact Desk", "Workshop Support", "Track Order", "FAQ"] },
-  { title: "Legal", links: ["Privacy Policy", "Terms of Service", "OEM Compliance"] },
+export interface FooterLink {
+  label: string;
+  href: string;
+}
+
+export interface FooterCol {
+  title: string;
+  links: FooterLink[];
+}
+
+export const footerCols: FooterCol[] = [
+  {
+    title: "Shop by motorcycle",
+    links: [
+      { label: "Interceptor 650", href: "/bikes/interceptor-650" },
+      { label: "Continental GT 650", href: "/bikes/continental-gt-650" },
+      { label: "Himalayan 450 / 411", href: "/bikes/himalayan-450" },
+      { label: "Classic 350 (Reborn)", href: "/bikes/classic-350" },
+      { label: "Bullet 350", href: "/bikes/bullet-350" },
+      { label: "Hunter 350", href: "/bikes/hunter-350" },
+    ],
+  },
+  {
+    title: "Spare parts",
+    links: [
+      { label: "Engine & Filters", href: "/categories/engine-filters" },
+      { label: "Brakes & Hydraulics", href: "/categories/brakes-hydraulics" },
+      { label: "Electrical & Ignition", href: "/categories/electrical-ignition" },
+      { label: "Chain & Sprockets", href: "/categories/chain-sprockets" },
+      { label: "Body & Chassis", href: "/categories/body-chassis" },
+    ],
+  },
+  {
+    title: "Navigation",
+    links: [
+      { label: "Categories Catalog", href: "/categories/brakes-hydraulics" },
+      { label: "All Spare Parts", href: "/parts" },
+      { label: "Cables & Controls", href: "/categories/cables-controls" },
+      { label: "Technical Manuals", href: "/guides" },
+      { label: "Shopping Bag", href: "/cart" },
+    ],
+  },
+  {
+    title: "Logistics",
+    links: [
+      { label: "PIN Code Delivery", href: "/cart" },
+      { label: "Shipping & Delivery", href: "/help#shipping" },
+      { label: "Authenticity & Fitment", href: "/help#products" },
+      { label: "Returns & Refunds", href: "/help#returns" },
+    ],
+  },
+  {
+    title: "Support",
+    links: [
+      { label: "Help Centre", href: "/help" },
+      { label: "Contact Us", href: "/contact" },
+      { label: "Track Order", href: "/account" },
+      { label: "FAQ", href: "/help#orders" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Terms & Conditions", href: "/terms" },
+      { label: "OEM Compliance", href: "/terms" },
+    ],
+  },
 ];
 
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");

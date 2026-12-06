@@ -9,12 +9,6 @@ import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
 import { EngineStrip, DrivetrainStrip, GaugeStrip, HeadArt, SectionGlow } from "./section-art";
 
-
-/* ------------------------------------------------------------------ */
-/* Shop-by-motorcycle backdrop (wheel + handlebar).                   */
-/* The other three sections use header strips from ./section-art.     */
-/* ------------------------------------------------------------------ */
-
 const f = (n: number) => n.toFixed(2);
 const pt = (r: number, deg: number): [number, number] => {
   const a = (deg * Math.PI) / 180;
@@ -286,13 +280,13 @@ export function Categories() {
             </HeadArt>
           }
         />
-        {/* Mobile: horizontal snap-scroll row of image cards. Tablet & desktop: image-card grid */}
-        <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:snap-none md:overflow-visible md:px-0 md:pb-0">
+        {/* Mobile: horizontal snap-scroll row of image cards. Tablet: 3-col grid. Desktop: 6-col grid, same size as ShopByBike */}
+        <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:snap-none md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
           {categories.map((c) => (
             <li key={c.slug} className="w-[72%] shrink-0 snap-start sm:w-[48%] md:w-auto md:shrink">
               <Link
                 href={`/categories/${c.slug}`}
-                className="group relative block aspect-[4/3] overflow-hidden rounded-control shadow-[0_30px_50px_-34px_rgba(0,0,0,0.5)]"
+                className="group relative block aspect-[4/3] overflow-hidden rounded-control shadow-[0_30px_50px_-34px_rgba(0,0,0,0.5)] lg:aspect-[3/4]"
               >
                 {/* Full-bleed image */}
                 <Photo
@@ -315,14 +309,14 @@ export function Categories() {
                 />
 
                 {/* Text, directly on the image */}
-                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="--font-fraunces text-[19px] font-medium tracking-[-0.01em] drop-shadow-sm">
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white lg:p-3.5">
+                  <div className="flex items-baseline justify-between gap-2 lg:flex-col lg:items-start lg:gap-0">
+                    <h3 className="--font-fraunces text-[19px] font-medium tracking-[-0.01em] drop-shadow-sm lg:text-[17px] lg:leading-5">
                       {c.name}
                     </h3>
-                    <span className="text-[11.5px] text-white/80">{c.parts} parts</span>
+                    <span className="text-[11.5px] text-white/80 lg:mt-0.5">{c.parts} parts</span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[13px] leading-[20px] text-white/85 drop-shadow-sm">
+                  <p className="mt-1 line-clamp-2 text-[13px] leading-[20px] text-white/85 drop-shadow-sm lg:text-[12px] lg:leading-4">
                     {c.blurb}
                   </p>
                 </div>
@@ -394,7 +388,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   </div>
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-mute">
-                      <span className="size-1 shrink-0 bg-heritage" aria-hidden />
+                      {/* <span className="size-1 shrink-0 bg-heritage" aria-hidden /> */}
                       #{p.oem}
                     </span>
                     <WishlistButton productId={p.id} size="sm" />

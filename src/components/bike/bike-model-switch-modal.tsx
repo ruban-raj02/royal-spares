@@ -2,8 +2,40 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X, Check, Bike, ChevronRight } from "lucide-react";
+import { X } from "lucide-react";
 import { bikes } from "@/lib/data";
+
+const STORAGE_KEY = "royalspares_active_bike";
+const fraunces = { fontFamily: "var(--font-fraunces), Georgia, serif" } as const;
+const fadeLeft = "linear-gradient(to left, black 60%, transparent 100%)";
+
+// Bikes whose image files are already cropped tight keep scale 1 and no shift.
+const TIGHT = new Set(["classic-350", "interceptor-650", "continental-gt-650", "himalayan-450", ]);
+const DEFAULT_SCALE = 1.4;
+// Pushes padded images toward the right edge (percent of the image box width).
+const DEFAULT_SHIFT = 6;
+
+// Per-slug tuning if one bike still looks off
+const SCALE_OVERRIDE: Record<string, number> = {
+  // "hunter-350": 1.5,
+  "interceptor-650": 1.40,
+  "bullet-350": 1.90,
+  "hunter-350": 1.80,
+  "himalayan-450": 1.80,
+  "continental-gt-650": 1.80,
+  "classic-350": 1.40,
+};
+const SHIFT_OVERRIDE: Record<string, number> = {
+  // "hunter-350": 10,
+  "interceptor-650": -5,
+  "himalayan-450": 10,
+  "continental-gt-650": 7,
+};
+
+const scaleFor = (slug: string) =>
+  SCALE_OVERRIDE[slug] ?? (TIGHT.has(slug) ? 1 : DEFAULT_SCALE);
+const shiftFor = (slug: string) =>
+  SHIFT_OVERRIDE[slug] ?? (TIGHT.has(slug) ? 0 : DEFAULT_SHIFT);
 
 export function BikeModelSwitchModal({
   isOpen,
@@ -18,123 +50,140 @@ export function BikeModelSwitchModal({
   const [activeSlug, setActiveSlug] = useState<string>(currentSlug || "classic-350");
 
   useEffect(() => {
-    // 1. Try URL path (e.g. /bikes/hunter-350)
     const match = pathname?.match(/\/bikes\/([^/?#]+)/);
-    if (match && match[1]) {
+    if (match?.[1]) {
       setActiveSlug(match[1]);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("royalspares_active_bike", match[1]);
-      }
+      try {
+        localStorage.setItem(STORAGE_KEY, match[1]);
+      } catch {}
       return;
     }
-    // 2. Try currentSlug prop
     if (currentSlug) {
       setActiveSlug(currentSlug);
       return;
     }
-    // 3. Try localStorage
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("royalspares_active_bike");
-      if (saved) {
-        setActiveSlug(saved);
-      }
-    }
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setActiveSlug(saved);
+    } catch {}
   }, [isOpen, pathname, currentSlug]);
+
+  // Escape to close + lock page scroll while open
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const handleSelectBike = (slug: string) => {
     setActiveSlug(slug);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("royalspares_active_bike", slug);
+    try {
+      localStorage.setItem(STORAGE_KEY, slug);
       window.dispatchEvent(new Event("storage"));
       window.dispatchEvent(new CustomEvent("bike-change", { detail: slug }));
-    }
+    } catch {}
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bike-modal-title"
+    >
+      <div className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={onClose} />
 
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-lg rounded-panel border border-line bg-canvas p-6 shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-line">
-            <div className="flex items-center gap-2">
-              <Bike className="size-5 text-heritage" />
-              <h3 className="text-[17px] font-semibold text-ink">Select Motorcycle Model</h3>
-            </div>
-            <button
-              onClick={onClose}
-              className="grid size-8 place-items-center rounded-control hover:bg-well text-mute hover:text-ink transition-colors"
-              aria-label="Close"
+      {/* Bottom sheet on mobile, centred dialog from sm up */}
+      <div className="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-panel border border-line bg-canvas sm:max-h-[80dvh] sm:max-w-lg sm:rounded-panel">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+          <div className="min-w-0">
+            <span className="mb-3 block h-px w-10 bg-heritage" aria-hidden />
+            <h3
+              id="bike-modal-title"
+              style={fraunces}
+              className="text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink"
             >
-              <X className="size-4" />
-            </button>
+              Choose your motorcycle
+            </h3>
+            <p className="mt-1.5 text-[13px] leading-5 text-mute">
+              Parts and schematics are filtered to the model you select.
+            </p>
           </div>
+          <button
+            onClick={onClose}
+            className="-mr-2 -mt-1 grid size-9 shrink-0 place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
+            aria-label="Close"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
 
-          <p className="mt-3 text-[13px] text-mute">
-            Switch between Royal Enfield factory chassis platforms to browse dedicated genuine spare parts, torque figures, and schematics.
-          </p>
-
-          {/* List of Models */}
-          <div className="mt-4 space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
-            {bikes.map((b) => {
-              const isSelected = activeSlug === b.slug;
-              return (
+        {/* Models */}
+        <ul className="overflow-y-auto border-t border-line">
+          {bikes.map((b) => {
+            const isSelected = activeSlug === b.slug;
+            return (
+              <li key={b.slug} className="border-b border-line last:border-b-0">
                 <Link
-                  key={b.slug}
                   href={`/bikes/${b.slug}`}
                   onClick={() => handleSelectBike(b.slug)}
-                  className={`flex items-center justify-between rounded-card border p-3 transition-colors ${
-                    isSelected
-                      ? "border-line bg-heritage/5"
-                      : "border-line bg-canvas hover:border-ink"
+                  aria-current={isSelected ? "true" : undefined}
+                  className={`group relative flex h-[104px] items-center overflow-hidden px-5 transition-colors sm:h-[112px] sm:px-6 ${
+                    isSelected ? "bg-heritage/[0.06]" : "hover:bg-well/60"
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="size-12 rounded-lg bg-well border border-line overflow-hidden p-1 shrink-0 flex items-center justify-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={b.img} alt={b.name} className="h-full w-full object-contain" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-[14px] font-semibold text-ink flex items-center gap-2">
-                        {b.name}
-                        {isSelected && (
-                          <span className="rounded bg-heritage text-white px-1.5 py-0.2 text-[9px] font-semibold">
-                            ACTIVE
-                          </span>
-                        )}
-                      </h4>
-                      <p className="text-[12px] text-mute truncate">{b.sub}</p>
-                      <p className="text-[11px] text-mute/80 mt-0.5">
-                        {b.engine}
-                      </p>
-                    </div>
+                  {isSelected && (
+                    <span className="absolute inset-y-0 left-0 w-[3px] bg-heritage" aria-hidden />
+                  )}
+
+                  {/* Fixed-size image box, flush to the far right of the row */}
+                  <div
+                    aria-hidden
+                    className={`pointer-events-none absolute inset-y-2 right-0 w-[56%] transition-opacity duration-300 sm:w-[50%] ${
+                      isSelected ? "opacity-100" : "opacity-70 group-hover:opacity-100"
+                    }`}
+                    style={{ WebkitMaskImage: fadeLeft, maskImage: fadeLeft }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={b.img}
+                      alt=""
+                      className="h-full w-full object-contain object-right"
+                      style={{
+                        transform: `translateX(${shiftFor(b.slug)}%) scale(${scaleFor(b.slug)})`,
+                        transformOrigin: "right center",
+                      }}
+                    />
                   </div>
 
-                  <div className="shrink-0 pl-2">
-                    {isSelected ? (
-                      <span className="grid size-6 place-items-center rounded-full bg-heritage text-white">
-                        <Check className="size-3.5" />
-                      </span>
-                    ) : (
-                      <ChevronRight className="size-4 text-mute" />
-                    )}
+                  <div className="relative min-w-0">
+                    <h4
+                      style={fraunces}
+                      className="truncate text-[18px] font-medium leading-6 tracking-[-0.01em] text-ink"
+                    >
+                      {b.name}
+                    </h4>
+                    <p className="mt-0.5 truncate text-[13px] text-ink/70">{b.sub}</p>
+                    <p className="mt-1 text-[12px] text-mute">
+                      {b.engine}
+                      {/* {b.years ? <span className="text-mute/70"> · {b.years}</span> : null} */}
+                    </p>
                   </div>
                 </Link>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 pt-3 border-t border-line flex justify-end">
-            <button onClick={onClose} className="btn-secondary h-9 text-[13px] px-4">
-              Close
-            </button>
-          </div>
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

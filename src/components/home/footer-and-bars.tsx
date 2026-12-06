@@ -27,9 +27,9 @@ export function Footer() {
               <h3 className="text-[13px] font-semibold text-ink">{c.title}</h3>
               <ul className="mt-3 space-y-2">
                 {c.links.map((l) => (
-                  <li key={l}>
-                    <Link href="/parts" className="text-[13px] text-mute hover:text-ink">
-                      {l}
+                  <li key={l.label}>
+                    <Link href={l.href} className="text-[13px] text-mute hover:text-ink">
+                      {l.label}
                     </Link>
                   </li>
                 ))}
@@ -37,13 +37,34 @@ export function Footer() {
             </nav>
           ))}
           {/* mobile-only compact columns */}
-          <nav className="mt-8 lg:hidden">
-            <h3 className="text-[13px] font-semibold text-ink">Support &amp; orders</h3>
+          <nav className="mt-8 lg:hidden" aria-label="Support and Legal">
+            <h3 className="text-[13px] font-semibold text-ink">Support &amp; Legal</h3>
             <ul className="mt-3 space-y-2 text-[13px] text-mute">
-              <li>Track My Order</li>
-              <li>Fitment Guarantee</li>
-              <li>Returns &amp; Exchange</li>
-              <li>Mechanic Trade Portal</li>
+              <li>
+                <Link href="/help" className="hover:text-ink">
+                  Help Centre
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-ink">
+                  Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy-policy" className="hover:text-ink">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-ink">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
+                <Link href="/account" className="hover:text-ink">
+                  Track My Order
+                </Link>
+              </li>
             </ul>
           </nav>
           <nav className="mt-8 lg:hidden">

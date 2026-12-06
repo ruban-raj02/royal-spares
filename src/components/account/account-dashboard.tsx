@@ -27,13 +27,13 @@ import {
   AlertTriangle,
   PhoneCall,
   Send,
-  Loader2,
   Check,
 } from "lucide-react";
 import { useCart } from "@/components/cart";
 import { formatShortFitText, inr } from "@/lib/data";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { LoginView } from "@/components/auth/login-view";
+import { SpeedometerLoader } from "@/components/ui/loader";
 
 const serifStyle = { fontFamily: "var(--font-heading)" };
 
@@ -677,7 +677,7 @@ export function AccountDashboard() {
   if (authLoading) {
     return (
       <div className="flex min-h-[65vh] flex-col items-center justify-center bg-offset p-6 text-center">
-        <div className="mb-4 size-9 animate-spin rounded-full border-2 border-heritage border-t-transparent" />
+        <SpeedometerLoader size="lg" className="mb-4" />
         <p style={serifStyle} className="text-[20px] font-medium text-ink">
           Loading account
         </p>
@@ -833,7 +833,7 @@ export function AccountDashboard() {
         >
           {isLoadingWishlist ? (
             <div className="py-12 text-center text-[13px] text-mute">
-              <Loader2 className="mx-auto mb-2 size-6 animate-spin text-heritage" />
+              <SpeedometerLoader size="md" className="mx-auto mb-2" />
               <p>Loading your wishlist...</p>
             </div>
           ) : wishlist.length === 0 ? (
@@ -1076,7 +1076,7 @@ export function AccountDashboard() {
                 >
                   {isDeleting ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" />
+                      <SpeedometerLoader size="xs" />
                       <span>Deleting account...</span>
                     </>
                   ) : (
@@ -1622,7 +1622,7 @@ export function AccountDashboard() {
 
         {isLoadingOrders ? (
           <div className="rounded-panel border border-line bg-canvas p-10 text-center">
-            <Loader2 className="mx-auto mb-2 size-7 animate-spin text-heritage" />
+            <SpeedometerLoader size="md" className="mx-auto mb-2" />
             <p className="text-[13px] text-mute">Loading your orders...</p>
           </div>
         ) : orders.length === 0 ? (
@@ -1743,7 +1743,7 @@ export function AccountDashboard() {
 
         {isLoadingWishlist ? (
           <div className="rounded-panel border border-line bg-canvas p-8 text-center">
-            <Loader2 className="mx-auto mb-2 size-6 animate-spin text-heritage" />
+            <SpeedometerLoader size="md" className="mx-auto mb-2" />
             <p className="text-[13px] text-mute">Loading your wishlist...</p>
           </div>
         ) : wishlist.length === 0 ? (

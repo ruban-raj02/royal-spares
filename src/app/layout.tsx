@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, Manrope } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { Loader } from "@/components/ui/loader";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -32,8 +34,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable}`}>
       <body>
+        <Loader />
         <CartProvider>
-          <WishlistProvider>{children}</WishlistProvider>
+          <WishlistProvider>
+            <ScrollReveal />
+            {children}
+          </WishlistProvider>
         </CartProvider>
       </body>
     </html>

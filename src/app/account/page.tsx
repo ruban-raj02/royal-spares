@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { AccountDashboard } from "@/components/account/account-dashboard";
+import { SpeedometerLoader } from "@/components/ui/loader";
 
 export const metadata: Metadata = {
   title: "Your Account & Orders — RoyalSpares.in",
@@ -24,7 +25,7 @@ export default function AccountPage() {
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center bg-offset">
-              <div className="size-8 rounded-full border-2 border-heritage border-t-transparent animate-spin" />
+              <SpeedometerLoader size="lg" />
             </div>
           }
         >
