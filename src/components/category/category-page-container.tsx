@@ -31,10 +31,7 @@ export function CategoryPageContainer({
         initialProducts={initialProducts}
       />
 
-      {/* 3. Official Workshop Service Bulletin (Bleeding & Bedding Guide, PDF Download) */}
-      {/* <CategoryServiceBulletin category={category} /> */}
-
-      {/* 4. Bottom Zero-Dispute VIN Fitment Banner & Pressure Test Guarantee */}
+      {/* 3. Bottom Zero-Dispute VIN Fitment Banner & Pressure Test Guarantee */}
       <CategoryVinBanner category={category} />
     </>
   );

@@ -1,12 +1,18 @@
+import { Suspense } from "react";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Hero } from "@/components/home/hero";
 import { ShopByBike, Categories, PopularParts, KnowHow } from "@/components/home/sections";
 import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
 import { getPopularParts } from "@/lib/api";
 
-export default async function HomePage() {
-  const popularParts = await getPopularParts(8);
+export const revalidate = 86400;
 
+async function PopularPartsLoader() {
+  const popularParts = await getPopularParts(8);
+  return <PopularParts initialParts={popularParts} />;
+}
+
+export default function HomePage() {
   return (
     <>
       <Header />
@@ -15,7 +21,9 @@ export default async function HomePage() {
         <Hero />
         <ShopByBike />
         <Categories />
-        <PopularParts initialParts={popularParts} />
+        <Suspense fallback={<PopularParts />}>
+          <PopularPartsLoader />
+        </Suspense>
         <KnowHow />
       </main>
       <Footer />

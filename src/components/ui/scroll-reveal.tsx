@@ -27,9 +27,16 @@ function isInsideHeroSection(el: Element): boolean {
   return !!sec?.querySelector(".hero-rise, .hero-settle, .hero-line");
 }
 
-function collectTargets(): HTMLElement[] {
+function isHydratedElement(el: Element): boolean {
+  return Object.keys(el).some(
+    (k) => k.startsWith("__reactFiber$") || k.startsWith("__reactProps$")
+  );
+}
+
+function collectTargets(): { targets: HTMLElement[]; hasUnhydrated: boolean } {
   const roots = Array.from(document.querySelectorAll("main, footer"));
   const candidateSet = new Set<HTMLElement>();
+  let hasUnhydrated = false;
 
   for (const root of roots) {
     const matches = root.querySelectorAll<HTMLElement>(TARGET_SELECTOR);
@@ -37,6 +44,10 @@ function collectTargets(): HTMLElement[] {
       if (el.dataset.reveal === "visible" || el.dataset.reveal === "done") continue;
       if (el.matches(SKIP_ANCESTOR_SELECTOR) || el.closest(SKIP_ANCESTOR_SELECTOR)) continue;
       if (isInsideHeroSection(el)) continue;
+      if (!isHydratedElement(el)) {
+        hasUnhydrated = true;
+        continue;
+      }
 
       // Skip hidden responsive duplicates so off-screen breakpoints never stay stuck
       if (el.getClientRects().length === 0) continue;
@@ -71,7 +82,7 @@ function collectTargets(): HTMLElement[] {
 
   // De-duplicate nested targets (keep the outermost target except when an explicit exception applied above)
   const list = Array.from(candidateSet);
-  return list.filter((el) => {
+  const targets = list.filter((el) => {
     let parent = el.parentElement;
     while (parent) {
       if (candidateSet.has(parent)) return false;
@@ -79,6 +90,7 @@ function collectTargets(): HTMLElement[] {
     }
     return true;
   });
+  return { targets, hasUnhydrated };
 }
 
 function triggerReveal(el: HTMLElement, delayMs: number) {
@@ -133,8 +145,11 @@ export function ScrollReveal() {
       }
     );
 
+    let retryTimer = 0;
+    let retries = 0;
+
     const scan = (staggerInitialViewport: boolean) => {
-      const targets = collectTargets();
+      const { targets, hasUnhydrated } = collectTargets();
       const vh = window.innerHeight || 900;
       let visibleIdx = 0;
 
@@ -151,6 +166,12 @@ export function ScrollReveal() {
           observed.add(el);
           io.observe(el);
         }
+      }
+
+      if (hasUnhydrated && retries < 10) {
+        retries += 1;
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => scan(false), 120);
       }
     };
 
@@ -192,6 +213,7 @@ export function ScrollReveal() {
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(retryTimer);
       window.removeEventListener("resize", onResize);
       io.disconnect();
       mo.disconnect();

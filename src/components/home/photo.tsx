@@ -8,11 +8,13 @@ export function Photo({
   alt,
   className = "",
   fit = "cover",
+  priority = false,
 }: {
   src: string;
   alt: string;
   className?: string;
   fit?: "cover" | "contain";
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -27,7 +29,9 @@ export function Photo({
         <img
           src={src}
           alt={alt}
-          loading="eager"
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
           onError={() => setFailed(true)}
           className={`absolute inset-0 size-full ${
             fit === "cover" ? "object-cover" : "object-contain p-2"

@@ -119,7 +119,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
         <p className="mt-1.5 text-[12px] leading-5 text-mute">
           {part.taxNote}{" "}
           <span className="text-mute/80">
-            (Incl. 18% GST: <span className="font-sans font-bold">₹{part.gstAmount}</span>)
+            (Incl. 18% GST: <span className="font-sans font-bold">{inr(part.gstAmount)}</span>)
           </span>
         </p>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import Image from "next/image";
 
 /**
  * Vintage speedometer loader.
@@ -29,9 +30,7 @@ export interface LoaderProps {
   className?: string;
 }
 
-const FINISH_MS = 450; // final sweep to the stop
-const HOLD_MS = 150; // brief pause on full scale
-const FADE_MS = 300; // overlay fade-out
+const FADE_MS = 250; // overlay fade-out
 
 /* ---------- dial geometry ---------- */
 
@@ -86,24 +85,6 @@ const C = {
   line: "var(--color-line, #e8e8ed)",
   danger: "var(--color-danger, #d70015)",
 };
-
-const CSS = `
-@keyframes sl-tremble {
-  from { transform: rotate(-0.8deg); }
-  to   { transform: rotate(0.8deg); }
-}
-@keyframes sl-sweep {
-  0%   { transform: rotate(${angleFor(12)}deg); }
-  50%  { transform: rotate(${angleFor(88)}deg); }
-  100% { transform: rotate(${angleFor(12)}deg); }
-}
-.sl-tremble { animation: sl-tremble 110ms ease-in-out infinite alternate; }
-.sl-sweep { animation: sl-sweep 1.6s cubic-bezier(0.35, 0.1, 0.25, 1) infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .sl-needle { transition: none !important; }
-  .sl-tremble, .sl-sweep { animation: none !important; }
-}
-`;
 
 function SpeedometerDial({
   className = "w-56 sm:w-60",
@@ -225,6 +206,30 @@ export function SpeedometerLoader({
   className?: string;
   label?: string;
 }) {
+  if (size === "md" || size === "lg") {
+    return (
+      <span
+        role="status"
+        aria-label={label || "Loading"}
+        className={`inline-flex flex-col items-center justify-center ${className}`}
+      >
+        <Image
+          src="/images/logo.webp"
+          alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+          width={453}
+          height={229}
+          className={`rs-logo-ride w-auto object-contain dark:invert ${
+            size === "lg" ? "h-14 sm:h-16" : "h-10 sm:h-11"
+          }`}
+        />
+        <span className="mt-3 h-0.5 w-24 overflow-hidden rounded-full bg-line">
+          <span className="rs-speed-bar block h-full w-1/2 rounded-full bg-heritage" />
+        </span>
+        {/* {label ? <span className="mt-2 text-[13px] text-mute">{label}</span> : null} */}
+      </span>
+    );
+  }
+
   return (
     <span
       role="status"
@@ -233,15 +238,14 @@ export function SpeedometerLoader({
     >
       <SpeedometerDial className={SIZE_CLASSES[size]} sweep tremble />
       {label ? <span className="mt-2 text-[13px] text-mute">{label}</span> : null}
-      <style>{CSS}</style>
     </span>
   );
 }
 
 export function Loader({
   storageKey = "site-loader-seen",
-  minMs = 700,
-  maxMs = 1800,
+  minMs = 900,
+  maxMs = 1350,
   className = "",
 }: LoaderProps) {
   const [stage, setStage] = useState<Stage>("idle");
@@ -264,7 +268,7 @@ export function Loader({
     const prevOverflow = root.style.overflow;
     root.style.overflow = "hidden";
 
-    const start = performance.now();
+    const elapsedSinceNav = performance.now();
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => {
       timers.push(window.setTimeout(fn, ms));
@@ -274,11 +278,8 @@ export function Loader({
     const finish = () => {
       if (finished) return;
       finished = true;
-      setStage("finish");
-      later(() => {
-        setStage("exit");
-        root.style.overflow = prevOverflow;
-      }, FINISH_MS + HOLD_MS);
+      setStage("exit");
+      root.style.overflow = prevOverflow;
       later(() => {
         try {
           sessionStorage.setItem(storageKey, "1");
@@ -286,72 +287,64 @@ export function Loader({
           /* ignore */
         }
         setStage("done");
-      }, FINISH_MS + HOLD_MS + FADE_MS);
+      }, FADE_MS);
     };
 
     const onReady = () => {
       const floor = reduce ? 0 : minMs;
-      later(finish, Math.max(0, floor - (performance.now() - start)));
+      later(finish, Math.max(0, floor - elapsedSinceNav));
     };
 
-    if (!reduce) later(() => setStage("cruise"), 30);
-    later(finish, maxMs); // hard cap
-    if (document.readyState === "complete") onReady();
-    else window.addEventListener("load", onReady, { once: true });
+    later(finish, Math.max(0, maxMs - elapsedSinceNav)); // hard cap from navigation start
+    if (document.readyState !== "loading") onReady();
+    else window.addEventListener("DOMContentLoaded", onReady, { once: true });
 
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
-      window.removeEventListener("load", onReady);
+      window.removeEventListener("DOMContentLoaded", onReady);
       root.style.overflow = prevOverflow;
     };
   }, [storageKey, minMs, maxMs]);
 
-  if (stage === "done") return null;
-
-  const finishing = stage === "finish" || stage === "exit";
-
   return (
     <>
-      <div
-        id="site-loader"
-        role="status"
-        aria-live="polite"
-        aria-label="Loading"
-        suppressHydrationWarning
-        className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-offset ${className}`}
-        style={{
-          opacity: stage === "exit" ? 0 : 1,
-          transition: `opacity ${FADE_MS}ms ease-out`,
-          pointerEvents: stage === "exit" ? "none" : "auto",
-        }}
-      >
-        <SpeedometerDial
-          className="w-56 sm:w-60"
-          needleDeg={NEEDLE_DEG[stage]}
-          transition={
-            finishing
-              ? `transform ${FINISH_MS}ms cubic-bezier(0.34, 1.45, 0.64, 1)`
-              : "transform 1600ms cubic-bezier(0.2, 0.7, 0.2, 1)"
-          }
-          tremble={stage === "cruise"}
-        />
+      {stage !== "done" ? (
+        <div
+          id="site-loader"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading"
+          suppressHydrationWarning
+          className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-offset ${className}`}
+          style={{
+            opacity: stage === "exit" ? 0 : 1,
+            transition: `opacity ${FADE_MS}ms ease-out`,
+            pointerEvents: stage === "exit" ? "none" : "auto",
+          }}
+        >
+          <Image
+            src="/images/logo.webp"
+            alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+            width={453}
+            height={229}
+            priority
+            className="rs-logo-ride h-16 w-auto object-contain sm:h-20 dark:invert"
+          />
 
-        <p className="mt-5 text-[13px] text-mute">Loading</p>
-      </div>
+          <div className="mt-4 h-0.5 w-32 overflow-hidden rounded-full bg-line">
+            <div className="rs-speed-bar h-full w-1/2 rounded-full bg-heritage" />
+          </div>
 
-      {/* Runs during HTML parse, before first paint: hides the overlay for repeat visitors. */}
+          <p className="mt-3 text-[13px] font-medium tracking-tight text-mute">RoyalSpares.in</p>
+        </div>
+      ) : null}
+
+      {/* Runs during HTML parse: hides overlay for repeat visitors and guarantees first-visit auto-dismiss even before JS hydrates. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{if(sessionStorage.getItem(${JSON.stringify(
-            storageKey,
-          )})==="1"){var e=document.getElementById("site-loader");if(e)e.style.display="none"}}catch(_){}`,
+          __html: `try{var k=${JSON.stringify(storageKey)};var e=document.getElementById("site-loader");if(e){if(sessionStorage.getItem(k)==="1"){e.style.display="none";}else{setTimeout(function(){var el=document.getElementById("site-loader");if(el){el.style.opacity="0";el.style.pointerEvents="none";setTimeout(function(){if(el)el.style.display="none";try{sessionStorage.setItem(k,"1");}catch(_){}},250);}},1500);}}}catch(_){}`,
         }}
       />
-      {/* No JS: never trap the visitor behind the overlay. */}
-      <noscript>
-        <style>{`#site-loader{display:none!important}`}</style>
-      </noscript>
-      <style>{CSS}</style>
     </>
   );
 }

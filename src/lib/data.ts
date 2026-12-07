@@ -836,7 +836,11 @@ export const footerCols: FooterCol[] = [
   },
 ];
 
-export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
+export const inr = (n: number) =>
+  "₹" +
+  Math.trunc(Number.isFinite(n) ? n : 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
+  });
 
 export interface BikeSpecItem {
   label: string;

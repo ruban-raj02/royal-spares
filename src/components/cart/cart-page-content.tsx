@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Trash2,
@@ -526,9 +527,13 @@ export function CartPageContent() {
           <div className={`space-y-4 ${hasItems ? "lg:col-span-8" : "lg:col-span-12"}`}>
             {!hasItems ? (
               <div className="rounded-card border border-line bg-canvas px-6 py-14 text-center">
-                <div className="mx-auto mb-3 grid size-16 place-items-center rounded-full bg-well text-heritage">
-                  <Bike className="size-8" strokeWidth={1.25} />
-                </div>
+                <Image
+                  src="/images/logo.webp"
+                  alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+                  width={453}
+                  height={229}
+                  className="mx-auto mb-4 h-14 w-auto object-contain opacity-85 dark:invert"
+                />
                 <h2 className="font-[family-name:var(--font-heading)] text-[22px] text-ink">
                   Your bag is empty
                 </h2>

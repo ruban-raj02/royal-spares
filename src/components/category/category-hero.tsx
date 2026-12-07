@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Bike,
 } from "lucide-react";
 import { CategoryDetail, categories, bikes } from "@/lib/data";
+import { BikeFilterModal } from "@/components/bike-filter-modal";
 
 const icons = {
   disc: Disc3,
@@ -30,9 +32,12 @@ export function CategoryHero({
   selectedBikeFilter: string;
   onSelectBikeFilter: (bike: string) => void;
 }) {
+  const [isBikeModalOpen, setIsBikeModalOpen] = useState(false);
+
   const activeBike = bikes.find(
     (b) => b.slug === selectedBikeFilter || b.name === selectedBikeFilter
   );
+  const activeSlug = activeBike?.slug ?? "all";
   const activeBikeName =
     selectedBikeFilter === "all"
       ? "All RE Models"
@@ -89,32 +94,32 @@ export function CategoryHero({
           <Bike className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
           <span>
             Showing parts for{" "}
-            <span className="--font-fraunces text-[17px] text-ink">
+            <span className="--font-fraunces text-[17px] text-ink font-semibold">
               {activeBikeName}
             </span>
           </span>
         </div>
 
-        <div className="relative self-start sm:self-auto">
-          <select
-            value={selectedBikeFilter}
-            onChange={(e) => onSelectBikeFilter(e.target.value)}
+        <div className="self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setIsBikeModalOpen(true)}
+            aria-haspopup="dialog"
             aria-label="Filter by motorcycle model"
-            className="field h-9 cursor-pointer appearance-none truncate rounded-control bg-canvas pl-3 pr-8 text-[13px]"
+            className="field flex h-9 cursor-pointer items-center gap-2 rounded-control bg-canvas pl-3 pr-2.5 text-[13px]"
           >
-            <option value="all">All RE Models</option>
-            {bikes.map((b) => (
-              <option key={b.slug} value={b.slug}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
-            strokeWidth={1.5}
-          />
+            <span className="truncate">{activeBikeName}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-mute" strokeWidth={1.5} />
+          </button>
         </div>
       </div>
+
+      <BikeFilterModal
+        isOpen={isBikeModalOpen}
+        onClose={() => setIsBikeModalOpen(false)}
+        selected={activeSlug}
+        onSelect={onSelectBikeFilter}
+      />
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Search,
   SlidersHorizontal,
@@ -504,7 +505,7 @@ export function PartsDirectory({
             </button>
 
             <p className="text-[13.5px] text-mute">
-              <span className="--font-fraunces text-[17px] text-ink">{sortedParts.length}</span>{" "}
+              <span className="--font-fraunces text-[17px] font-semibold text-ink">{sortedParts.length}</span>{" "}
               {sortedParts.length === 1 ? "part" : "parts"}
               <span className="sr-only"> of {totalCount}</span>
             </p>
@@ -557,7 +558,13 @@ export function PartsDirectory({
         <div id="parts-directory-view" className="space-y-6 lg:col-span-9">
           {sortedParts.length === 0 ? (
             <div className="rounded-panel border border-line bg-canvas p-8 py-16 text-center">
-              <Package className="mx-auto mb-3 size-9 text-mute/50" strokeWidth={1.25} />
+              <Image
+                src="/images/logo.webp"
+                alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+                width={453}
+                height={229}
+                className="mx-auto mb-4 h-12 w-auto object-contain opacity-80 dark:invert"
+              />
               <p className="--font-fraunces text-[20px] font-medium text-ink">No matching parts found</p>
               <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
                 Clear the search or reset the filters to see every part.

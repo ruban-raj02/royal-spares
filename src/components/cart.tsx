@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ArrowRight, ShoppingBag, Truck, MapPin, Check } from "lucide-react";
 import { inr } from "@/lib/data";
@@ -687,7 +688,13 @@ export function CartDrawer() {
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-8 py-16 text-center">
-            <ShoppingBag className="mb-3 size-10 text-heritage/60" strokeWidth={1.25} aria-hidden />
+            <Image
+              src="/images/logo.webp"
+              alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+              width={453}
+              height={229}
+              className="mb-4 h-12 w-auto object-contain opacity-85 dark:invert"
+            />
             <p className="font-[family-name:var(--font-heading)] text-[18px] text-ink">Your bag is empty</p>
             <p className="mt-1 max-w-[30ch] text-[13px] text-mute">
               Pick your motorcycle and add genuine OEM parts checked for fitment.

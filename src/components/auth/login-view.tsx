@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Mail,
@@ -328,7 +329,7 @@ export function LoginView() {
           {/* Left: brand story (desktop only) */}
           <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-line bg-well/40 p-10 xl:p-14">
             <div>
-              <h1 className="text-3xl xl:text-[2rem] font-semibold tracking-tight text-ink leading-[1.2]">
+              <h1 className="text-3xl xl:text-[2rem] tracking-tight text-ink leading-[1.2]">
                 One account for every genuine Royal Enfield part.
               </h1>
               <p className="mt-4 max-w-sm text-sm text-mute leading-relaxed">
@@ -367,6 +368,20 @@ export function LoginView() {
           {/* Right: authentication form */}
           <div className="lg:col-span-7 flex flex-col justify-center">
             <div className="w-full max-w-md mx-auto rounded-panel border border-line bg-canvas p-6 sm:p-8 shadow-sm lg:max-w-lg lg:rounded-none lg:border-0 lg:bg-transparent lg:p-12 lg:shadow-none xl:p-14">
+              {/* Centered brand logo */}
+              <div className="mb-6 flex justify-center">
+                <Link href="/" aria-label="RoyalSpares.in home">
+                  <Image
+                    src="/images/logo.webp"
+                    alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+                    width={453}
+                    height={229}
+                    priority
+                    className="h-auto w-[100px] object-contain dark:invert"
+                  />
+                </Link>
+              </div>
+
               {/* Header */}
               <div className="mb-8">
                 <h2 className="text-2xl font-semibold tracking-tight text-ink">

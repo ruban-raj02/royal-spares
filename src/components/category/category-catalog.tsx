@@ -1,6 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Search,
   SlidersHorizontal,
@@ -439,6 +440,13 @@ export function CategoryCatalog({
         <div id="category-parts-view" className="space-y-6 lg:col-span-9">
           {sortedProducts.length === 0 ? (
             <div className="rounded-panel border border-line bg-canvas p-8 py-16 text-center">
+              <Image
+                src="/images/logo.webp"
+                alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+                width={453}
+                height={229}
+                className="mx-auto mb-4 h-12 w-auto object-contain opacity-80 dark:invert"
+              />
               <p className="--font-fraunces text-[20px] font-medium text-ink">
                 No parts match these filters
               </p>

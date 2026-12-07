@@ -388,7 +388,6 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   </div>
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-mute">
-                      {/* <span className="size-1 shrink-0 bg-heritage" aria-hidden /> */}
                       #{p.oem}
                     </span>
                     <WishlistButton productId={p.id} size="sm" />
@@ -396,7 +395,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-medium leading-5 md:text-[13.5px] lg:text-[14.5px]">
                     {p.name}
                   </h3>
-                  <p className="mt-1 truncate text-[12.5px] text-mute md:text-[12px]">
+                  <p className="mt-1 truncate text-[12.5px] text-heritage md:text-[12px]">
                     {p.fits ? p.fits.replace(/\s*\([^)]*\)/g, "") : "Royal Enfield Genuine"}
                   </p>
                   <div className="mt-auto flex items-end justify-between pt-3">

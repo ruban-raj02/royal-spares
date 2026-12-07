@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
@@ -138,13 +139,16 @@ export function Logo() {
   return (
     <Link
       href="/"
-      className="flex items-baseline gap-1 text-lg font-semibold tracking-tight group shrink-0"
+      className="flex items-center group shrink-0"
     >
-      royalspares
-      <span className="text-sm font-normal text-mute">.in</span>
-      <span className="ml-1 hidden rounded border border-line px-1 text-[10px] font-medium text-mute lg:inline group-hover:border-ink">
-        RE
-      </span>
+      <Image
+        src="/images/royal-spares-logo-2.png"
+        alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+        width={1322}
+        height={518}
+        priority
+        className="h-[42px] w-auto object-contain lg:h-[52px] dark:invert dark:hue-rotate-180"
+      />
     </Link>
   );
 }
@@ -166,6 +170,7 @@ export function Header() {
   const [activeBikeSlug, setActiveBikeSlug] = useState("classic-350");
 
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isQuickLinksOpen, setIsQuickLinksOpen] = useState(false);
 
@@ -340,6 +345,7 @@ export function Header() {
 
     const handleScroll = () => {
       const y = window.scrollY;
+      setIsScrolled(y > 12);
 
       if (y > THRESHOLD && y > lastScrollY.current) {
         setMobileCollapsed(true);
@@ -350,6 +356,7 @@ export function Header() {
       lastScrollY.current = y;
     };
 
+    handleScroll();
     window.addEventListener("scroll", handleScroll, {
       passive: true,
     });
@@ -530,7 +537,13 @@ export function Header() {
         </div>
       )}
 
-      <header className="sticky top-0 z-40 border-b border-line bg-offset/80 backdrop-blur-xl">
+      <header
+        className={`sticky top-0 z-40 border-b backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
+          isScrolled
+            ? "border-line/80 bg-offset/75 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.16)]"
+            : "border-ink/[0.06] bg-offset/35"
+        }`}
+      >
         {/* SINGLE HEADER ROW */}
         <div className="shell flex h-14 items-center gap-4 lg:h-16 lg:gap-8">
           {/* Logo */}
@@ -556,7 +569,7 @@ export function Header() {
                 }}
                 onFocus={() => setIsFocused(true)}
                 onKeyDown={handleSearchKeyDown}
-                className="h-10 w-full rounded-[10px] border border-line bg-well pl-9 pr-8 text-[13px] outline-none placeholder:text-mute focus:border-ink focus:bg-canvas transition-colors"
+                className="h-10 w-full rounded-[10px] border border-line/70 bg-canvas/60 pl-9 pr-8 text-[13px] backdrop-blur-md outline-none placeholder:text-mute hover:bg-canvas/80 focus:border-ink focus:bg-canvas/95 transition-colors"
                 placeholder="Search parts, bike model or OEM number (e.g. 570547/C, Chain Kit)…"
               />
 
@@ -808,7 +821,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => setIsBikeModalOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 rounded-control border border-line bg-well px-3 py-1.5 text-[12px] font-medium text-ink hover:border-ink cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 rounded-control border border-line/70 bg-canvas/60 px-3 py-1.5 text-[12px] font-medium text-ink backdrop-blur-md hover:border-ink hover:bg-canvas/85 transition-colors cursor-pointer"
             >
               <Bike
                 className="size-3.5 text-heritage"
@@ -850,7 +863,7 @@ export function Header() {
             ) : (
               <Link
                 href="/login"
-                className="hidden items-center gap-1.5 rounded-control border border-line bg-canvas hover:bg-well px-3 py-1.5 text-[12px] font-medium text-ink transition-colors lg:flex"
+                className="hidden items-center gap-1.5 rounded-control border border-line/70 bg-canvas/60 hover:bg-canvas/85 px-3 py-1.5 text-[12px] font-medium text-ink backdrop-blur-md transition-colors lg:flex"
               >
                 <User className="size-3.5 text-mute" />
                 <span>Sign In</span>
@@ -959,7 +972,7 @@ export function Header() {
                     router.push(`/parts?q=${encodeURIComponent(query.trim())}`);
                   }
                 }}
-                className="h-10 w-full rounded-control border border-line bg-canvas pl-9 pr-10 text-sm outline-none placeholder:text-mute focus:border-ink"
+                className="h-10 w-full rounded-control border border-line/70 bg-canvas/65 pl-9 pr-10 text-sm backdrop-blur-md outline-none placeholder:text-mute focus:border-ink focus:bg-canvas/95 transition-colors"
                 placeholder="Search parts, bike model or OEM…"
               />
 

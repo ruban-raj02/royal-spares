@@ -6,8 +6,8 @@ import { X } from "lucide-react";
 import { bikes } from "@/lib/data";
 
 const STORAGE_KEY = "royalspares_active_bike";
-const fraunces = { fontFamily: "var(--font-fraunces), Georgia, serif" } as const;
-const fadeLeft = "linear-gradient(to left, black 60%, transparent 100%)";
+export const fraunces = { fontFamily: "var(--font-fraunces), Georgia, serif" } as const;
+export const fadeLeft = "linear-gradient(to left, black 60%, transparent 100%)";
 
 // Bikes whose image files are already cropped tight keep scale 1 and no shift.
 const TIGHT = new Set(["classic-350", "interceptor-650", "continental-gt-650", "himalayan-450", ]);
@@ -32,9 +32,9 @@ const SHIFT_OVERRIDE: Record<string, number> = {
   "continental-gt-650": 7,
 };
 
-const scaleFor = (slug: string) =>
+export const scaleFor = (slug: string) =>
   SCALE_OVERRIDE[slug] ?? (TIGHT.has(slug) ? 1 : DEFAULT_SCALE);
-const shiftFor = (slug: string) =>
+export const shiftFor = (slug: string) =>
   SHIFT_OVERRIDE[slug] ?? (TIGHT.has(slug) ? 0 : DEFAULT_SHIFT);
 
 export function BikeModelSwitchModal({

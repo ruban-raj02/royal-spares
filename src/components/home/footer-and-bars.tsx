@@ -1,23 +1,52 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { House, Bike, Search, BookOpen, ShoppingBag, User, ArrowRight } from "lucide-react";
 import { footerCols, inr } from "@/lib/data";
 import { useCart } from "@/components/cart";
-import { Logo } from "./header";
+
+/* Footer background: public/images/footer-banner.png */
+function FooterBackdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <Image
+        src="/images/footer-banner.png"
+        alt=""
+        fill
+        sizes="100vw"
+        className="object-cover object-[70%_center] lg:object-center"
+      />
+      {/* Keeps links and small text readable over the artwork. Lower the opacity to show more of the image. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-canvas/90 via-canvas/25 to-canvas/30" />
+    </div>
+  );
+}
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-canvas pb-24 lg:pb-0">
+    <footer className="relative isolate overflow-hidden border-t border-line bg-canvas pb-24 lg:pb-0">
+      <FooterBackdrop />
       <div className="shell py-10 lg:py-14">
-        <div className="lg:hidden">
-          <Logo />
-          <p className="mt-3 max-w-sm text-[13px] text-mute">
-            Independent distributor of genuine Royal Enfield spare parts and exploded technical schematics. Direct dispatch all over india.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-8 lg:grid-cols-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Brand block (left column) */}
+          <div className="lg:col-span-3">
+            <Link href="/" className="inline-flex items-center">
+              <Image
+                src="/images/royal-spares-logo-2.png"
+                alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
+                width={1322}
+                height={518}
+                className="h-24 w-auto object-contain dark:invert dark:hue-rotate-180 lg:h-[82px]"
+              />
+            </Link>
+            <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-mute">
+              Independent distributor of genuine Royal Enfield spare parts. Direct dispatch all over India. Express fast delivery.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 lg:col-span-9 lg:grid-cols-6">
           {footerCols.map((c, i) => (
             <nav
               key={c.title}
@@ -76,6 +105,7 @@ export function Footer() {
               <li>Mumbai</li>
             </ul>
           </nav>
+          </div>
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-[12px] text-mute md:flex-row md:justify-between">
           <p>© 2026 RoyalSpares.in. Genuine Royal Enfield replacement parts. All model names and marks belong to Eicher Motors Ltd.</p>
