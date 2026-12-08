@@ -535,11 +535,11 @@ export function GuideDetail() {
 
                           <Link
                             href={`/parts/${p.id}`}
-                            className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-white p-1"
+                            className="mt-2.5 flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-control bg-white"
                           >
                             {img ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={img} alt={p.name} className="h-full w-full object-contain" />
+                              <img src={img} alt={p.name} className="h-full w-full scale-[1.12] object-contain" />
                             ) : (
                               <PartOemBadge oem={p.oem_ref} name={p.name} />
                             )}

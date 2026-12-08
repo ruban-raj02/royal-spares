@@ -134,11 +134,11 @@ function CartRow({
       <div className="flex gap-3 sm:gap-4">
         <Link
           href={`/parts/${item.id}`}
-          className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-card border border-line/70 bg-white p-1 sm:size-28"
+          className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-card border border-line/70 bg-white sm:size-28"
         >
           {imgSrc ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={imgSrc} alt={item.name} className="h-full w-full object-contain" />
+            <img src={imgSrc} alt={item.name} className="h-full w-full scale-[1.12] object-contain" />
           ) : (
             <PartOemBadge oem={item.oem} size="sm" />
           )}

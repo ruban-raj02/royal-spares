@@ -380,16 +380,16 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
             return (
               <li key={p.id}>
                 <div className="card card-hover group relative flex h-full flex-col p-2.5 lg:p-3">
-                  <div className="block overflow-hidden rounded-control bg-white p-1">
+                  <div className="block overflow-hidden rounded-control bg-white">
                     {p.img ? (
                       <Photo
                         src={p.img}
                         alt={p.name}
-                        className="aspect-square rounded-control lg:aspect-[4/3]"
+                        className="aspect-square rounded-control lg:aspect-[5/4]"
                         fit="contain"
                       />
                     ) : (
-                      <div className="aspect-square lg:aspect-[4/3]">
+                      <div className="aspect-square lg:aspect-[5/4]">
                         <PartOemBadge oem={p.oem} name={p.name} />
                       </div>
                     )}

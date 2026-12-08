@@ -354,11 +354,11 @@ function CartItem({
       <Link
         href={`/parts/${item.id}`}
         onClick={onNavigate}
-        className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-control border border-line/70 bg-white p-1"
+        className="grid size-22 shrink-0 place-items-center overflow-hidden rounded-control border border-line/70 bg-white"
       >
         {imgSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={imgSrc} alt={item.name} className="h-full w-full object-contain" />
+          <img src={imgSrc} alt={item.name} className="h-full w-full scale-[1.12] object-contain" />
         ) : (
           <PartOemBadge oem={item.oem} size="sm" />
         )}

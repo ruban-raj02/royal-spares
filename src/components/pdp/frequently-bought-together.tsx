@@ -207,10 +207,10 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
         {/* Main product */}
         <div className="card flex w-full flex-1 flex-col justify-between border-heritage/40 p-3 ring-1 ring-heritage/20">
           <div className="flex items-start gap-3">
-            <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1">
+            <div className="relative flex size-22 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white">
               {mainImg ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={mainImg} alt={part.name} className="h-full w-full object-contain" />
+                <img src={mainImg} alt={part.name} className="h-full w-full scale-[1.12] object-contain" />
               ) : (
                 <PartOemBadge oem={part.oem} size="sm" />
               )}
@@ -258,11 +258,11 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                       <Link
                         href={`/parts/${it.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1"
+                        className="flex size-22 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white"
                       >
                         {it.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={it.img} alt={it.name} className="h-full w-full object-contain" />
+                          <img src={it.img} alt={it.name} className="h-full w-full scale-[1.12] object-contain" />
                         ) : (
                           <PartOemBadge oem={it.oem} size="sm" />
                         )}

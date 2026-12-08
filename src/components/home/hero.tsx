@@ -380,7 +380,7 @@ export function Hero() {
                     alt="Royal Enfield clutch plates and floating brake disc"
                     fit="contain"
                     priority
-                    className="h-full w-full bg-transparent"
+                    className="h-full w-full !bg-transparent"
                   />
                 </div>
               </div>

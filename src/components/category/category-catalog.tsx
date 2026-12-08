@@ -165,7 +165,7 @@ function ProductCard({
     <article className="card card-hover group flex min-w-0 overflow-hidden md:flex-col md:p-3">
       <Link
         href={`/parts/${item.partId}`}
-        className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white p-1 sm:w-32 md:aspect-[4/3] md:w-full md:rounded-control md:border-r-0"
+        className="flex w-32 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white sm:w-36 md:aspect-[5/4] md:w-full md:rounded-control md:border-r-0"
       >
         {item.img ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -176,7 +176,7 @@ function ProductCard({
             height={240}
             loading="lazy"
             decoding="async"
-            className="h-full max-h-36 w-full object-contain md:max-h-none"
+            className="h-full max-h-40 w-full scale-[1.12] object-contain md:max-h-none"
           />
         ) : (
           <PartOemBadge oem={item.oem} name={item.name} />

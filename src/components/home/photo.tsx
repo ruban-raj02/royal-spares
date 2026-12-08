@@ -34,7 +34,7 @@ export function Photo({
           fetchPriority={priority ? "high" : "auto"}
           onError={() => setFailed(true)}
           className={`absolute inset-0 size-full ${
-            fit === "cover" ? "object-cover" : "object-contain p-1"
+            fit === "cover" ? "object-cover" : "object-contain scale-[1.12]"
           }`}
         />
       )}

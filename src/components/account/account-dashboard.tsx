@@ -862,11 +862,11 @@ export function AccountDashboard() {
                   <Link
                     href={`/parts/${item.product_id}`}
                     onClick={() => setActiveMobileModal(null)}
-                    className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white p-1.5"
+                    className="flex w-32 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white"
                   >
                     {img ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={img} alt={name} className="h-full max-h-36 w-full object-contain" />
+                      <img src={img} alt={name} className="h-full max-h-40 w-full scale-[1.12] object-contain" />
                     ) : (
                       <PartOemBadge oem={oem} name={name} />
                     )}
@@ -1683,10 +1683,10 @@ export function AccountDashboard() {
                       <div className="space-y-2.5 md:col-span-8">
                         {items.map((item, idx) => (
                           <div key={item.id || idx} className="flex items-center gap-3">
-                            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1">
+                            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white">
                               {item.img ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
-                                <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
+                                <img src={item.img} alt={item.name} className="h-full w-full scale-[1.12] object-contain" />
                               ) : (
                                 <PartOemBadge oem={item.oem || "OEM"} size="sm" />
                               )}

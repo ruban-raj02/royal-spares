@@ -96,17 +96,17 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
 
                 <Link
                   href={`/parts/${p.id}`}
-                  className="mt-2 block overflow-hidden rounded-control bg-white p-1"
+                  className="mt-2 block overflow-hidden rounded-control bg-white"
                 >
                   {p.img ? (
                     <Photo
                       src={p.img}
                       alt={p.name}
-                      className="aspect-square rounded-control lg:aspect-[4/3]"
+                      className="aspect-square rounded-control lg:aspect-[5/4]"
                       fit="contain"
                     />
                   ) : (
-                    <div className="aspect-square lg:aspect-[4/3]">
+                    <div className="aspect-square lg:aspect-[5/4]">
                       <PartOemBadge oem={p.oem} name={p.name} />
                     </div>
                   )}
