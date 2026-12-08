@@ -286,7 +286,7 @@ export function Hero() {
                 className="hero-rise mt-5 max-w-[46ch] text-[14px] leading-[1.7] text-ink/75 md:mt-7 md:text-[17px] lg:mt-[clamp(1.25rem,3vh,1.75rem)] lg:text-[16.5px]"
                 style={delay(350)}
               >
-                Looking for genuine Royal Enfield OEM spare parts online in India? Shop replacement parts for Classic 350, Bullet, Meteor, Himalayan, Interceptor, and Thunderbird — every part verified against factory specifications for exact fitment. Order today for fast delivery anywhere in India.
+                Original Royal Enfield OEM spare parts — Classic 350, Bullet, Meteor, Himalayan & Interceptor. Exact fit guaranteed, GST invoice, fast delivery across India.
               </p>
 
               <form

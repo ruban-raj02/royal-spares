@@ -333,6 +333,14 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
   const { add, isInCart } = useCart();
   const [popularList, setPopularList] = useState<Part[]>(initialParts || []);
 
+  // Cart state comes from client-only storage, so ignore it until after hydration.
+  // The server render and the first client render both see "not in cart",
+  // which removes the hydration mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (initialParts && initialParts.length > 0) {
       setPopularList(initialParts);
@@ -368,7 +376,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
         />
         <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-3">
           {activeParts.map((p) => {
-            const inCart = isInCart(p.id);
+            const inCart = mounted && isInCart(p.id);
             return (
               <li key={p.id}>
                 <div className="card card-hover group relative flex h-full flex-col p-2.5 lg:p-3">
