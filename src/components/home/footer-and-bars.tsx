@@ -12,7 +12,7 @@ function FooterBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <Image
-        src="/images/footer-banner.png"
+        src="/images/footer-banner-v3.webp"
         alt=""
         fill
         sizes="100vw"

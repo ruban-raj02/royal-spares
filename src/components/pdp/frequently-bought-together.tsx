@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Plus, Check, ShoppingBag } from "lucide-react";
 import { Part, inr } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 
@@ -87,11 +88,18 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
         const res = await fetch(endpoint);
         if (!res.ok) throw new Error(`API error: ${res.status}`);
         const json = await res.json();
-        const candidates: Part[] = (json.data || []).filter((p: Part) => p.id !== part.id);
+        const candidates: Part[] = (json.data || [])
+          .filter((p: Part) => p.id !== part.id)
+          .map((p: Part) => ({ ...p, img: resolveProductImage(p.name, p.img) }));
 
         const general = candidates.filter(isGeneralProduct);
         const others = candidates.filter((p) => !general.some((g) => g.id === p.id));
-        const picked = [...general, ...others].slice(0, 2);
+        const picked = [
+          ...general.filter((p) => !!p.img),
+          ...others.filter((p) => !!p.img),
+          ...general.filter((p) => !p.img),
+          ...others.filter((p) => !p.img),
+        ].slice(0, 2);
 
         if (!cancelled) {
           setBundleItems(picked);
@@ -113,7 +121,8 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
     }
 
     loadBundleItems();
-    return () => {
+    const mainImg = resolveProductImage(part.name, part.img);
+  return () => {
       cancelled = true;
     };
   }, [part.id, detectedBike]);
@@ -166,6 +175,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
     bundleItems.length > 0 &&
     bundleItems.every((it) => isInCart(it.id));
 
+  const mainImg = resolveProductImage(part.name, part.img);
   return (
     <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-6">
       {/* Header */}
@@ -197,10 +207,10 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
         {/* Main product */}
         <div className="card flex w-full flex-1 flex-col justify-between border-heritage/40 p-3 ring-1 ring-heritage/20">
           <div className="flex items-start gap-3">
-            <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
-              {part.img ? (
+            <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1">
+              {mainImg ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={part.img} alt={part.name} className="h-full w-full object-contain" />
+                <img src={mainImg} alt={part.name} className="h-full w-full object-contain" />
               ) : (
                 <PartOemBadge oem={part.oem} size="sm" />
               )}
@@ -229,7 +239,8 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
             ))
           : bundleItems.map((it) => {
               const isChecked = !!selectedItems[it.id];
-              return (
+              const mainImg = resolveProductImage(part.name, part.img);
+  return (
                 <div key={it.id} className="flex w-full flex-1 flex-col items-center gap-3 lg:flex-row">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-well text-mute">
                     <Plus className="size-4" strokeWidth={1.5} />
@@ -247,7 +258,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                       <Link
                         href={`/parts/${it.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1"
+                        className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1"
                       >
                         {it.img ? (
                           /* eslint-disable-next-line @next/next/no-img-element */

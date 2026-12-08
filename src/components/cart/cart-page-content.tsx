@@ -33,6 +33,7 @@ import {
   type ShippingQuote,
 } from "@/components/cart";
 import { inr, Part } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { useWishlist } from "@/components/wishlist";
 import {
@@ -127,16 +128,17 @@ function CartRow({
   onQty: (id: string, qty: number) => void;
 }) {
   const hasMrp = typeof item.mrp === "number" && item.mrp > item.price;
+  const imgSrc = resolveProductImage(item.name, item.img || "");
   return (
     <li className="rounded-card border border-line bg-canvas p-3 sm:p-4">
       <div className="flex gap-3 sm:gap-4">
         <Link
           href={`/parts/${item.id}`}
-          className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-card border border-line/70 bg-well/40 p-2 sm:size-28"
+          className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-card border border-line/70 bg-white p-1 sm:size-28"
         >
-          {item.img ? (
+          {imgSrc ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={item.img} alt="" className="h-full w-full object-contain" />
+            <img src={imgSrc} alt={item.name} className="h-full w-full object-contain" />
           ) : (
             <PartOemBadge oem={item.oem} size="sm" />
           )}

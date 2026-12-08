@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Check, ArrowRight } from "lucide-react";
 import { Part, parts, inr } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { useCart } from "@/components/cart";
 import { Photo } from "@/components/home/photo";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
@@ -12,17 +13,24 @@ import { WishlistButton } from "@/components/wishlist";
 export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
   const { add, isInCart } = useCart();
   const [suggested, setSuggested] = useState<Part[]>(() =>
-    parts.filter((p) => p.id !== currentPart.id).slice(0, 6)
+    parts
+      .filter((p) => p.id !== currentPart.id)
+      .slice(0, 4)
+      .map((p) => ({ ...p, img: resolveProductImage(p.name, p.img) }))
   );
 
   useEffect(() => {
-    fetch("/api/parts?limit=6&format=part")
+    fetch("/api/parts?limit=12&format=part")
       .then((res) => res.json())
       .then((json) => {
         if (json.data && json.data.length > 0) {
-          const filtered = (json.data as Part[])
+          const candidates = (json.data as Part[])
             .filter((p) => p.id !== currentPart.id)
-            .slice(0, 6);
+            .map((p) => ({ ...p, img: resolveProductImage(p.name, p.img) }));
+          const filtered = [
+            ...candidates.filter((p) => !!p.img),
+            ...candidates.filter((p) => !p.img),
+          ].slice(0, 4);
           if (filtered.length > 0) {
             setSuggested(filtered);
           }
@@ -67,7 +75,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       </div>
 
       {/* Grid */}
-      <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4 lg:gap-3">
         {suggested.map((p) => {
           const isAdded = isInCart(p.id);
           return (
@@ -88,7 +96,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
 
                 <Link
                   href={`/parts/${p.id}`}
-                  className="mt-2 block overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
+                  className="mt-2 block overflow-hidden rounded-control bg-white p-1"
                 >
                   {p.img ? (
                     <Photo

@@ -226,14 +226,13 @@ body {
   .part-ref { font-family: var(--font-mono); font-size: 11px; background: var(--color-well); color: var(--color-ink); border-radius: 4px; padding: 2px 6px; }
 
   .card { background: var(--color-canvas); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
-  .card-hover:hover h3,
-  .card-hover:hover h4,
-  .card-hover:hover .card-title,
-  .card-hover:focus-visible h3,
-  .card-hover:focus-visible h4,
-  .card-hover:focus-visible .card-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .card-hover {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-hover:hover,
+  .card-hover:focus-visible {
+    border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+    box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.24);
   }
 
   .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 48px; padding-inline: 1.25rem; background: var(--color-heritage); color: #fff; border-radius: var(--radius-control); font-weight: 500; font-size: 14px; transition: opacity .15s; }

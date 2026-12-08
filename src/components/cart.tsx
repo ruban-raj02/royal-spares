@@ -14,6 +14,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ArrowRight, ShoppingBag, Truck, MapPin, Check } from "lucide-react";
 import { inr } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import {
   PinDeliveryInfo,
@@ -347,16 +348,17 @@ function CartItem({
   onQty: (id: string, qty: number) => void;
 }) {
   const hasMrp = typeof item.mrp === "number" && item.mrp > item.price;
+  const imgSrc = resolveProductImage(item.name, item.img || "");
   return (
     <li className="flex gap-3 rounded-card border border-line bg-canvas p-3">
       <Link
         href={`/parts/${item.id}`}
         onClick={onNavigate}
-        className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-control border border-line/70 bg-well/40 p-1.5"
+        className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-control border border-line/70 bg-white p-1"
       >
-        {item.img ? (
+        {imgSrc ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={item.img} alt="" className="h-full w-full object-contain" />
+          <img src={imgSrc} alt={item.name} className="h-full w-full object-contain" />
         ) : (
           <PartOemBadge oem={item.oem} size="sm" />
         )}

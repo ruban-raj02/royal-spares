@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/cart";
 import { formatShortFitText, inr } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { LoginView } from "@/components/auth/login-view";
 import { SpeedometerLoader } from "@/components/ui/loader";
@@ -187,7 +188,8 @@ function getWishlistView(item: DbWishlistItem) {
   const discountPct =
     prod?.pricing?.discountPercentage ??
     (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
-  const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+  const rawImg = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+  const img = resolveProductImage(name, rawImg);
   const fitLabel = formatShortFitText(prod?.fitment?.headline || prod?.category?.bike, name);
   return { name, oem, price, mrp, discountPct, img, fitLabel };
 }
@@ -392,7 +394,8 @@ export function AccountDashboard() {
     const name = prod?.name || "Genuine OEM Part";
     const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
     const oem = prod?.oem_ref || item.product_id;
-    const img = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+    const rawImg = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
+  const img = resolveProductImage(name, rawImg);
 
     add({
       id: item.product_id,
@@ -773,7 +776,7 @@ export function AccountDashboard() {
                     <div className="space-y-2">
                       {items.map((item, idx) => (
                         <div key={item.id || idx} className="flex items-center gap-2.5">
-                          <div className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
+                          <div className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line/60 bg-white p-1">
                             {item.img ? (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
@@ -859,7 +862,7 @@ export function AccountDashboard() {
                   <Link
                     href={`/parts/${item.product_id}`}
                     onClick={() => setActiveMobileModal(null)}
-                    className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-gradient-to-b from-canvas to-well/70 p-2.5"
+                    className="flex w-28 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white p-1.5"
                   >
                     {img ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -1349,7 +1352,7 @@ export function AccountDashboard() {
                   selectedOrder.items.map((item: DbOrderItem, idx: number) => (
                     <div key={item.id || idx} className="card flex items-center justify-between gap-3 p-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1">
                           {item.img ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
@@ -1680,7 +1683,7 @@ export function AccountDashboard() {
                       <div className="space-y-2.5 md:col-span-8">
                         {items.map((item, idx) => (
                           <div key={item.id || idx} className="flex items-center gap-3">
-                            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-gradient-to-b from-canvas to-well/70 p-1">
+                            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-line/60 bg-white p-1">
                               {item.img ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={item.img} alt={item.name} className="h-full w-full object-contain" />
@@ -1725,114 +1728,20 @@ export function AccountDashboard() {
       </section>
 
       {/* ===== WISHLIST (DESKTOP & TABLET) ===== */}
-      <section className="shell mt-10 hidden md:block">
-        <SectionHeading
-          title={`Saved wishlist (${wishlist.length})`}
-          subtitle="Spare parts saved to your personal wishlist."
-          action={
-            wishlist.length > 0 ? (
-              <button
-                onClick={() => setActiveMobileModal("wishlist")}
-                className="link-action shrink-0 cursor-pointer text-[13px]"
-              >
-                Open list <ChevronRight className="size-3.5" strokeWidth={1.5} />
-              </button>
-            ) : undefined
-          }
-        />
-
-        {isLoadingWishlist ? (
-          <div className="rounded-panel border border-line bg-canvas p-8 text-center">
-            <SpeedometerLoader size="md" className="mx-auto mb-2" />
-            <p className="text-[13px] text-mute">Loading your wishlist...</p>
-          </div>
-        ) : wishlist.length === 0 ? (
-          <div className="rounded-panel border border-line bg-canvas p-8 py-14 text-center">
-            <Heart className="mx-auto mb-3 size-9 text-mute/50" strokeWidth={1.25} />
-            <p style={serifStyle} className="text-[20px] font-medium text-ink">
-              Your wishlist is empty
-            </p>
-            <p className="mx-auto mt-1.5 max-w-sm text-[13.5px] leading-6 text-mute">
-              Save parts you need for scheduled servicing or modifications.
-            </p>
-            <Link
-              href="/categories"
-              className="btn-primary mt-5 inline-flex h-10 items-center gap-1.5 px-5 text-[13px]"
-            >
-              Explore motorcycle spares
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {wishlist.map((item) => {
-              const { name, oem, price, mrp, discountPct, img, fitLabel } = getWishlistView(item);
-              return (
-                <article key={item.id || item.product_id} className="card card-hover group flex flex-col p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      href={`/parts/${item.product_id}`}
-                      className="min-w-0 truncate text-[12px] font-semibold text-mute transition-colors hover:text-ink"
-                    >
-                      #{oem}
-                    </Link>
-                    <button
-                      onClick={() => handleRemoveWishlist(item.product_id)}
-                      aria-label={`Remove ${name} from wishlist`}
-                      title="Remove from wishlist"
-                      className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-danger"
-                    >
-                      <Trash2 className="size-3.5" strokeWidth={1.5} />
-                    </button>
-                  </div>
-
-                  <Link
-                    href={`/parts/${item.product_id}`}
-                    className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
-                  >
-                    {img ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={img} alt={name} className="h-full w-full object-contain" />
-                    ) : (
-                      <PartOemBadge oem={oem} name={name} />
-                    )}
-                  </Link>
-
-                  <Link href={`/parts/${item.product_id}`} className="mt-3 block">
-                    <h3 className="line-clamp-2 min-h-[2.5rem] text-[14px] font-medium leading-5 text-ink">
-                      {name}
-                    </h3>
-                  </Link>
-
-                  <p className="mt-1.5 flex items-center gap-1 truncate text-[12px] text-stock">
-                    <Check className="size-3.5 shrink-0" strokeWidth={1.75} />
-                    <span className="truncate">{fitLabel}</span>
-                  </p>
-
-                  <div className="mt-auto border-t border-line/70 pt-3">
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-sans text-[19px] font-bold leading-6 tracking-tight text-ink">
-                        {inr(price)}
-                      </span>
-                      {mrp > price && (
-                        <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(mrp)}</span>
-                      )}
-                      {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
-                    </div>
-
-                    <button
-                      onClick={() => handleAddWishlistToCart(item)}
-                      className="btn-primary mt-2.5 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 text-[13px]"
-                    >
-                      <ShoppingBag className="size-3.5" strokeWidth={1.5} />
-                      <span>Move to bag</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+<section className="shell mt-10 hidden md:block">
+  <SectionHeading
+    title={`Saved wishlist (${wishlist.length})`}
+    subtitle="Spare parts saved to your personal wishlist."
+    action={
+      <button
+        onClick={() => setActiveMobileModal("wishlist")}
+        className="link-action shrink-0 cursor-pointer text-[13px]"
+      >
+        Open list <ChevronRight className="size-3.5" strokeWidth={1.5} />
+      </button>
+    }
+  />
+</section>
 
       {/* ===== ADDRESSES & PREFERENCES ===== */}
       <section className="shell mt-10">

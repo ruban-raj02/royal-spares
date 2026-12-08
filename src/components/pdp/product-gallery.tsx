@@ -7,7 +7,7 @@ export function ProductGallery({ part }: { part: Part }) {
   const src = part.img || part.gallery?.[0]?.src;
 
   return (
-    <div className="card relative flex aspect-square w-full items-center justify-center overflow-hidden bg-gradient-to-b from-canvas to-well/70 p-4 md:p-8">
+    <div className="card relative flex aspect-square w-full items-center justify-center overflow-hidden bg-white p-4 md:p-8">
       <div className="flex size-full max-h-[420px] max-w-[420px] items-center justify-center">
         {src ? (
           /* eslint-disable-next-line @next/next/no-img-element */

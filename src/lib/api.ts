@@ -10,6 +10,7 @@ import {
   categoryProducts,
   getPartByIdOrSlug as getLocalPartByIdOrSlug,
 } from "./data";
+import { resolveProductImage } from "./product-images";
 
 export const WORKER_API_BASE =
   process.env.NEXT_PUBLIC_WORKER_API_URL || "https://royal-spares.rubanraj112002.workers.dev";
@@ -82,19 +83,24 @@ export function adaptWorkerProductToPart(p: WorkerProduct): Part {
   const saveAmount = p.pricing?.discountAmount ?? (mrp > price ? mrp - price : 0);
   const gstAmount = p.pricing?.gstAmount ?? Math.round(price * 0.18 * 100) / 100;
 
-  const primaryImg = p.images && p.images.length > 0 ? p.images[0] : "";
+  const fallbackImg = p.images && p.images.length > 0 ? p.images[0] : "";
+  const primaryImg = resolveProductImage(p.name, fallbackImg);
 
-  const gallery =
-    p.images && p.images.length > 0
-      ? p.images.map((img, i) => ({
-          label: i === 0 ? "Primary View" : `View ${i + 1}`,
-          src: img,
-          is360: i === 0,
-        }))
-      : [
-          { label: "OEM Technical Specification", src: "", is360: false },
-          { label: "Factory Inspection Sheet", src: "", is360: false },
-        ];
+  const gallery = primaryImg
+    ? [
+        { label: "Primary View", src: primaryImg, is360: true },
+        ...(p.images && p.images.length > 1
+          ? p.images.slice(1).map((img, i) => ({
+              label: `View ${i + 2}`,
+              src: img,
+              is360: false,
+            }))
+          : []),
+      ]
+    : [
+        { label: "OEM Technical Specification", src: "", is360: false },
+        { label: "Factory Inspection Sheet", src: "", is360: false },
+      ];
 
   const compatibility: CompatibilityItem[] =
     p.compatibility && p.compatibility.length > 0
@@ -844,7 +850,7 @@ export function adaptWorkerProductToCatalogPartItem(
     assembly,
     brand: "Royal Enfield Genuine",
     trimEditions: ["All Editions (2021-2025)"],
-    img: primaryImg,
+    img: resolveProductImage(p.name, p.images && p.images.length > 0 ? p.images[0] : ""),
   };
 }
 
@@ -909,7 +915,10 @@ export function adaptWorkerProductToCategoryProductItem(
     p.pricing?.discountPercentage ??
     (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0);
 
-  const primaryImg = p.images && p.images.length > 0 ? p.images[0] : "";
+  const primaryImg = resolveProductImage(
+    p.name,
+    p.images && p.images.length > 0 ? p.images[0] : ""
+  );
 
   let mountPosition: "front" | "rear" | "dual" = "dual";
   const lower = (p.name + " " + (p.description || "")).toLowerCase();
@@ -1188,7 +1197,7 @@ export async function fetchAccountPartsData(): Promise<{
         oem: p1.oem_ref,
         qty: 1,
         price: p1.pricing?.price ?? p1.price_inr ?? 98,
-        img: p1.images && p1.images.length > 0 ? p1.images[0] : "",
+        img: resolveProductImage(p1.name, p1.images && p1.images.length > 0 ? p1.images[0] : ""),
       },
       {
         id: p2.id,
@@ -1197,7 +1206,7 @@ export async function fetchAccountPartsData(): Promise<{
         oem: p2.oem_ref,
         qty: 1,
         price: p2.pricing?.price ?? p2.price_inr ?? 1386,
-        img: p2.images && p2.images.length > 0 ? p2.images[0] : "",
+        img: resolveProductImage(p2.name, p2.images && p2.images.length > 0 ? p2.images[0] : ""),
       },
     ];
 
@@ -1229,7 +1238,7 @@ export async function fetchAccountPartsData(): Promise<{
         oem: p3.oem_ref,
         qty: 1,
         price: p3.pricing?.price ?? p3.price_inr ?? 348,
-        img: p3.images && p3.images.length > 0 ? p3.images[0] : "",
+        img: resolveProductImage(p3.name, p3.images && p3.images.length > 0 ? p3.images[0] : ""),
       },
       {
         id: p4.id,
@@ -1238,7 +1247,7 @@ export async function fetchAccountPartsData(): Promise<{
         oem: p4.oem_ref,
         qty: 1,
         price: p4.pricing?.price ?? p4.price_inr ?? 353,
-        img: p4.images && p4.images.length > 0 ? p4.images[0] : "",
+        img: resolveProductImage(p4.name, p4.images && p4.images.length > 0 ? p4.images[0] : ""),
       },
     ];
 
@@ -1265,7 +1274,7 @@ export async function fetchAccountPartsData(): Promise<{
       oem: p.oem_ref,
       fits: p.fitment?.headline || p.category?.bike || "Royal Enfield Models",
       price: p.pricing?.price ?? p.price_inr ?? 499,
-      img: p.images && p.images.length > 0 ? p.images[0] : "",
+      img: resolveProductImage(p.name, p.images && p.images.length > 0 ? p.images[0] : ""),
     }));
 
     return {

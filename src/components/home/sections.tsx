@@ -380,7 +380,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
             return (
               <li key={p.id}>
                 <div className="card card-hover group relative flex h-full flex-col p-2.5 lg:p-3">
-                  <div className="block overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2">
+                  <div className="block overflow-hidden rounded-control bg-white p-1">
                     {p.img ? (
                       <Photo
                         src={p.img}

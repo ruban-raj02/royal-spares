@@ -42,7 +42,7 @@ export default async function AllPartsPage() {
         </section>
 
         {/* Interactive Directory Catalog */}
-        <PartsDirectory initialParts={allCatalogParts} totalCount={allCatalogParts.length} />
+        <PartsDirectory initialParts={allCatalogParts} />
       </main>
 
       <Footer />

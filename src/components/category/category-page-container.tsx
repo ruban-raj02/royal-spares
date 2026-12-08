@@ -3,8 +3,6 @@ import { useState } from "react";
 import { CategoryDetail, CategoryProductItem } from "@/lib/data";
 import { CategoryHero } from "./category-hero";
 import { CategoryCatalog } from "./category-catalog";
-import { CategoryServiceBulletin } from "./category-service-bulletin";
-import { CategoryVinBanner } from "./category-vin-banner";
 
 export function CategoryPageContainer({
   category,
@@ -30,9 +28,6 @@ export function CategoryPageContainer({
         selectedBikeFilter={selectedBikeFilter}
         initialProducts={initialProducts}
       />
-
-      {/* 3. Bottom Zero-Dispute VIN Fitment Banner & Pressure Test Guarantee */}
-      <CategoryVinBanner category={category} />
     </>
   );
 }

@@ -64,7 +64,7 @@ function HeroBackdrop() {
       {/* Mobile / tablet banner (hidden from lg up) */}
       <div className="absolute inset-0 lg:hidden">
         <Image
-          src="/images/mobile-hero-banner.png"
+          src="/images/mobile-banner-v2.png"
           alt=""
           fill
           sizes="100vw"
@@ -75,7 +75,7 @@ function HeroBackdrop() {
       {/* Desktop banner (hidden below lg) */}
       <div className="absolute inset-0 hidden lg:left-auto lg:right-[10%] lg:block lg:w-[118%] lg:[mask-image:linear-gradient(to_right,#000_92%,transparent)]">
         <Image
-          src="/images/hero-banner.png"
+          src="/images/hero-banner-v4.png"
           alt=""
           fill
           sizes="120vw"

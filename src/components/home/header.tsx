@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { useCart } from "@/components/cart";
-import { parts, inr, bikes, Part } from "@/lib/data";
+import { inr, bikes, Part } from "@/lib/data";
+import { resolveProductImage } from "@/lib/product-images";
 import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -119,20 +120,6 @@ function scoreAndMatchParts(
 
   scored.sort((a, b) => b.score - a.score);
   return scored.map((entry) => entry.part);
-}
-
-function mergeUniqueParts(primary: Part[], secondary: Part[]): Part[] {
-  const seen = new Set<string>();
-  const merged: Part[] = [];
-
-  for (const item of [...primary, ...secondary]) {
-    if (!seen.has(item.id)) {
-      seen.add(item.id);
-      merged.push(item);
-    }
-  }
-
-  return merged;
 }
 
 export function Logo() {
@@ -366,7 +353,7 @@ export function Header() {
     };
   }, []);
 
-  // Search parts by OEM and part name (p.name), merging API + local catalog
+  // Search parts from API only (by OEM, name, subtitle, description)
   useEffect(() => {
     const trimmed = query.trim();
     setHighlightedIndex(-1);
@@ -382,12 +369,6 @@ export function Header() {
     setIsSearching(true);
 
     const timer = setTimeout(async () => {
-      const localRanked = scoreAndMatchParts(
-        parts,
-        trimmed,
-        activeBike?.name
-      );
-
       try {
         const res = await fetch(
           `/api/parts?q=${encodeURIComponent(
@@ -397,20 +378,29 @@ export function Header() {
         );
         const json = await res.json();
 
-        const apiItems: Part[] = Array.isArray(json?.data) ? json.data : [];
-        const combined = mergeUniqueParts(apiItems, localRanked);
+        const apiItems: Part[] = (Array.isArray(json?.data) ? json.data : []).map(
+          (item: Part) => ({
+            ...item,
+            img: resolveProductImage(item.name, item.img),
+          })
+        );
         const ranked = scoreAndMatchParts(
-          combined,
+          apiItems,
           trimmed,
           activeBike?.name
         );
+        const rankedIds = new Set(ranked.map((p) => p.id));
+        const ordered = [
+          ...ranked,
+          ...apiItems.filter((p) => !rankedIds.has(p.id)),
+        ];
 
-        setTotalMatches(ranked.length);
-        setSearchResults(ranked.slice(0, 6));
+        setTotalMatches(typeof json?.total === "number" ? json.total : ordered.length);
+        setSearchResults(ordered.slice(0, 6));
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
-        setTotalMatches(localRanked.length);
-        setSearchResults(localRanked.slice(0, 6));
+        setTotalMatches(0);
+        setSearchResults([]);
       } finally {
         if (!controller.signal.aborted) {
           setIsSearching(false);
@@ -538,7 +528,7 @@ export function Header() {
       )}
 
       <header
-        className={`sticky top-0 z-40 border-b backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
+        className={`sticky top-0 z-40 border-b bg-[#F3F0E7] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
           isScrolled
             ? "border-line/80 bg-offset/75 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.16)]"
             : "border-ink/[0.06] bg-offset/35"
@@ -570,7 +560,7 @@ export function Header() {
                 onFocus={() => setIsFocused(true)}
                 onKeyDown={handleSearchKeyDown}
                 className="h-10 w-full rounded-[10px] border border-line/70 bg-canvas/60 pl-9 pr-8 text-[13px] backdrop-blur-md outline-none placeholder:text-mute hover:bg-canvas/80 focus:border-ink focus:bg-canvas/95 transition-colors"
-                placeholder="Search parts, bike model or OEM number (e.g. 570547/C, Chain Kit)…"
+                placeholder="Search parts, bike model or OEM number (e.g. 888464, Oil Filter)…"
               />
 
               {query && (

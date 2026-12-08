@@ -535,7 +535,7 @@ export function GuideDetail() {
 
                           <Link
                             href={`/parts/${p.id}`}
-                            className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-gradient-to-b from-canvas to-well/70 p-2"
+                            className="mt-2.5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control bg-white p-1"
                           >
                             {img ? (
                               // eslint-disable-next-line @next/next/no-img-element
