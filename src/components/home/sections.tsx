@@ -245,14 +245,14 @@ export function ShopByBike() {
                 {/* Text, directly on the image */}
                 <div className="absolute inset-x-0 bottom-0 p-3 text-white lg:p-3.5">
                   <h3
-                    className="--font-fraunces text-[17px] font-medium leading-5 drop-shadow-sm md:text-[16px] lg:text-[17px]"
+                    className="--font-fraunces text-[17px] font-semibold leading-5 drop-shadow-sm md:text-[16px] lg:text-[17px]"
                   >
                     {b.name}
                   </h3>
-                  <p className="mt-0.5 text-[13px] text-white/85 drop-shadow-sm md:text-[12px]">{b.sub}</p>
+                  {/* <p className="mt-0.5 text-[13px] text-white/85 drop-shadow-sm md:text-[12px]">{b.sub}</p> */}
                   <p className="mt-1.5 flex items-center justify-between text-[12px] text-white/80 md:text-[11px]">
-                    <span>{b.years}</span>
-                    <span className="hidden md:inline">{b.schematics} schematics</span>
+                    {/* <span>{b.years}</span> */}
+                    <span className="hidden md:inline">{b.schematics} Parts</span>
                   </p>
                 </div>
               </Link>
@@ -311,14 +311,14 @@ export function Categories() {
                 {/* Text, directly on the image */}
                 <div className="absolute inset-x-0 bottom-0 p-4 text-white lg:p-3.5">
                   <div className="flex items-baseline justify-between gap-2 lg:flex-col lg:items-start lg:gap-0">
-                    <h3 className="--font-fraunces text-[19px] font-medium tracking-[-0.01em] drop-shadow-sm lg:text-[17px] lg:leading-5">
+                    <h3 className="--font-heading text-[19px] font-semibold tracking-[-0.01em] drop-shadow-sm lg:text-[17px] lg:leading-5">
                       {c.name}
                     </h3>
                     <span className="text-[11.5px] text-white/80 lg:mt-0.5">{c.parts} parts</span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[13px] leading-[20px] text-white/85 drop-shadow-sm lg:text-[12px] lg:leading-4">
+                  {/* <p className="mt-1 line-clamp-2 text-[13px] leading-[20px] text-white/85 drop-shadow-sm lg:text-[12px] lg:leading-4">
                     {c.blurb}
-                  </p>
+                  </p> */}
                 </div>
               </Link>
             </li>
@@ -374,7 +374,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
             </HeadArt>
           }
         />
-        <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-3">
+        <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-2">
           {activeParts.map((p) => {
             const inCart = mounted && isInCart(p.id);
             return (
