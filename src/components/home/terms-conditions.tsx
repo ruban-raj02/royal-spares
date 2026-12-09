@@ -9,7 +9,7 @@ const SITE = "https://royal-spares-eight.vercel.app/";
 const EMAIL = "support.royalspares@gmail.com";
 const PHONE = "+91 99400 43885";
 const PHONE_TEL = "+919940043885";
-const ADDRESS = "North Side, Muthugarden, Pechikulam, Madurai, Tamil Nadu – 625017, India";
+const ADDRESS = "Sasi Nagar, Vasantha Valagam, Vivekanandhar street west, Near Aara Motors, Madurai - 625016, Tamil Nadu";
 const LAST_UPDATED = "6 December 2026";
 
 const link =

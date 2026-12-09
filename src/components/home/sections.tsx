@@ -249,9 +249,9 @@ export function ShopByBike() {
                   >
                     {b.name}
                   </h3>
-                  {/* <p className="mt-0.5 text-[13px] text-white/85 drop-shadow-sm md:text-[12px]">{b.sub}</p> */}
+                  <p className="mt-0.5 text-[13px] text-white/85 drop-shadow-sm md:text-[12px]">{b.sub}</p>
                   <p className="mt-1.5 flex items-center justify-between text-[12px] text-white/80 md:text-[11px]">
-                    {/* <span>{b.years}</span> */}
+                    <span>{b.years}</span>
                     <span className="hidden md:inline">{b.schematics} Parts</span>
                   </p>
                 </div>

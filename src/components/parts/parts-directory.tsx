@@ -335,6 +335,8 @@ function PageButtons({
 }
 
 /* ---------- Part card (same design as the bike and category pages) ---------- */
+/* Mobile: Amazon-style row (image 42% left, details right, full-width button).
+   md and up: vertical card. */
 
 function PartCard({
   item,
@@ -353,39 +355,53 @@ function PartCard({
 }) {
   return (
     <article className="card card-hover group flex min-w-0 overflow-hidden md:flex-col md:p-3">
-      {/* Image link duplicates the name link, so it is hidden from keyboard and screen readers */}
-      <Link
-        href={`/parts/${item.partId}`}
-        onClick={onOpen}
-        tabIndex={-1}
-        aria-hidden
-        className="flex w-32 shrink-0 items-center justify-center overflow-hidden border-r border-line/60 bg-white sm:w-36 md:aspect-[5/4] md:w-full md:rounded-control md:border-r-0"
-      >
-        {item.img ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={item.img}
-            alt=""
-            width={320}
-            height={240}
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "auto"}
-            decoding="async"
-            className="h-full max-h-40 w-full scale-[1.12] object-contain md:max-h-none"
-          />
-        ) : (
-          <PartOemBadge oem={item.oem} name={item.name} />
-        )}
-      </Link>
+      {/* Image column: 42% on mobile, full width on md+ */}
+      <div className="relative w-[42%] shrink-0 self-stretch border-r border-line/60 bg-white md:w-full md:self-auto md:rounded-control md:border-r-0">
+        {/* Image link duplicates the name link, so it is hidden from keyboard and screen readers */}
+        <Link
+          href={`/parts/${item.partId}`}
+          onClick={onOpen}
+          tabIndex={-1}
+          aria-hidden
+          className="flex h-full min-h-[210px] w-full items-center justify-center overflow-hidden p-2 md:aspect-[5/4] md:min-h-0 md:rounded-control md:p-0"
+        >
+          {item.img ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={item.img}
+              alt=""
+              width={320}
+              height={240}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              decoding="async"
+              className="h-full max-h-48 w-full object-contain md:max-h-none md:scale-[1.12]"
+            />
+          ) : (
+            <PartOemBadge oem={item.oem} name={item.name} />
+          )}
+        </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 md:px-0.5 md:pb-0 md:pt-3">
+        {/* Mobile: wishlist floats over the image, top-right */}
+        <div className="absolute right-2 top-2 md:hidden">
+          <WishlistButton productId={item.partId} size="sm" />
+        </div>
+      </div>
+
+      {/* Details column */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 md:gap-2 md:px-0.5 md:pb-0 md:pt-3">
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0 truncate text-[12px] font-semibold text-ink/70">#{item.oem}</span>
-          <WishlistButton productId={item.partId} size="sm" />
+          {/* md+: wishlist stays in the top row */}
+          <span className="hidden md:block">
+            <WishlistButton productId={item.partId} size="sm" />
+          </span>
         </div>
 
         <Link href={`/parts/${item.partId}`} onClick={onOpen} className="block">
-          <h3 className="line-clamp-2 text-[14.5px] font-medium leading-5 text-ink">{item.name}</h3>
+          <h3 className="line-clamp-3 text-[15px] font-medium leading-5 text-ink md:line-clamp-2 md:text-[14.5px]">
+            {item.name}
+          </h3>
         </Link>
 
         <p className="flex items-center gap-1 text-[12.5px] text-stock">
@@ -393,17 +409,17 @@ function PartCard({
           <span className="truncate">{fitText}</span>
         </p>
 
-        <div className="mt-auto flex items-end justify-between gap-3 border-t border-line/70 pt-3">
+        <div className="mt-auto flex flex-col gap-3 pt-2 md:flex-row md:items-end md:justify-between md:border-t md:border-line/70 md:pt-3">
           <div className="min-w-0">
-            <span className="block font-sans text-[20px] font-bold leading-6 tracking-tight text-ink">
+            <span className="block font-sans text-[22px] font-semibold leading-6 tracking-tight text-ink md:text-[20px]">
               {inr(item.price)}
             </span>
             {item.mrp > item.price && (
               <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
-                <span className="font-sans font-bold text-ink/60 line-through">{inr(item.mrp)}</span>
+                <span className="font-sans font-semibold text-ink/60 line-through">{inr(item.mrp)}</span>
                 <span className="text-stock">
                   {item.discountPct}% off, save{" "}
-                  <span className="font-sans font-bold">{inr(item.mrp - item.price)}</span>
+                  <span className="font-sans font-semibold">{inr(item.mrp - item.price)}</span>
                 </span>
               </p>
             )}
@@ -411,7 +427,7 @@ function PartCard({
 
           <button
             onClick={onAdd}
-            className={`btn-add min-h-10 shrink-0 cursor-pointer transition-colors ${
+            className={`btn-add min-h-9 w-full shrink-0 cursor-pointer justify-center transition-colors max-md:rounded-full max-md:!py-1.5 max-md:text-[13px] md:min-h-10 md:w-auto ${
               inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
             }`}
             aria-label={inCart ? `${item.name} is in your bag. Add another` : `Add ${item.name} to bag`}
@@ -437,7 +453,7 @@ function PartCard({
 function PartCardSkeleton() {
   return (
     <div className="card flex min-w-0 animate-pulse overflow-hidden md:flex-col md:p-3" aria-hidden>
-      <div className="w-28 shrink-0 bg-well/70 sm:w-32 md:aspect-[4/3] md:w-full md:rounded-control" />
+      <div className="min-h-[210px] w-[42%] shrink-0 bg-well/70 md:aspect-[4/3] md:min-h-0 md:w-full md:rounded-control" />
       <div className="flex-1 space-y-2 p-3">
         <div className="h-3 w-1/3 rounded bg-well" />
         <div className="h-4 w-4/5 rounded bg-well" />
@@ -855,7 +871,7 @@ export function PartsDirectory({ initialParts = [], initialSearchParams, isLoadi
             <label htmlFor={`${idPrefix}-price`} className="text-[13px] font-medium text-ink">
               Price
             </label>
-            <span className="font-sans text-[13px] font-bold text-ink">
+            <span className="font-sans text-[13px] font-semibold text-ink">
               {inr(priceFloor)} – {inr(priceValue)}
               {!priceActive ? "+" : ""}
             </span>
@@ -870,7 +886,7 @@ export function PartsDirectory({ initialParts = [], initialSearchParams, isLoadi
             onChange={(e) => handlePrice(Number(e.target.value))}
             className="h-6 w-full cursor-pointer accent-heritage"
           />
-          <div className="flex justify-between font-sans text-[12px] font-bold text-ink/60">
+          <div className="flex justify-between font-sans text-[12px] font-semibold text-ink/60">
             <span>{inr(priceFloor)}</span>
             <span>{inr(priceCeil)}+</span>
           </div>

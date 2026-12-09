@@ -23,6 +23,11 @@ import { SpeedometerLoader } from "@/components/ui/loader";
 // Change this value if Supabase dashboard minimum password length is updated.
 const MIN_PASSWORD_LENGTH = 6;
 
+// Seconds a user must wait before requesting another confirmation email.
+const RESEND_COOLDOWN_SECONDS = 30;
+
+type Mode = "signin" | "signup" | "forgot" | "verify-pending";
+
 // Shared class strings (presentation only)
 const inputClass =
   "h-12 w-full rounded-control border border-line bg-canvas pl-10 pr-3 text-base sm:text-sm text-ink placeholder:text-mute/70 transition-colors hover:border-ink/30 focus:border-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink/20";
@@ -30,11 +35,40 @@ const labelClass = "block text-[13px] font-medium text-ink mb-2";
 const oauthButtonClass =
   "w-full h-12 flex items-center justify-center gap-3 rounded-control border border-line bg-canvas hover:border-ink/30 hover:bg-well/60 text-ink text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30";
 
+/** Only allow same-site relative paths, to prevent open redirects (e.g. ?next=//evil.com). */
+function getSafeNextUrl(raw: string | null): string {
+  if (raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")) {
+    return raw;
+  }
+  return "/account";
+}
+
+/** Turn raw auth errors into plain-language messages. */
+function friendlyError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) {
+    return "Incorrect email or password. If you signed up with Google or Apple, use that button instead.";
+  }
+  if (m.includes("rate limit") || m.includes("too many") || m.includes("security purposes")) {
+    return "Too many attempts. Please wait a minute and try again.";
+  }
+  if (m.includes("failed to fetch") || m.includes("network")) {
+    return "We can't reach the server. Check your internet connection and try again.";
+  }
+  if (m.includes("already registered")) {
+    return "An account with this email already exists. Sign in instead.";
+  }
+  if (m.includes("password should be at least")) {
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
+  }
+  return message;
+}
+
 export function LoginView() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "verify-pending">("signin");
+  const [mode, setMode] = useState<Mode>("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,15 +76,20 @@ export function LoginView() {
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<"google" | "apple" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   // Read query params for potential error or redirect target
-  const nextUrl = searchParams.get("next") || "/account";
+  const nextUrl = getSafeNextUrl(searchParams.get("next"));
   const errorParam = searchParams.get("error");
   const modeParam = searchParams.get("mode");
+
+  const busy = isLoading || isRedirecting || oauthLoading !== null;
 
   useEffect(() => {
     if (modeParam === "signup") setMode("signup");
@@ -58,23 +97,40 @@ export function LoginView() {
 
   useEffect(() => {
     if (errorParam === "auth_callback_failed") {
-      setErrorMessage("Authentication session could not be established. Please try again.");
+      setErrorMessage("We couldn't complete your sign-in. Please try again.");
     }
   }, [errorParam]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.getModifierState && e.getModifierState("CapsLock")) {
-      setIsCapsLockOn(true);
-    } else {
-      setIsCapsLockOn(false);
-    }
+  // Resend cooldown countdown
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
+
+  const handleKeyEvent = (e: React.KeyboardEvent) => {
+    setIsCapsLockOn(!!e.getModifierState && e.getModifierState("CapsLock"));
+  };
+
+  const clearMessages = () => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setNeedsConfirmation(false);
+  };
+
+  const redirectAfterAuth = () => {
+    // Keep controls disabled until navigation completes (prevents double submits).
+    setIsRedirecting(true);
+    setTimeout(() => {
+      router.push(nextUrl);
+      router.refresh();
+    }, 400);
   };
 
   // OAuth Handler (Google, Apple)
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setOauthLoading(provider);
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    clearMessages();
 
     try {
       const supabase = createClient();
@@ -83,29 +139,24 @@ export function LoginView() {
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: {
-          redirectTo,
-          queryParams: {
-            access_type: "offline",
-            prompt: "consent",
-          },
-        },
+        options: { redirectTo },
       });
 
       if (error) {
-        // If OAuth provider isn't enabled in Supabase dashboard, provide clear guidance & friendly fallback
-        if (error.message.toLowerCase().includes("provider is not enabled") || error.message.toLowerCase().includes("not configured")) {
-          setErrorMessage(
-            `${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth is not yet enabled in the Supabase Dashboard. You can sign in using Email & Password or test demo account.`
-          );
+        const lower = error.message.toLowerCase();
+        const name = provider.charAt(0).toUpperCase() + provider.slice(1);
+        if (lower.includes("provider is not enabled") || lower.includes("not configured")) {
+          console.error(`${name} OAuth is not enabled in the Supabase dashboard.`);
+          setErrorMessage(`${name} sign-in isn't available right now. Please use your email and password.`);
         } else {
-          setErrorMessage(error.message);
+          setErrorMessage(friendlyError(error.message));
         }
         setOauthLoading(null);
       }
+      // On success the browser navigates away, so the loading state stays on purpose.
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Unable to initiate OAuth login.";
-      setErrorMessage(message);
+      console.error("OAuth error:", err);
+      setErrorMessage(friendlyError(err instanceof Error ? err.message : "Unable to start sign-in."));
       setOauthLoading(null);
     }
   };
@@ -113,8 +164,8 @@ export function LoginView() {
   // Email & Password Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    if (busy) return;
+    clearMessages();
 
     // Normalize email (trim and lowercase)
     const normalizedEmail = email.trim().toLowerCase();
@@ -137,50 +188,31 @@ export function LoginView() {
       const supabase = createClient();
 
       if (mode === "signin") {
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { error } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password: cleanPassword,
         });
 
         if (error) {
           console.error("Supabase login error:", error);
-          const msgLower = error.message.toLowerCase();
-          if (msgLower.includes("invalid login credentials")) {
-            setErrorMessage(
-              "Incorrect email or password. If you signed up with Google or Apple, use that button instead."
-            );
+          const lower = error.message.toLowerCase();
+          if (error.code === "email_not_confirmed" || lower.includes("not confirmed")) {
+            setNeedsConfirmation(true);
+            setErrorMessage("Please confirm your email before signing in. Check your inbox for the link.");
           } else {
-            setErrorMessage(error.message);
+            setErrorMessage(friendlyError(error.message));
           }
-          setIsLoading(false);
           return;
         }
 
-        // After login, use .maybeSingle() instead of .single() for the profiles lookup
-        if (data?.user) {
-          const { data: profileData, error: profileError } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", data.user.id)
-            .maybeSingle();
-
-          if (profileError) {
-            console.error("Error loading profile after login:", profileError);
-          } else {
-            console.log("Profile loaded after login:", profileData);
-          }
-        }
-
-        setSuccessMessage("Signed in successfully! Redirecting to your account...");
-        setTimeout(() => {
-          router.push(nextUrl);
-          router.refresh();
-        }, 400);
+        setSuccessMessage("Signed in. Taking you to your account…");
+        redirectAfterAuth();
         return;
-      } else if (mode === "signup") {
+      }
+
+      if (mode === "signup") {
         if (cleanPassword.length < MIN_PASSWORD_LENGTH) {
           setErrorMessage(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
-          setIsLoading(false);
           return;
         }
 
@@ -199,53 +231,32 @@ export function LoginView() {
 
         if (error) {
           console.error("Supabase signup error:", error);
-          setErrorMessage(error.message);
-          setIsLoading(false);
+          setErrorMessage(friendlyError(error.message));
           return;
         }
 
-        // After signUp, if no error and data.user?.identities?.length === 0, the email is already registered
+        // Empty identities means the email is already registered.
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           setErrorMessage(
-            "An account with this email already exists. Sign in instead, continue with Google/Apple if you used that before, or reset your password."
+            "An account with this email already exists. Sign in, continue with Google or Apple if you used that before, or reset your password."
           );
           setMode("signin");
-          setIsLoading(false);
           return;
         }
 
-        // If no error but data.session is null: show "Check your email to confirm your account" and do not treat user as logged in.
+        // No session: email confirmation is required. The verify screen explains the next step.
         if (!data.session) {
-          console.log("Signup created unconfirmed user:", data.user);
-          setSuccessMessage("Check your email to confirm your account");
           setMode("verify-pending");
-          setIsLoading(false);
+          setResendCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
 
-        // If data.session exists: user is logged in
-        console.log("Signup created session:", data.session);
-        if (data.session.user) {
-          const { data: profileData, error: profileError } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", data.session.user.id)
-            .maybeSingle();
-
-          if (profileError) {
-            console.error("Error loading profile after signup:", profileError);
-          } else {
-            console.log("Profile loaded after signup:", profileData);
-          }
-        }
-
-        setSuccessMessage("Account created successfully! Redirecting...");
-        setTimeout(() => {
-          router.push(nextUrl);
-          router.refresh();
-        }, 400);
+        setSuccessMessage("Account created. Taking you to your account…");
+        redirectAfterAuth();
         return;
-      } else if (mode === "forgot") {
+      }
+
+      if (mode === "forgot") {
         const origin = typeof window !== "undefined" ? window.location.origin : "";
         const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${origin}/auth/callback?next=/reset-password`,
@@ -253,30 +264,30 @@ export function LoginView() {
 
         if (error) {
           console.error("Supabase reset password error:", error);
-          setErrorMessage(error.message);
+          setErrorMessage(friendlyError(error.message));
         } else {
-          setSuccessMessage("Password reset link sent! Check your inbox to choose a new password.");
+          setSuccessMessage("Reset link sent. Check your inbox to choose a new password.");
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "An unexpected error occurred.";
       console.error("Authentication error:", err);
-      setErrorMessage(message);
+      setErrorMessage(friendlyError(err instanceof Error ? err.message : "Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Resend verification email
+  // Resend confirmation email
   const handleResendVerification = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) {
-      setErrorMessage("Please enter your email to resend confirmation.");
+      setErrorMessage("Please enter your email to resend the confirmation.");
       return;
     }
+    if (resendCooldown > 0) return;
+
     setIsResending(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    clearMessages();
     try {
       const supabase = createClient();
       const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -285,30 +296,38 @@ export function LoginView() {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: normalizedEmail,
-        options: {
-          emailRedirectTo,
-        },
+        options: { emailRedirectTo },
       });
       if (error) {
         console.error("Supabase resend confirmation error:", error);
-        setErrorMessage(error.message);
+        setErrorMessage(friendlyError(error.message));
       } else {
-        setSuccessMessage("Confirmation email resent! Please check your inbox.");
+        setSuccessMessage("Confirmation email sent. Check your inbox.");
+        setResendCooldown(RESEND_COOLDOWN_SECONDS);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to resend confirmation email.";
       console.error("Supabase resend error:", err);
-      setErrorMessage(message);
+      setErrorMessage(friendlyError(err instanceof Error ? err.message : "Couldn't resend the email. Please try again."));
     } finally {
       setIsResending(false);
     }
   };
 
-  const switchMode = (next: "signin" | "signup" | "forgot" | "verify-pending") => {
+  const switchMode = (next: Mode) => {
     setMode(next);
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    clearMessages();
+    setShowPassword(false);
+    setIsCapsLockOn(false);
   };
+
+  const resendLabel = resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend confirmation email";
+
+  const submitLabel = {
+    signin: isLoading ? "Signing in…" : "Sign in",
+    signup: isLoading ? "Creating account…" : "Create account",
+    forgot: isLoading ? "Sending…" : "Send reset link",
+    "verify-pending": "",
+  }[mode];
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-offset/50 flex flex-col justify-center px-0 py-8 sm:py-12 lg:py-16">
@@ -329,9 +348,9 @@ export function LoginView() {
           {/* Left: brand story (desktop only) */}
           <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-line bg-well/40 p-10 xl:p-14">
             <div>
-              <h1 className="text-3xl xl:text-[2rem] tracking-tight text-ink leading-[1.2]">
+              <h2 className="text-3xl xl:text-[2rem] tracking-tight text-ink leading-[1.2]">
                 One account for every genuine Royal Enfield part.
-              </h1>
+              </h2>
               <p className="mt-4 max-w-sm text-sm text-mute leading-relaxed">
                 Order genuine OE spares, follow your Delhivery depot dispatch, and know every part
                 fits your motorcycle before it ships.
@@ -383,20 +402,57 @@ export function LoginView() {
               </div>
 
               {/* Header */}
-              <div className="mb-8">
-                <h2 className="text-2xl font-semibold tracking-tight text-ink">
+              <div className="mb-6">
+                <h1 className="text-2xl font-medium tracking-tight text-ink">
                   {mode === "signin" && "Sign in to your account"}
                   {mode === "signup" && "Create your account"}
                   {mode === "forgot" && "Reset your password"}
-                  {mode === "verify-pending" && "Verify your email"}
-                </h2>
+                  {mode === "verify-pending" && "Confirm your email"}
+                </h1>
                 <p className="mt-2 text-sm text-mute leading-relaxed">
                   {mode === "signin" && "Access your saved bikes, orders, and delivery addresses."}
-                  {mode === "signup" && "Join RoyalSpares for instant tracking and trade pricing."}
-                  {mode === "forgot" && "Enter your registered email and we'll send a recovery link."}
-                  {mode === "verify-pending" && "One quick step left to activate your rider garage."}
+                  {mode === "signup" && "Track orders instantly and unlock trade pricing."}
+                  {mode === "forgot" && "Enter your registered email and we'll send you a reset link."}
+                  {mode === "verify-pending" && "One last step before you can start ordering."}
                 </p>
               </div>
+
+              {/* Alerts: placed right under the heading so they're never off-screen on mobile */}
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="mb-5 rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[13px] text-danger space-y-2"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{errorMessage}</span>
+                  </div>
+                  {needsConfirmation && mode === "signin" && (
+                    <div className="pt-2.5 border-t border-danger/20 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-mute">Didn&apos;t get the email?</span>
+                      <button
+                        type="button"
+                        onClick={handleResendVerification}
+                        disabled={isResending || resendCooldown > 0}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger underline underline-offset-2 hover:text-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isResending ? <SpeedometerLoader size="xs" /> : null}
+                        <span>{resendLabel}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {successMessage && (
+                <div
+                  role="status"
+                  className="mb-5 flex items-start gap-2.5 rounded-control border border-stock/20 bg-stock/5 p-3.5 text-[13px] text-stock"
+                >
+                  <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
+                  <span className="leading-snug">{successMessage}</span>
+                </div>
+              )}
 
               {/* Mode switcher */}
               {(mode === "signin" || mode === "signup") && (
@@ -409,27 +465,31 @@ export function LoginView() {
                     type="button"
                     role="tab"
                     aria-selected={mode === "signin"}
+                    aria-controls="auth-form"
                     onClick={() => switchMode("signin")}
-                    className={`h-10 rounded-control transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
+                    disabled={busy}
+                    className={`h-10 rounded-control transition-all cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
                       mode === "signin"
                         ? "bg-canvas text-ink font-semibold shadow-xs"
                         : "text-mute hover:text-ink"
                     }`}
                   >
-                    Sign In
+                    Sign in
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={mode === "signup"}
+                    aria-controls="auth-form"
                     onClick={() => switchMode("signup")}
-                    className={`h-10 rounded-control transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
+                    disabled={busy}
+                    className={`h-10 rounded-control transition-all cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30 ${
                       mode === "signup"
                         ? "bg-canvas text-ink font-semibold shadow-xs"
                         : "text-mute hover:text-ink"
                     }`}
                   >
-                    Create Account
+                    Create account
                   </button>
                 </div>
               )}
@@ -440,7 +500,7 @@ export function LoginView() {
                   <button
                     type="button"
                     onClick={() => handleOAuthSignIn("google")}
-                    disabled={oauthLoading !== null || isLoading}
+                    disabled={busy}
                     className={oauthButtonClass}
                   >
                     {oauthLoading === "google" ? (
@@ -465,13 +525,13 @@ export function LoginView() {
                         />
                       </svg>
                     )}
-                    <span>Continue with Google</span>
+                    <span>{oauthLoading === "google" ? "Redirecting to Google…" : "Continue with Google"}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleOAuthSignIn("apple")}
-                    disabled={oauthLoading !== null || isLoading}
+                    disabled={busy}
                     className={oauthButtonClass}
                   >
                     {oauthLoading === "apple" ? (
@@ -481,7 +541,7 @@ export function LoginView() {
                         <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.87c.66-.82 1.11-1.96.99-3.1-.96.04-2.12.64-2.8 1.44-.61.71-1.14 1.87-1 2.99 1.07.08 2.16-.54 2.81-1.33Z" />
                       </svg>
                     )}
-                    <span>Continue with Apple</span>
+                    <span>{oauthLoading === "apple" ? "Redirecting to Apple…" : "Continue with Apple"}</span>
                   </button>
                 </div>
               )}
@@ -492,48 +552,7 @@ export function LoginView() {
                   <div className="absolute inset-0 flex items-center" aria-hidden="true">
                     <div className="w-full border-t border-line" />
                   </div>
-                  <span className="relative bg-canvas px-4 text-xs text-mute lg:bg-canvas">
-                    or continue with email
-                  </span>
-                </div>
-              )}
-
-              {/* Alerts */}
-              {errorMessage && (
-                <div
-                  role="alert"
-                  className="mb-5 rounded-control border border-danger/20 bg-danger/5 p-3.5 text-[13px] text-danger space-y-2"
-                >
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                    <span className="leading-snug">{errorMessage}</span>
-                  </div>
-                  {(errorMessage.toLowerCase().includes("email not confirmed") ||
-                    errorMessage.toLowerCase().includes("not confirmed") ||
-                    errorMessage.toLowerCase().includes("email_not_confirmed")) && (
-                    <div className="pt-2.5 border-t border-danger/20 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-mute">Haven&apos;t verified yet?</span>
-                      <button
-                        type="button"
-                        onClick={handleResendVerification}
-                        disabled={isResending}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger underline underline-offset-2 hover:text-ink cursor-pointer disabled:opacity-50"
-                      >
-                        {isResending ? <SpeedometerLoader size="xs" /> : null}
-                        <span>Resend confirmation email</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {successMessage && (
-                <div
-                  role="status"
-                  className="mb-5 flex items-start gap-2.5 rounded-control border border-stock/20 bg-stock/5 p-3.5 text-[13px] text-stock"
-                >
-                  <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
-                  <span className="leading-snug">{successMessage}</span>
+                  <span className="relative bg-canvas px-4 text-xs text-mute">or continue with email</span>
                 </div>
               )}
 
@@ -541,25 +560,23 @@ export function LoginView() {
               {mode === "verify-pending" && (
                 <div className="py-2 text-center space-y-5">
                   <div className="mx-auto grid size-14 place-items-center rounded-full bg-heritage/10 text-heritage border border-heritage/20">
-                    <Mail className="size-6" />
+                    <Mail className="size-6" aria-hidden="true" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-ink">Check your inbox</h3>
-                    <p className="mt-2 text-sm text-mute leading-relaxed max-w-sm mx-auto">
-                      We have dispatched an activation link to{" "}
-                      <strong className="text-ink font-semibold break-all">{email}</strong>. Please click
-                      the link in your email to confirm your rider account and start ordering parts.
-                    </p>
-                  </div>
+                  <p className="text-sm text-mute leading-relaxed max-w-sm mx-auto">
+                    We sent a confirmation link to{" "}
+                    <strong className="text-ink font-semibold break-all">{email.trim()}</strong>. Open it
+                    to activate your account. If you don&apos;t see it, check your spam folder.
+                  </p>
 
                   <div className="pt-2 flex flex-col gap-3">
                     <button
                       type="button"
                       onClick={handleResendVerification}
-                      disabled={isResending}
+                      disabled={isResending || resendCooldown > 0}
                       className="w-full h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {isResending ? <SpeedometerLoader size="xs" /> : <span>Resend Verification Link</span>}
+                      {isResending ? <SpeedometerLoader size="xs" /> : null}
+                      <span>{isResending ? "Sending…" : resendLabel}</span>
                     </button>
                     <button
                       type="button"
@@ -567,7 +584,7 @@ export function LoginView() {
                       className="w-full h-12 flex items-center justify-center gap-1.5 rounded-control border border-line bg-canvas text-ink text-sm font-medium hover:border-ink/30 hover:bg-well/60 transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="size-4" />
-                      <span>Back to Sign In</span>
+                      <span>Back to sign in</span>
                     </button>
                   </div>
                 </div>
@@ -575,15 +592,18 @@ export function LoginView() {
 
               {/* Email + password form */}
               {mode !== "verify-pending" && (
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form id="auth-form" onSubmit={handleSubmit} className="space-y-5" aria-busy={busy}>
                   {/* Full name (sign up only) */}
                   {mode === "signup" && (
                     <div>
                       <label className={labelClass} htmlFor="full-name">
-                        Full Name
+                        Full name
                       </label>
                       <div className="relative">
-                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                        <User
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none"
+                          aria-hidden="true"
+                        />
                         <input
                           id="full-name"
                           type="text"
@@ -591,7 +611,7 @@ export function LoginView() {
                           required
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Ruban Raj"
+                          placeholder="Your name"
                           className={inputClass}
                         />
                       </div>
@@ -601,14 +621,21 @@ export function LoginView() {
                   {/* Email */}
                   <div>
                     <label className={labelClass} htmlFor="email">
-                      Email Address
+                      Email address
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                      <Mail
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none"
+                        aria-hidden="true"
+                      />
                       <input
                         id="email"
                         type="email"
+                        inputMode="email"
                         autoComplete="email"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -629,14 +656,17 @@ export function LoginView() {
                           <button
                             type="button"
                             onClick={() => switchMode("forgot")}
-                            className="text-[13px] text-link hover:underline underline-offset-2 cursor-pointer"
+                            className="py-1 text-[13px] text-link hover:underline underline-offset-2 cursor-pointer"
                           >
                             Forgot password?
                           </button>
                         )}
                       </div>
                       <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none" />
+                        <Lock
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-mute pointer-events-none"
+                          aria-hidden="true"
+                        />
                         <input
                           id="password"
                           type={showPassword ? "text" : "password"}
@@ -644,25 +674,38 @@ export function LoginView() {
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          onKeyUp={handleKeyDown}
-                          placeholder={mode === "signup" ? `At least ${MIN_PASSWORD_LENGTH} characters` : "••••••••"}
-                          className={`${inputClass} pr-11`}
+                          onKeyDown={handleKeyEvent}
+                          onKeyUp={handleKeyEvent}
+                          onBlur={() => setIsCapsLockOn(false)}
+                          aria-describedby={mode === "signup" ? "password-hint" : undefined}
+                          placeholder={mode === "signup" ? "Create a password" : "••••••••"}
+                          className={`${inputClass} pr-12`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-control text-mute hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 grid size-10 place-items-center rounded-control text-mute hover:text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink/30"
                           aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
                         >
                           {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                         </button>
                       </div>
 
+                      {/* Persistent password rule (a placeholder disappears as soon as you type) */}
+                      {mode === "signup" && (
+                        <p id="password-hint" className="mt-2 text-xs text-mute">
+                          Use at least {MIN_PASSWORD_LENGTH} characters.
+                        </p>
+                      )}
+
                       {/* Caps Lock warning */}
                       {isCapsLockOn && (
-                        <p className="mt-2 text-xs text-amber-600 flex items-center gap-1.5 font-medium">
-                          <AlertCircle className="size-3.5 shrink-0" /> Caps Lock is on
+                        <p
+                          role="status"
+                          className="mt-2 text-xs text-ink/80 flex items-center gap-1.5 font-medium"
+                        >
+                          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" /> Caps Lock is on
                         </p>
                       )}
                     </div>
@@ -670,7 +713,7 @@ export function LoginView() {
 
                   {mode === "signup" && (
                     <p className="text-xs text-mute leading-relaxed">
-                      By registering, you agree to RoyalSpares&apos;{" "}
+                      By creating an account, you agree to RoyalSpares&apos;{" "}
                       <Link href="/terms" className="text-link hover:underline underline-offset-2">
                         Terms &amp; Conditions
                       </Link>{" "}
@@ -685,19 +728,18 @@ export function LoginView() {
                   {/* Primary submit */}
                   <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={busy}
                     className="w-full h-12 flex items-center justify-center gap-2 rounded-control bg-heritage text-white text-sm font-semibold hover:bg-heritage/90 transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage/40 focus-visible:ring-offset-2"
                   >
-                    {isLoading ? (
-                      <SpeedometerLoader size="xs" />
+                    {isLoading || isRedirecting ? (
+                      <>
+                        <SpeedometerLoader size="xs" />
+                        <span>{isRedirecting ? "Redirecting…" : submitLabel}</span>
+                      </>
                     ) : (
                       <>
-                        <span>
-                          {mode === "signin" && "Sign in to your Account"}
-                          {mode === "signup" && "Create Account"}
-                          {mode === "forgot" && "Send Reset Link"}
-                        </span>
-                        <ArrowRight className="size-4" />
+                        <span>{submitLabel}</span>
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </>
                     )}
                   </button>
@@ -710,16 +752,16 @@ export function LoginView() {
                   <button
                     type="button"
                     onClick={() => switchMode("signin")}
-                    className="inline-flex items-center gap-1.5 text-sm text-mute hover:text-ink font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 py-1 text-sm text-mute hover:text-ink font-medium cursor-pointer"
                   >
-                    <ChevronLeft className="size-4" /> Back to Sign In
+                    <ChevronLeft className="size-4" /> Back to sign in
                   </button>
                 </div>
               )}
 
               {/* Security footnote */}
               <div className="mt-8 pt-6 border-t border-line flex items-center justify-center gap-2 text-xs text-mute">
-                <ShieldCheck className="size-4 text-stock shrink-0" />
+                <ShieldCheck className="size-4 text-stock shrink-0" aria-hidden="true" />
                 <span>Secured with 256-bit TLS encryption</span>
               </div>
             </div>

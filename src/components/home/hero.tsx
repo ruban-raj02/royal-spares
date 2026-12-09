@@ -526,7 +526,7 @@ export function Hero() {
             {trust.map(({ icon: I, t, s }) => (
               <li
                 key={t}
-                className="flex flex-col items-center justify-center gap-1 border-l border-line/70 px-1 py-2.5 text-center first:border-l-0 md:flex-row md:gap-3 md:px-1.5 md:py-4 lg:flex-col lg:gap-1.5 xl:flex-row xl:gap-3"
+                className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 text-center first:border-l-0 md:flex-row md:gap-3 md:px-1.5 md:py-4 lg:flex-col lg:gap-1.5 xl:flex-row xl:gap-3"
               >
                 <I className="size-5 shrink-0 text-heritage" strokeWidth={1.25} aria-hidden />
                 <div className="min-w-0 md:text-left lg:text-center xl:text-left">

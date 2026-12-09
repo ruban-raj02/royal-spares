@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
         c: [
           ["Business name", "Royal Spares"],
           ["Business structure", "Sole Proprietorship"],
-          ["Business address", "North Side, Muthugarden, Pechikulam, Madurai, Tamil Nadu – 625017, India"],
+          ["Business address", "Sasi Nagar, Vasantha Valagam, Vivekanandhar street west, Near Aara Motors, Madurai - 625016, Tamil Nadu"],
           ["Privacy and support email", <Mail key="m" />],
           ["Phone / WhatsApp", <Tel key="t" />],
           [
@@ -357,7 +357,7 @@ const SECTIONS: Section[] = [
         k: "facts",
         c: [
           ["Business", "Royal Spares"],
-          ["Address", "North Side, Muthugarden, Pechikulam, Madurai, Tamil Nadu – 625017, India"],
+          ["Address", "Sasi Nagar, Vasantha Valagam, Vivekanandhar street west, Near Aara Motors, Madurai - 625016, Tamil Nadu"],
           ["Email", <Mail key="m" />],
           ["Phone / WhatsApp", <Tel key="t" />],
           [

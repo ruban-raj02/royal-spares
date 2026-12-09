@@ -16,14 +16,14 @@ const BUSINESS = {
   whatsapp: "919940043885",
   site: "https://royal-spares-eight.vercel.app/",
   hours: "",
-  addressLines: ["North Side, Muthugarden, Pechikulam,", "Madurai, Tamil Nadu – 625017, India"],
+  addressLines: ["Sasi Nagar, Vasantha Valagam, Vivekanandhar street west, Near Aara Motors, Madurai - 625016, Tamil Nadu"],
 };
 
 const waLink = (text: string) =>
   `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`;
 
 const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  "North Side, Muthugarden, Pechikulam, Madurai, Tamil Nadu 625017"
+  "Sasi Nagar, Vasantha Valagam, Vivekanandhar street west, Near Aara Motors, Madurai - 625016, Tamil Nadu"
 )}`;
 
 const link =
