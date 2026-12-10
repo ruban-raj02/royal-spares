@@ -143,7 +143,8 @@ export function Logo() {
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { count, setIsOpen } = useCart();
+  // Cart popup removed: only the item count is needed now
+  const { count } = useCart();
 
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
@@ -860,10 +861,9 @@ export function Header() {
               </Link>
             )}
 
-            {/* Shopping Bag */}
-            <button
-              type="button"
-              onClick={() => setIsOpen(true)}
+            {/* Shopping Bag -> goes straight to /cart */}
+            <Link
+              href="/cart"
               aria-label={`Bag, ${count} items`}
               className="relative grid size-10 place-items-center cursor-pointer text-ink hover:text-heritage transition-colors"
             >
@@ -874,7 +874,7 @@ export function Header() {
                   {count}
                 </span>
               )}
-            </button>
+            </Link>
 
             {/* Mobile Account */}
             {currentUser ? (
@@ -1191,13 +1191,10 @@ export function Header() {
               <ChevronRight className="size-4 text-mute" />
             </Link>
 
-            {/* Shopping Bag */}
-            <button
-              type="button"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                setIsOpen(true);
-              }}
+            {/* Shopping Bag -> goes straight to /cart */}
+            <Link
+              href="/cart"
+              onClick={() => setIsMobileMenuOpen(false)}
               className="flex items-center justify-between py-3 border-b border-line/60 w-full text-left cursor-pointer"
             >
               <span className="flex items-center gap-3">
@@ -1214,7 +1211,7 @@ export function Header() {
 
                 <ChevronRight className="size-4 text-mute" />
               </div>
-            </button>
+            </Link>
 
             {/* Authenticated User */}
             {currentUser ? (

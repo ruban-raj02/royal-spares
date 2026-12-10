@@ -91,22 +91,53 @@ interface DbOrder {
   shipTo?: string;
 }
 
-interface AddressItem {
-  id: string;
-  user_id?: string;
+interface AddressData {
   label: string;
-  recipient_name: string;
-  phone: string;
   address_line1: string;
-  address_line2?: string | null;
-  landmark?: string | null;
+  address_line2: string | null;
+  landmark: string | null;
   city: string;
   state: string;
   postal_code: string;
-  country?: string;
-  is_default: boolean;
-  created_at?: string;
-  updated_at?: string;
+  country: string;
+}
+
+interface AddressFormState {
+  label: string;
+  address_line1: string;
+  address_line2: string;
+  landmark: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
+
+const EMPTY_ADDRESS_FORM: AddressFormState = {
+  label: "Home",
+  address_line1: "",
+  address_line2: "",
+  landmark: "",
+  city: "",
+  state: "",
+  postal_code: "",
+  country: "India",
+};
+
+// The delivery address lives on the profile row (one address per user).
+// Returns null when the user hasn't saved an address yet.
+function addressFromProfileRow(row: Record<string, any> | null | undefined): AddressData | null {
+  if (!row || !row.address_line1) return null;
+  return {
+    label: row.address_label || "Home",
+    address_line1: row.address_line1,
+    address_line2: row.address_line2 ?? null,
+    landmark: row.landmark ?? null,
+    city: row.city || "",
+    state: row.state || "",
+    postal_code: row.postal_code || "",
+    country: row.country || "India",
+  };
 }
 
 /* ---------- Small presentational helpers (no logic) ---------- */
@@ -211,28 +242,20 @@ export function AccountDashboard() {
 
   const [orders, setOrders] = useState<DbOrder[]>([]);
   const [wishlist, setWishlist] = useState<DbWishlistItem[]>([]);
-  const [addresses, setAddresses] = useState<AddressItem[]>([]);
+  const [address, setAddress] = useState<AddressData | null>(null);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [isLoadingWishlist, setIsLoadingWishlist] = useState(false);
 
   const [whatsappAlerts, setWhatsappAlerts] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<DbOrder | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const [newAddress, setNewAddress] = useState({
-    label: "Home",
-    recipient_name: "",
-    phone: "",
-    address_line1: "",
-    address_line2: "",
-    landmark: "",
-    city: "",
-    state: "",
-    postal_code: "",
-  });
+  // Delivery address form (add + edit share it)
+  const [isAddressFormOpen, setIsAddressFormOpen] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
+  const [addressForm, setAddressForm] = useState<AddressFormState>(EMPTY_ADDRESS_FORM);
 
   const [activeMobileModal, setActiveMobileModal] = useState<"orders" | "wishlist" | "addresses" | "help" | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -296,19 +319,8 @@ export function AccountDashboard() {
         clubTier: "RE OWNER CLUB",
       });
 
-      // Fetch Addresses from Supabase DB
-      const { data: addressesData, error: addressesError } = await supabase
-        .from("addresses")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("is_default", { ascending: false })
-        .order("created_at", { ascending: true });
-
-      if (addressesError) {
-        console.error("Supabase addresses fetch error:", addressesError);
-      } else if (addressesData) {
-        setAddresses(addressesData as AddressItem[]);
-      }
+      // Delivery address is stored on the profile row (one address per user)
+      setAddress(addressFromProfileRow(profileRow));
 
       // 2. Fetch Orders from Supabase DB (Real order history)
       setIsLoadingOrders(true);
@@ -395,7 +407,7 @@ export function AccountDashboard() {
     const price = prod?.pricing?.price ?? prod?.price_inr ?? 0;
     const oem = prod?.oem_ref || item.product_id;
     const rawImg = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
-  const img = resolveProductImage(name, rawImg);
+    const img = resolveProductImage(name, rawImg);
 
     add({
       id: item.product_id,
@@ -509,75 +521,99 @@ export function AccountDashboard() {
     }
   };
 
-  // Add Address to Supabase DB addresses table
+  /* ---------- Delivery address (single, stored on `profiles`) ---------- */
+
+  const openAddressForm = () => {
+    setAddressForm(
+      address
+        ? {
+            label: address.label || "Home",
+            address_line1: address.address_line1,
+            address_line2: address.address_line2 || "",
+            landmark: address.landmark || "",
+            city: address.city,
+            state: address.state,
+            postal_code: address.postal_code,
+            country: address.country || "India",
+          }
+        : EMPTY_ADDRESS_FORM
+    );
+    setIsAddressFormOpen(true);
+  };
+
+  const closeAddressForm = () => {
+    if (isSavingAddress) return;
+    setIsAddressFormOpen(false);
+  };
+
+  // Add or update the address: one UPDATE on the user's own profile row
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
+    if (!currentUser || isSavingAddress) return;
 
+    const isUpdate = Boolean(address);
+    setIsSavingAddress(true);
     try {
       const supabase = createClient();
-      const insertPayload = {
-        user_id: currentUser.id,
-        label: newAddress.label.trim() || "Home",
-        recipient_name: newAddress.recipient_name.trim() || userProfile.name,
-        phone: newAddress.phone.trim() || userProfile.phone,
-        address_line1: newAddress.address_line1.trim(),
-        address_line2: newAddress.address_line2.trim() || null,
-        landmark: newAddress.landmark.trim() || null,
-        city: newAddress.city.trim(),
-        state: newAddress.state.trim(),
-        postal_code: newAddress.postal_code.trim(),
-        is_default: addresses.length === 0,
-      };
-
       const { data, error } = await supabase
-        .from("addresses")
-        .insert(insertPayload)
+        .from("profiles")
+        .update({
+          address_label: addressForm.label.trim() || "Home",
+          address_line1: addressForm.address_line1.trim(),
+          address_line2: addressForm.address_line2.trim() || null,
+          landmark: addressForm.landmark.trim() || null,
+          city: addressForm.city.trim(),
+          state: addressForm.state.trim(),
+          postal_code: addressForm.postal_code.trim(),
+          country: addressForm.country.trim() || "India",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", currentUser.id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error("Error saving address:", error);
         showToast(error.message || "Failed to save address");
-        return; // don't close modal or add to state
+        return; // keep the form open so nothing typed is lost
       }
 
-      if (data) {
-        setAddresses((prev) => [...prev, data as AddressItem]);
-        setIsAddAddressOpen(false);
-        setNewAddress({
-          label: "Home",
-          recipient_name: "",
-          phone: "",
-          address_line1: "",
-          address_line2: "",
-          landmark: "",
-          city: "",
-          state: "",
-          postal_code: "",
-        });
-        showToast("Delivery address saved");
+      if (!data) {
+        showToast("Could not find your profile to save the address");
+        return;
       }
+
+      setAddress(addressFromProfileRow(data));
+      setIsAddressFormOpen(false);
+      showToast(isUpdate ? "Address updated" : "Delivery address saved");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error saving address";
       console.error("Error saving address:", err);
       showToast(msg);
-      return;
+    } finally {
+      setIsSavingAddress(false);
     }
   };
 
-  const handleDeleteAddress = async (id: string) => {
+  // Clear the address columns on the profile row
+  const handleRemoveAddress = async () => {
     if (!currentUser) return;
     try {
       const supabase = createClient();
-      const target = addresses.find((a) => a.id === id);
-      const isDefault = target?.is_default ?? false;
-
       const { error } = await supabase
-        .from("addresses")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", currentUser.id);
+        .from("profiles")
+        .update({
+          address_label: "Home",
+          address_line1: null,
+          address_line2: null,
+          landmark: null,
+          city: null,
+          state: null,
+          postal_code: null,
+          country: "India",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", currentUser.id);
 
       if (error) {
         console.error("Error removing address:", error);
@@ -585,31 +621,12 @@ export function AccountDashboard() {
         return;
       }
 
-      const remaining = addresses.filter((a) => a.id !== id);
-
-      // if the deleted address was the default and others remain, update the first remaining to is_default = true
-      if (isDefault && remaining.length > 0) {
-        const nextDefaultId = remaining[0].id;
-        const { error: updateError } = await supabase
-          .from("addresses")
-          .update({ is_default: true, updated_at: new Date().toISOString() })
-          .eq("id", nextDefaultId)
-          .eq("user_id", currentUser.id);
-
-        if (updateError) {
-          console.error("Error updating default address:", updateError);
-        } else {
-          remaining[0] = { ...remaining[0], is_default: true };
-        }
-      }
-
-      setAddresses(remaining);
+      setAddress(null);
       showToast("Address removed");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error removing address";
       console.error("Error removing address:", err);
       showToast(msg);
-      return;
     }
   };
 
@@ -653,7 +670,7 @@ export function AccountDashboard() {
       setCurrentUser(null);
       setUserProfile({ name: "", email: "", phone: "", memberSince: "", clubTier: "" });
       setOrders([]);
-      setAddresses([]);
+      setAddress(null);
 
       if (typeof window !== "undefined") {
         localStorage.removeItem("royalspares_auth_token");
@@ -732,6 +749,56 @@ export function AccountDashboard() {
     const ordTotal = ord.total_amount || ord.total || ord.totalAmount || 0;
     const items: DbOrderItem[] = Array.isArray(ord.items) ? ord.items : [];
     return { ordId, ordDate, ordTotal, items };
+  };
+
+  const hasAddress = Boolean(address);
+
+  // The single delivery address card (modal + dashboard section)
+  const renderAddressCard = (variant: "modal" | "section") => {
+    if (!address) return null;
+    const wrapperClass =
+      variant === "modal"
+        ? "space-y-2 rounded-card border border-line bg-canvas p-3.5"
+        : "space-y-1.5 rounded-card border border-line p-4";
+    const labelClass =
+      variant === "modal"
+        ? "text-[13px] font-medium text-ink"
+        : "text-[13.5px] font-medium text-ink";
+
+    return (
+      <div className={wrapperClass}>
+        <div className="flex items-center justify-between gap-2">
+          <span className={labelClass}>{address.label}</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                setActiveMobileModal(null);
+                openAddressForm();
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-ink underline decoration-heritage decoration-1 underline-offset-4 hover:text-mute"
+            >
+              <Edit3 className="size-3" strokeWidth={1.5} /> Edit
+            </button>
+            <button
+              onClick={handleRemoveAddress}
+              className="cursor-pointer text-[12px] text-danger hover:underline"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+        <p className="text-[13.5px] text-ink">{userProfile.name}</p>
+        <p className="text-[12.5px] leading-relaxed text-mute">
+          {address.address_line1}
+          {address.address_line2 ? `, ${address.address_line2}` : ""}
+          {address.landmark ? `, Near ${address.landmark}` : ""}
+          <br />
+          {address.city}, {address.state} - {address.postal_code}
+          {address.country && address.country !== "India" ? `, ${address.country}` : ""}
+        </p>
+        {userProfile.phone && <p className="text-[12.5px] text-ink">{userProfile.phone}</p>}
+      </div>
+    );
   };
 
   const quickTileClass =
@@ -927,63 +994,42 @@ export function AccountDashboard() {
         </ModalShell>
       )}
 
-      {/* ===== MODAL: ADDRESSES ===== */}
+      {/* ===== MODAL: ADDRESS ===== */}
       {activeMobileModal === "addresses" && (
         <ModalShell
           onClose={() => setActiveMobileModal(null)}
-          title="Delivery addresses"
+          title="Delivery address"
           icon={<MapPin className="size-4 text-heritage" strokeWidth={1.5} />}
           footer={
             <button
               onClick={() => {
                 setActiveMobileModal(null);
-                setIsAddAddressOpen(true);
+                openAddressForm();
               }}
               className="btn-primary h-10 w-full cursor-pointer gap-1.5 text-[13px]"
             >
-              <Plus className="size-4" /> Add new address
+              {hasAddress ? (
+                <>
+                  <Edit3 className="size-4" /> Edit address
+                </>
+              ) : (
+                <>
+                  <Plus className="size-4" /> Add address
+                </>
+              )}
             </button>
           }
         >
-          {addresses.length === 0 ? (
+          {!hasAddress ? (
             <div className="py-8 text-center text-[13px] text-mute">
               <MapPin className="mx-auto mb-2 size-8 text-mute/40" strokeWidth={1.25} />
               <p style={serifStyle} className="text-[18px] font-medium text-ink">
-                No addresses saved yet
+                No address saved yet
               </p>
               <p className="mt-1">Add a shipping address for one-click spare checkouts.</p>
             </div>
           ) : (
-            addresses.map((addr) => (
-              <div
-                key={addr.id}
-                className={`space-y-2 rounded-card border p-3.5 ${
-                  addr.is_default ? "border-heritage ring-1 ring-heritage/30" : "border-line bg-canvas"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
-                    {addr.label}
-                    {addr.is_default && <span className="text-[11.5px] font-normal text-stock">Default</span>}
-                  </span>
-                  <button
-                    onClick={() => handleDeleteAddress(addr.id)}
-                    className="cursor-pointer text-[12px] text-danger hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-                <p className="text-[13.5px] text-ink">{addr.recipient_name}</p>
-                <p className="text-[12.5px] leading-relaxed text-mute">
-                  {addr.address_line1}
-                  {addr.address_line2 ? `, ${addr.address_line2}` : ""}
-                  {addr.landmark ? `, Near ${addr.landmark}` : ""}
-                  <br />
-                  {addr.city}, {addr.state} - {addr.postal_code}
-                </p>
-                <p className="text-[12.5px] text-ink">{addr.phone}</p>
-              </div>
-            ))
+            renderAddressCard("modal")
           )}
         </ModalShell>
       )}
@@ -1166,18 +1212,18 @@ export function AccountDashboard() {
         </div>
       )}
 
-      {/* ===== MODAL: ADD ADDRESS ===== */}
-      {isAddAddressOpen && (
+      {/* ===== MODAL: ADD / EDIT ADDRESS ===== */}
+      {isAddressFormOpen && (
         <div className="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-ink/40" onClick={() => setIsAddAddressOpen(false)} />
+          <div className="fixed inset-0 bg-ink/40" onClick={closeAddressForm} />
           <div className="flex min-h-full items-center justify-center p-4">
             <div className="relative w-full max-w-md rounded-panel border border-line bg-canvas p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
-                  Add delivery address
+                  {hasAddress ? "Edit delivery address" : "Add delivery address"}
                 </h3>
                 <button
-                  onClick={() => setIsAddAddressOpen(false)}
+                  onClick={closeAddressForm}
                   aria-label="Close"
                   className="grid size-8 cursor-pointer place-items-center rounded-control text-mute transition-colors hover:bg-well hover:text-ink"
                 >
@@ -1186,50 +1232,52 @@ export function AccountDashboard() {
               </div>
 
               <form onSubmit={handleSaveAddress} className="mt-4 space-y-3">
+                {/* Name + phone come from the profile */}
+                <div className="rounded-control border border-line bg-well/60 p-3 text-[12.5px] leading-5 text-mute">
+                  Delivering to{" "}
+                  <span className="font-medium text-ink">{userProfile.name || "your name"}</span>
+                  {userProfile.phone ? (
+                    <>
+                      {" "}
+                      · <span className="text-ink">{userProfile.phone}</span>
+                    </>
+                  ) : (
+                    <> · add a phone number with Edit profile</>
+                  )}
+                  <span className="block text-[11.5px]">Change name or phone from Edit profile.</span>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1 block text-[12.5px] text-mute">Address label</label>
                     <input
                       type="text"
-                      value={newAddress.label}
+                      value={addressForm.label}
                       placeholder="Home / Workshop / Garage"
-                      onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
+                      onChange={(e) => setAddressForm({ ...addressForm, label: e.target.value })}
                       className="field h-10 text-[13px]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12.5px] text-mute">Contact phone</label>
+                    <label className="mb-1 block text-[12.5px] text-mute">Country</label>
                     <input
-                      type="tel"
-                      value={newAddress.phone}
-                      placeholder={userProfile.phone || "+91 98765 43210"}
-                      onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
+                      type="text"
+                      value={addressForm.country}
+                      onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })}
                       className="field h-10 text-[13px]"
                       required
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-[12.5px] text-mute">Recipient name</label>
-                  <input
-                    type="text"
-                    value={newAddress.recipient_name}
-                    placeholder={userProfile.name || "Recipient full name"}
-                    onChange={(e) => setNewAddress({ ...newAddress, recipient_name: e.target.value })}
-                    className="field h-10 text-[13px]"
-                    required
-                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-[12.5px] text-mute">Address line 1 (house no., street)</label>
                   <input
                     type="text"
-                    value={newAddress.address_line1}
+                    value={addressForm.address_line1}
                     placeholder="e.g. Flat 302, Green Glen Layout"
-                    onChange={(e) => setNewAddress({ ...newAddress, address_line1: e.target.value })}
+                    onChange={(e) => setAddressForm({ ...addressForm, address_line1: e.target.value })}
                     className="field h-10 text-[13px]"
                     required
                   />
@@ -1240,9 +1288,9 @@ export function AccountDashboard() {
                     <label className="mb-1 block text-[12.5px] text-mute">Address line 2 (optional)</label>
                     <input
                       type="text"
-                      value={newAddress.address_line2}
+                      value={addressForm.address_line2}
                       placeholder="Area, Sector"
-                      onChange={(e) => setNewAddress({ ...newAddress, address_line2: e.target.value })}
+                      onChange={(e) => setAddressForm({ ...addressForm, address_line2: e.target.value })}
                       className="field h-10 text-[13px]"
                     />
                   </div>
@@ -1250,9 +1298,9 @@ export function AccountDashboard() {
                     <label className="mb-1 block text-[12.5px] text-mute">Landmark (optional)</label>
                     <input
                       type="text"
-                      value={newAddress.landmark}
+                      value={addressForm.landmark}
                       placeholder="e.g. Near Water Tank"
-                      onChange={(e) => setNewAddress({ ...newAddress, landmark: e.target.value })}
+                      onChange={(e) => setAddressForm({ ...addressForm, landmark: e.target.value })}
                       className="field h-10 text-[13px]"
                     />
                   </div>
@@ -1263,9 +1311,9 @@ export function AccountDashboard() {
                     <label className="mb-1 block text-[12.5px] text-mute">City</label>
                     <input
                       type="text"
-                      value={newAddress.city}
+                      value={addressForm.city}
                       placeholder="Bengaluru"
-                      onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
+                      onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
                       className="field h-10 text-[13px]"
                       required
                     />
@@ -1274,9 +1322,9 @@ export function AccountDashboard() {
                     <label className="mb-1 block text-[12.5px] text-mute">State</label>
                     <input
                       type="text"
-                      value={newAddress.state}
+                      value={addressForm.state}
                       placeholder="Karnataka"
-                      onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })}
+                      onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
                       className="field h-10 text-[13px]"
                       required
                     />
@@ -1285,9 +1333,15 @@ export function AccountDashboard() {
                     <label className="mb-1 block text-[12.5px] text-mute">PIN code</label>
                     <input
                       type="text"
-                      value={newAddress.postal_code}
+                      inputMode="numeric"
+                      value={addressForm.postal_code}
                       placeholder="560001"
-                      onChange={(e) => setNewAddress({ ...newAddress, postal_code: e.target.value })}
+                      pattern="[1-9][0-9]{5}"
+                      title="Enter a valid 6-digit PIN code"
+                      maxLength={6}
+                      onChange={(e) =>
+                        setAddressForm({ ...addressForm, postal_code: e.target.value.replace(/\D/g, "") })
+                      }
                       className="field h-10 text-[13px]"
                       required
                     />
@@ -1297,13 +1351,25 @@ export function AccountDashboard() {
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setIsAddAddressOpen(false)}
-                    className="btn-secondary h-10 cursor-pointer px-4 text-[13px]"
+                    onClick={closeAddressForm}
+                    disabled={isSavingAddress}
+                    className="btn-secondary h-10 cursor-pointer px-4 text-[13px] disabled:opacity-50"
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-primary h-10 cursor-pointer px-5 text-[13px]">
-                    Save address
+                  <button
+                    type="submit"
+                    disabled={isSavingAddress}
+                    className="btn-primary h-10 cursor-pointer gap-2 px-5 text-[13px] disabled:opacity-60"
+                  >
+                    {isSavingAddress ? (
+                      <>
+                        <SpeedometerLoader size="xs" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <span>{hasAddress ? "Update address" : "Save address"}</span>
+                    )}
                   </button>
                 </div>
               </form>
@@ -1528,8 +1594,8 @@ export function AccountDashboard() {
               <MapPin className="size-5" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <span className="block text-[13.5px] font-medium text-ink">Addresses</span>
-              <span className="block truncate text-[12px] text-mute">{addresses.length} saved</span>
+              <span className="block text-[13.5px] font-medium text-ink">Address</span>
+              <span className="block truncate text-[12px] text-mute">{hasAddress ? "1 saved" : "Not added"}</span>
             </div>
           </button>
 
@@ -1568,10 +1634,10 @@ export function AccountDashboard() {
             {
               key: "addresses" as const,
               icon: <MapPin className="size-4 text-heritage" strokeWidth={1.5} />,
-              badge: `${addresses.length} saved`,
-              title: "Delivery addresses",
-              desc: "Manage doorstep shipping addresses for quick spare parts deliveries.",
-              footer: addresses.length > 0 ? `${addresses.length} saved addresses` : "No saved addresses",
+              badge: hasAddress ? "1 saved" : "None",
+              title: "Delivery address",
+              desc: "Manage your doorstep shipping address for quick spare parts deliveries.",
+              footer: hasAddress ? "Address saved" : "No saved address",
             },
             {
               key: "help" as const,
@@ -1728,88 +1794,59 @@ export function AccountDashboard() {
       </section>
 
       {/* ===== WISHLIST (DESKTOP & TABLET) ===== */}
-<section className="shell mt-10 hidden md:block">
-  <SectionHeading
-    title={`Saved wishlist (${wishlist.length})`}
-    subtitle="Spare parts saved to your personal wishlist."
-    action={
-      <button
-        onClick={() => setActiveMobileModal("wishlist")}
-        className="link-action shrink-0 cursor-pointer text-[13px]"
-      >
-        Open list <ChevronRight className="size-3.5" strokeWidth={1.5} />
-      </button>
-    }
-  />
-</section>
+      <section className="shell mt-10 hidden md:block">
+        <SectionHeading
+          title={`Saved wishlist (${wishlist.length})`}
+          subtitle="Spare parts saved to your personal wishlist."
+          action={
+            <button
+              onClick={() => setActiveMobileModal("wishlist")}
+              className="link-action shrink-0 cursor-pointer text-[13px]"
+            >
+              Open list <ChevronRight className="size-3.5" strokeWidth={1.5} />
+            </button>
+          }
+        />
+      </section>
 
       {/* ===== ADDRESSES & PREFERENCES ===== */}
       <section className="shell mt-10">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Addresses */}
+          {/* Delivery address */}
           <div className="space-y-4 rounded-panel border border-line bg-canvas p-5 md:p-6 lg:col-span-6">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2.5">
                 <MapPin className="size-4 text-heritage" strokeWidth={1.5} />
                 <h3 style={serifStyle} className="text-[20px] font-medium tracking-[-0.01em] text-ink">
-                  Delivery addresses
+                  Delivery address
                 </h3>
               </div>
-              <button
-                onClick={() => setIsAddAddressOpen(true)}
-                className="flex cursor-pointer items-center gap-1 text-[13px] text-ink underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-mute"
-              >
-                <Plus className="size-3" /> Add new
-              </button>
+              {!hasAddress && (
+                <button
+                  onClick={openAddressForm}
+                  className="flex cursor-pointer items-center gap-1 text-[13px] text-ink underline decoration-heritage decoration-1 underline-offset-4 transition-colors hover:text-mute"
+                >
+                  <Plus className="size-3" /> Add address
+                </button>
+              )}
             </div>
 
-            {addresses.length === 0 ? (
+            {!hasAddress ? (
               <div className="py-6 text-center text-[13px] text-mute">
                 <MapPin className="mx-auto mb-1.5 size-7 text-mute/50" strokeWidth={1.25} />
                 <p style={serifStyle} className="text-[18px] font-medium text-ink">
-                  No addresses saved yet
+                  No address saved yet
                 </p>
                 <p className="mt-0.5">Add an address for streamlined spare parts checkout.</p>
                 <button
-                  onClick={() => setIsAddAddressOpen(true)}
+                  onClick={openAddressForm}
                   className="btn-secondary mt-3 inline-flex h-9 cursor-pointer items-center gap-1 px-4 text-[13px]"
                 >
                   <Plus className="size-3.5" /> Add delivery address
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {addresses.map((addr) => (
-                  <div
-                    key={addr.id}
-                    className={`space-y-1.5 rounded-card border p-4 ${
-                      addr.is_default ? "border-heritage/50" : "border-line"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink">
-                        {addr.label}
-                        {addr.is_default && <span className="text-[12px] font-normal text-stock">Default</span>}
-                      </span>
-                      <button
-                        onClick={() => handleDeleteAddress(addr.id)}
-                        className="cursor-pointer text-[12px] text-danger hover:underline"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                    <p className="text-[13.5px] text-ink">{addr.recipient_name}</p>
-                    <p className="text-[12.5px] leading-relaxed text-mute">
-                      {addr.address_line1}
-                      {addr.address_line2 ? `, ${addr.address_line2}` : ""}
-                      {addr.landmark ? `, Near ${addr.landmark}` : ""}
-                      <br />
-                      {addr.city}, {addr.state} - {addr.postal_code}
-                    </p>
-                    <p className="text-[12.5px] text-ink">{addr.phone}</p>
-                  </div>
-                ))}
-              </div>
+              renderAddressCard("section")
             )}
           </div>
 

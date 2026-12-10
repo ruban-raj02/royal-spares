@@ -60,8 +60,8 @@ export function CategoryHero({
 
   return (
     <section className="mb-6 md:mb-8">
-      {/* Page intro */}
-      <div className="border-b border-line pb-6 md:pb-7">
+      {/* 1 + 2. Title and description */}
+      <div>
         <span className="mb-4 block h-px w-12 bg-heritage" aria-hidden />
         <h1
           className={`${DISPLAY_FONT} max-w-[24ch] text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.02em] text-ink md:max-w-3xl md:text-[38px]`}
@@ -73,7 +73,33 @@ export function CategoryHero({
         </p>
       </div>
 
-      {/* Category switcher (underline tabs) */}
+      {/* 3. Motorcycle compatibility selector */}
+      <div className="mt-5 flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between md:mt-6 md:pb-6">
+        <div className="flex items-center gap-2.5 text-[13.5px] text-ink/70">
+          <Bike className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
+          <span>
+            Showing parts for{" "}
+            <span className={`${DISPLAY_FONT} text-[17px] font-semibold text-ink`}>{activeBikeName}</span>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsBikeModalOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={`Motorcycle: ${activeBikeName}. Change motorcycle`}
+          className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 self-start rounded-control border border-line bg-canvas px-3.5 text-[13.5px] text-ink transition-colors hover:border-ink sm:self-auto"
+        >
+          <span className="shrink-0 text-ink/70">Motorcycle:</span>
+          <span className="truncate font-medium">{activeBikeName}</span>
+          <span className="flex shrink-0 items-center gap-0.5 text-heritage">
+            Change
+            <ChevronDown className="size-4" strokeWidth={1.5} />
+          </span>
+        </button>
+      </div>
+
+      {/* 4. Category switcher (underline tabs) */}
       <nav aria-label="Categories" className="relative">
         <div ref={tabsRef} onScroll={updateFade} className="no-scrollbar overflow-x-auto overflow-y-hidden">
           <div className="flex w-full min-w-max gap-1 border-b border-line">
@@ -109,32 +135,6 @@ export function CategoryHero({
           />
         )}
       </nav>
-
-      {/* Motorcycle compatibility filter */}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5 text-[13.5px] text-ink/70">
-          <Bike className="size-4 shrink-0 text-heritage" strokeWidth={1.5} />
-          <span>
-            Showing parts for{" "}
-            <span className={`${DISPLAY_FONT} text-[17px] font-semibold text-ink`}>{activeBikeName}</span>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsBikeModalOpen(true)}
-          aria-haspopup="dialog"
-          aria-label={`Motorcycle: ${activeBikeName}. Change motorcycle`}
-          className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 self-start rounded-control border border-line bg-canvas px-3.5 text-[13.5px] text-ink transition-colors hover:border-ink sm:self-auto"
-        >
-          <span className="shrink-0 text-ink/70">Motorcycle:</span>
-          <span className="truncate font-medium">{activeBikeName}</span>
-          <span className="flex shrink-0 items-center gap-0.5 text-heritage">
-            Change
-            <ChevronDown className="size-4" strokeWidth={1.5} />
-          </span>
-        </button>
-      </div>
 
       <BikeFilterModal
         isOpen={isBikeModalOpen}

@@ -1,12 +1,12 @@
 "use client";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
   SlidersHorizontal,
-  ChevronDown,
+  // ChevronDown, // re-import if you re-enable the sort dropdown below
   ChevronLeft,
   ChevronRight,
   Check,
@@ -330,9 +330,6 @@ function CategoryCatalogInner({
 
   const gridTopRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const activeTabRef = useRef<HTMLButtonElement>(null);
-  const [fadeRight, setFadeRight] = useState(false);
 
   // Parts that match the hero's bike filter (base set for counts and price range)
   const bikeScopedProducts = useMemo(
@@ -437,24 +434,6 @@ function CategoryCatalogInner({
     window.history.replaceState(window.history.state, "", url);
   }, [selectedSubCat, searchQuery, selectedMount, priceActive, priceMax, sortOption]);
 
-  // Keep the active sub-category tab visible and show an edge fade when more tabs are off-screen
-  const updateFade = useCallback(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    setFadeRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    activeTabRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
-    updateFade();
-  }, [selectedSubCat, updateFade]);
-
-  useEffect(() => {
-    updateFade();
-    window.addEventListener("resize", updateFade);
-    return () => window.removeEventListener("resize", updateFade);
-  }, [updateFade, category.subCategories]);
-
   // Filter drawer: Escape, focus trap, scroll lock, return focus
   useEffect(() => {
     if (!isFilterDrawerOpen) return;
@@ -540,41 +519,7 @@ function CategoryCatalogInner({
 
   return (
     <div className="space-y-6">
-      {/* 1. Sub-category tabs */}
-      <div className="relative">
-        <div ref={tabsRef} onScroll={updateFade} className="no-scrollbar overflow-x-auto overflow-y-hidden">
-          <div role="group" aria-label="Sub-category" className="flex w-full min-w-max gap-1 border-b border-line">
-            {category.subCategories.map((sub) => {
-              const count = subCategoryCounts[sub.id] ?? 0;
-              const isActive = selectedSubCat === sub.id;
-              return (
-                <button
-                  key={sub.id}
-                  ref={isActive ? activeTabRef : undefined}
-                  onClick={() => setSelectedSubCat(sub.id)}
-                  aria-pressed={isActive}
-                  className={`-mb-px flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-[13.5px] transition-colors ${
-                    isActive
-                      ? "border-heritage font-medium text-ink"
-                      : "border-transparent text-ink/70 hover:text-ink"
-                  }`}
-                >
-                  <span>{sub.name}</span>
-                  <span className="text-[12.5px] text-ink/60">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {fadeRight && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas to-transparent"
-          />
-        )}
-      </div>
-
-      {/* 2. Search and controls (all screen sizes) */}
+      {/* 1. Search and controls (all screen sizes) */}
       <div className="space-y-3">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" strokeWidth={1.5} />
@@ -628,27 +573,13 @@ function CategoryCatalogInner({
             )}
           </div>
 
-          <div className="relative">
-            {/* <select
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as SortOption)}
-              aria-label="Sort parts"
-              className="field h-11 cursor-pointer appearance-none truncate rounded-control bg-canvas pl-3 pr-8 text-[13.5px] md:h-10"
-            >
-              <option value="relevance">Recommended</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="discount">Biggest discount</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
-              strokeWidth={1.5}
-            /> */}
-          </div>
+          {/* Sort dropdown is disabled. To bring it back, re-import ChevronDown and add:
+              <select value={sortOption} onChange={(e) => setSortOption(e.target.value as SortOption)} ...>
+              (sorting logic above is still wired up) */}
         </div>
       </div>
 
-      {/* 3. Sidebar + products */}
+      {/* 2. Sidebar + products */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
         <aside
           className="hidden rounded-card border border-line bg-canvas p-4 lg:sticky lg:top-24 lg:col-span-3 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
@@ -780,7 +711,7 @@ function CategoryCatalogInner({
         </div>
       </div>
 
-      {/* 4. Mobile and tablet filter drawer */}
+      {/* 3. Mobile and tablet filter drawer */}
       {isFilterDrawerOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden lg:hidden">
           <div className="fixed inset-0 bg-ink/40" onClick={() => setIsFilterDrawerOpen(false)} aria-hidden />
