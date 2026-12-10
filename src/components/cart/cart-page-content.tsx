@@ -96,7 +96,7 @@ function DeliveryCharge({
   if (quote.status === "loading") return <span>Calculating…</span>;
   if (quote.status === "ready") {
     return (
-      <span className="font-sans font-bold text-ink">
+      <span className="font-price font-bold text-ink">
         {inr(quote.charge)}
         {quote.estimated && <span className="ml-1 font-normal text-mute">(estimate)</span>}
       </span>
@@ -211,16 +211,16 @@ function CartRow({
 
         <div className="text-right">
           {hasMrp && (
-            <span className="block font-sans text-[11.5px] font-bold text-mute line-through">
+            <span className="block font-price text-[11.5px] font-bold text-mute line-through">
               {inr((item.mrp as number) * item.qty)}
             </span>
           )}
-          <span className="block font-sans text-[18px] font-bold leading-5 text-ink sm:text-[20px]">
+          <span className="block font-price text-[18px] font-bold leading-5 text-ink sm:text-[20px]">
             {inr(item.price * item.qty)}
           </span>
           {item.qty > 1 && (
             <span className="block text-[11px] text-mute">
-              <span className="font-sans font-bold">{inr(item.price)}</span> each
+              <span className="font-price font-bold">{inr(item.price)}</span> each
             </span>
           )}
         </div>
@@ -660,7 +660,7 @@ export function CartPageContent() {
                       </div>
 
                       <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5">
-                        <span className="font-sans text-[16px] font-bold text-ink">
+                        <span className="font-price text-[16px] font-bold text-ink">
                           {inr(p.price)}
                         </span>
                         <button
@@ -705,12 +705,12 @@ export function CartPageContent() {
                     <dt>
                       Subtotal ({count} {count === 1 ? "part" : "parts"})
                     </dt>
-                    <dd className="font-sans font-bold text-ink">{inr(subtotal)}</dd>
+                    <dd className="font-price font-bold text-ink">{inr(subtotal)}</dd>
                   </div>
                   {savings > 0 && (
                     <div className="flex justify-between text-stock">
                       <dt>You save</dt>
-                      <dd className="font-sans font-bold">{inr(savings)}</dd>
+                      <dd className="font-price font-bold">{inr(savings)}</dd>
                     </div>
                   )}
                   <div className="flex justify-between text-mute">
@@ -724,13 +724,13 @@ export function CartPageContent() {
                   )}
                   <div className="flex justify-between text-[12px] text-mute">
                     <dt>GST included ({GST_RATE_PCT}%)</dt>
-                    <dd className="font-sans font-bold">{inr(gstIncluded)}</dd>
+                    <dd className="font-price font-bold">{inr(gstIncluded)}</dd>
                   </div>
 
                   <div className="flex items-baseline justify-between border-t border-line pt-3 text-ink">
                     <dt className="text-[14px] font-medium">{totalLabel}</dt>
                     <dd className="text-right">
-                      <span className="font-sans text-[28px] font-bold leading-8">
+                      <span className="font-price text-[28px] font-bold leading-8">
                         {inr(total)}
                       </span>
                       <span className="block text-[11px] text-mute">Prices include GST</span>
@@ -837,7 +837,7 @@ export function CartPageContent() {
           <div className="flex items-center gap-4">
             <div className="min-w-0">
               <p className="text-[11px] text-mute">{totalLabel}</p>
-              <p className="font-sans text-[22px] font-bold leading-6 text-ink">
+              <p className="font-price text-[22px] font-bold leading-6 text-ink">
                 {inr(total)}
               </p>
             </div>

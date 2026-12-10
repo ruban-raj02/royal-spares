@@ -673,7 +673,8 @@ const PRODUCT_IMAGE_FILES: readonly string[] = [
   "Tappet Door Screw M5 x 0.8 x 12 (Set of 4).webp",
   "Tripper & Mount Navigation Kit for Interceptor 650 & Continental GT 650.webp",
   "VT31 Fuel Tap Cover (Fuel Cock Protective Cap).webp",
-  "Royal Enfield Brake Oil DOT 4 (100 ml).webp"
+  "Royal Enfield Brake Oil DOT 4 (100 ml).webp",
+  "Motul 3100 Gold 4T 15W-50 Engine Oil 2.5L.webp"
 ];
 
 const normalizeName = (s: string) =>

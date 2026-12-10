@@ -559,12 +559,12 @@ export function GuideDetail() {
 
                           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line/70 pt-3">
                             <div>
-                              <span className="block font-sans text-[20px] font-bold leading-6">
+                              <span className="block font-price text-[20px] font-bold leading-6">
                                 {inr(p.pricing.price)}
                               </span>
                               {p.pricing.mrp > p.pricing.price && (
                                 <p className="mt-0.5 flex items-baseline gap-2 text-[12px]">
-                                  <span className="font-sans font-bold text-mute line-through">
+                                  <span className="font-price font-bold text-mute line-through">
                                     {inr(p.pricing.mrp)}
                                   </span>
                                   {off > 0 && <span className="text-stock">{off}% off</span>}
@@ -605,17 +605,17 @@ export function GuideDetail() {
                         {bundle.save > 0 && (
                           <p className="mt-0.5 text-[13px] text-stock">
                             You save{" "}
-                            <span className="font-sans font-bold">{inr(bundle.save)}</span> on MRP
+                            <span className="font-price font-bold">{inr(bundle.save)}</span> on MRP
                           </p>
                         )}
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <span className="block font-sans text-[20px] font-bold leading-6">
+                          <span className="block font-price text-[20px] font-bold leading-6">
                             {inr(bundle.price)}
                           </span>
                           {bundle.mrp > bundle.price && (
-                            <span className="font-sans text-[12px] font-bold text-mute line-through">
+                            <span className="font-price text-[12px] font-bold text-mute line-through">
                               {inr(bundle.mrp)}
                             </span>
                           )}
@@ -734,7 +734,7 @@ export function GuideDetail() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <span className="block text-[12px] text-mute">{parts.length} parts</span>
-              <span className="font-sans text-[17px] font-bold">{inr(bundle.price)}</span>
+              <span className="font-price text-[17px] font-bold">{inr(bundle.price)}</span>
             </div>
             <button
               onClick={addAll}

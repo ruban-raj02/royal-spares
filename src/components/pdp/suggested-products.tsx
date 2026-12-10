@@ -123,7 +123,7 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
 
               <div className="mt-3 flex items-end justify-between gap-2 border-t border-line/70 pt-3">
                 <div>
-                  <span className="block font-sans text-[16px] font-bold leading-5 tracking-tight text-ink lg:text-[17px]">
+                  <span className="block font-price text-[16px] font-bold leading-5 tracking-tight text-ink lg:text-[17px]">
                     {inr(p.price)}
                   </span>
                   <span className="text-[11px] text-mute">Incl. GST</span>

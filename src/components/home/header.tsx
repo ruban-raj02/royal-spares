@@ -702,7 +702,7 @@ export function Header() {
                               </div>
 
                               <div className="text-right shrink-0 pl-2">
-                                <p className="font-sans text-[13px] font-bold text-ink">
+                                <p className="font-price text-[13px] font-bold text-ink">
                                   {inr(p.price)}
                                 </p>
                               </div>
@@ -1100,7 +1100,7 @@ export function Header() {
                               </div>
 
                               <div className="text-right shrink-0 pl-2">
-                                <p className="font-sans text-[13px] font-bold text-ink">
+                                <p className="font-price text-[13px] font-bold text-ink">
                                   {inr(p.price)}
                                 </p>
                               </div>

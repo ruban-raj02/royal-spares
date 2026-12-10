@@ -218,7 +218,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
             <div className="min-w-0 flex-1">
               <span className="text-[11.5px] font-semibold text-mute">#{part.oem}</span>
               <h4 className="mt-0.5 line-clamp-1 text-[14.5px] font-medium text-ink">{part.name}</h4>
-              <p className="mt-1.5 font-sans text-[16px] font-bold tracking-tight text-ink">{inr(part.price)}</p>
+              <p className="mt-1.5 font-price text-[16px] font-bold tracking-tight text-ink">{inr(part.price)}</p>
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2 text-[12.5px] text-heritage">
@@ -276,7 +276,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
                         >
                           {it.name}
                         </Link>
-                        <p className="mt-1.5 font-sans text-[16px] font-bold tracking-tight text-ink">{inr(it.price)}</p>
+                        <p className="mt-1.5 font-price text-[16px] font-bold tracking-tight text-ink">{inr(it.price)}</p>
                       </div>
                     </div>
 
@@ -310,7 +310,7 @@ export function FrequentlyBoughtTogether({ part }: { part: Part }) {
               {activeItemsCount} selected {activeItemsCount === 1 ? "item" : "items"}
             </span>
           </p>
-          <span className="mt-0.5 block font-sans text-[28px] font-bold leading-none text-ink">
+          <span className="mt-0.5 block font-price text-[28px] font-bold leading-none text-ink">
             {inr(totalPrice)}
           </span>
         </div>

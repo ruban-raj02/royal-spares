@@ -364,7 +364,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
       <SectionGlow side="right" />
       <div className="shell section !pt-0 lg:!pt-2">
         <Head
-          title="Popular spare parts"
+          title="Featured Parts"
           sub="Frequently ordered components available for immediate dispatch"
           href="/parts"
           cta="View all parts"
@@ -408,7 +408,7 @@ export function PopularParts({ initialParts }: { initialParts?: Part[] }) {
                   </p>
                   <div className="mt-auto flex items-end justify-between pt-3">
                     <p>
-                      <span className="block font-sans text-[20px] font-bold leading-6 tracking-tight">
+                      <span className="block font-price text-[20px] font-bold leading-6 tracking-tight">
                         {inr(p.price)}
                       </span>
                       <span className="text-[10px] text-mute">Incl. GST</span>

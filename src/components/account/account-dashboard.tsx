@@ -788,7 +788,7 @@ export function AccountDashboard() {
                             <p className="truncate text-[13px] font-medium text-ink">{item.name}</p>
                             <p className="text-[11.5px] text-mute">
                               #{item.oem || "OEM"} · Qty {item.qty || 1} ·{" "}
-                              <span className="font-sans font-bold">{inr(item.price || 0)}</span>
+                              <span className="font-price font-bold">{inr(item.price || 0)}</span>
                             </p>
                           </div>
                         </div>
@@ -798,7 +798,7 @@ export function AccountDashboard() {
 
                   <div className="flex items-center justify-between border-t border-line/70 pt-2.5">
                     <span className="text-[13.5px] font-semibold text-ink">
-                      Total <span className="font-sans font-bold">{inr(ordTotal)}</span>
+                      Total <span className="font-price font-bold">{inr(ordTotal)}</span>
                     </span>
                     <div className="flex items-center gap-2">
                       {items[0] && (
@@ -893,11 +893,11 @@ export function AccountDashboard() {
                         <span className="truncate">{fitLabel}</span>
                       </p>
                       <div className="flex flex-wrap items-baseline gap-x-2 pt-0.5">
-                        <span className="font-sans text-[18px] font-bold leading-6 tracking-tight text-ink">
+                        <span className="font-price text-[18px] font-bold leading-6 tracking-tight text-ink">
                           {inr(price)}
                         </span>
                         {mrp > price && (
-                          <span className="font-sans text-[12px] font-bold text-mute line-through">{inr(mrp)}</span>
+                          <span className="font-price text-[12px] font-bold text-mute line-through">{inr(mrp)}</span>
                         )}
                         {discountPct > 0 && <span className="text-[12px] text-stock">{discountPct}% off</span>}
                       </div>
@@ -1368,7 +1368,7 @@ export function AccountDashboard() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-sans text-[14px] font-bold text-ink">
+                        <p className="font-price text-[14px] font-bold text-ink">
                           {inr((item.price || 0) * (item.qty || 1))}
                         </p>
                         <button
@@ -1393,13 +1393,13 @@ export function AccountDashboard() {
                 </div>
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-sans font-bold text-ink">
+                  <span className="font-price font-bold text-ink">
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-line/70 pt-2 text-[15px] font-semibold text-ink">
                   <span>Total amount</span>
-                  <span className="font-sans font-bold">
+                  <span className="font-price font-bold">
                     {inr(selectedOrder.total_amount || selectedOrder.total || selectedOrder.totalAmount || 0)}
                   </span>
                 </div>
@@ -1659,7 +1659,7 @@ export function AccountDashboard() {
                     </div>
                     <div>
                       <span className="block text-[12px] text-mute">Total amount</span>
-                      <span className="font-sans font-bold text-ink">{inr(ordTotal)}</span>
+                      <span className="font-price font-bold text-ink">{inr(ordTotal)}</span>
                     </div>
                     <div>
                       <span className="block text-[12px] text-mute">Ship to</span>

@@ -19,6 +19,7 @@ export default function HomePage() {
       <TrustStrip />
       <main>
         <Hero />
+        {/* <Bero /> */}
         <ShopByBike />
         <Categories />
         <Suspense fallback={<PopularParts />}>

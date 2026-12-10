@@ -314,7 +314,7 @@ export function FreeShippingBar({ subtotal }: { subtotal: number }) {
           <>
             <Truck className="size-3.5 text-heritage" strokeWidth={1.5} aria-hidden />
             <span>
-              Add <strong className="font-sans font-bold">{inr(FREE_SHIPPING_MIN - subtotal)}</strong> more for free delivery
+              Add <strong className="font-price font-bold">{inr(FREE_SHIPPING_MIN - subtotal)}</strong> more for free delivery
             </span>
           </>
         )}
@@ -401,16 +401,16 @@ function CartItem({
 
           <div className="text-right">
             {hasMrp && (
-              <span className="block font-sans text-[11.5px] font-bold text-mute line-through">
+              <span className="block font-price text-[11.5px] font-bold text-mute line-through">
                 {inr((item.mrp as number) * item.qty)}
               </span>
             )}
-            <span className="block font-sans text-[17px] font-bold leading-5 text-ink">
+            <span className="block font-price text-[17px] font-bold leading-5 text-ink">
               {inr(item.price * item.qty)}
             </span>
             {item.qty > 1 && (
               <span className="block text-[11px] text-mute">
-                <span className="font-sans font-bold">{inr(item.price)}</span> each
+                <span className="font-price font-bold">{inr(item.price)}</span> each
               </span>
             )}
           </div>
@@ -754,13 +754,13 @@ export function CartDrawer() {
               <dl className="space-y-1.5 text-[13px]">
                 <div className="flex justify-between text-mute">
                   <dt>Subtotal</dt>
-                  <dd className="font-sans font-bold text-ink">{inr(subtotal)}</dd>
+                  <dd className="font-price font-bold text-ink">{inr(subtotal)}</dd>
                 </div>
 
                 {savings > 0 && (
                   <div className="flex justify-between text-stock">
                     <dt>You save</dt>
-                    <dd className="font-sans font-bold">{inr(savings)}</dd>
+                    <dd className="font-price font-bold">{inr(savings)}</dd>
                   </div>
                 )}
 
@@ -772,7 +772,7 @@ export function CartDrawer() {
                     ) : quote.status === "loading" ? (
                       <span>Calculating…</span>
                     ) : quote.status === "ready" ? (
-                      <span className="font-sans font-bold text-ink">
+                      <span className="font-price font-bold text-ink">
                         {inr(quote.charge)}
                         {quote.estimated && <span className="ml-1 font-normal text-mute">(estimate)</span>}
                       </span>
@@ -798,7 +798,7 @@ export function CartDrawer() {
                     {shipping === null ? "Total before delivery" : "Total payable"}
                   </dt>
                   <dd className="text-right">
-                    <span className="font-sans text-[24px] font-bold leading-7">
+                    <span className="font-price text-[24px] font-bold leading-7">
                       {inr(total)}
                     </span>
                     <span className="block text-[11px] text-mute">Prices include GST</span>

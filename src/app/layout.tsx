@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter, Manrope } from "next/font/google";
+import { Fraunces, Geist, Inter, Manrope } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
@@ -17,6 +17,10 @@ const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
   weight: ["400", "500", "600", "700"],
+});
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
 });
 
 export const metadata: Metadata = {
@@ -74,7 +78,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable} ${geist.variable}`}>
       <body>
         <Loader />
         <CartProvider>

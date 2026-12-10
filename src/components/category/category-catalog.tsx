@@ -124,7 +124,7 @@ function FilterPanel(p: FilterPanelProps) {
             <label htmlFor={`${p.idPrefix}-price`} className="text-[13px] font-medium text-ink">
               Max price
             </label>
-            <span className="font-sans text-[13px] font-semibold text-ink">
+            <span className="font-price text-[13px] font-semibold text-ink">
               {inr(p.priceFloor)} – {inr(p.priceValue)}
             </span>
           </div>
@@ -138,7 +138,7 @@ function FilterPanel(p: FilterPanelProps) {
             onChange={(e) => p.onPrice(Number(e.target.value))}
             className="h-6 w-full cursor-pointer accent-heritage"
           />
-          <div className="flex justify-between font-sans text-[12px] font-semibold text-ink/60">
+          <div className="flex justify-between font-price text-[12px] font-semibold text-ink/60">
             <span>{inr(p.priceFloor)}</span>
             <span>{inr(p.priceCeil)}</span>
           </div>
@@ -221,15 +221,15 @@ function ProductCard({
 
         <div className="mt-auto flex flex-col gap-3 pt-2 md:flex-row md:items-end md:justify-between md:border-t md:border-line/70 md:pt-3">
           <div className="min-w-0">
-            <span className="block font-sans text-[22px] font-semibold leading-6 tracking-tight text-ink md:text-[20px]">
+            <span className="block font-price text-[22px] font-semibold leading-6 tracking-tight text-ink md:text-[20px]">
               {inr(item.price)}
             </span>
             {item.mrp > item.price && (
               <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
-                <span className="font-sans font-semibold text-ink/60 line-through">{inr(item.mrp)}</span>
+                <span className="font-price font-semibold text-ink/60 line-through">{inr(item.mrp)}</span>
                 <span className="text-stock">
                   {item.discountPct}% off, save{" "}
-                  <span className="font-sans font-semibold">{inr(item.mrp - item.price)}</span>
+                  <span className="font-price font-semibold">{inr(item.mrp - item.price)}</span>
                 </span>
               </p>
             )}

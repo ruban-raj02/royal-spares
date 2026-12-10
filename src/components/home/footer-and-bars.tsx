@@ -131,7 +131,7 @@ export function CartBar() {
         </span>
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
           {last.name}
-          <span className="ml-2 font-sans text-[12px] font-bold opacity-80">{inr(last.price)}</span>
+          <span className="ml-2 font-price text-[12px] font-bold opacity-80">{inr(last.price)}</span>
         </span>
         <button
           onClick={() => setIsOpen(true)}
