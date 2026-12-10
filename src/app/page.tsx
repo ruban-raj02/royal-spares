@@ -25,7 +25,7 @@ export default function HomePage() {
         <Suspense fallback={<PopularParts />}>
           <PopularPartsLoader />
         </Suspense>
-        <KnowHow />
+        {/* <KnowHow /> */}
       </main>
       <Footer />
       <CartBar />
