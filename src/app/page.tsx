@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Hero } from "@/components/home/hero";
-import { ShopByBike, Categories, PopularParts, KnowHow } from "@/components/home/sections";
+import { ShopByBike, Categories, PopularParts } from "@/components/home/sections";
 import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
 import { getPopularParts } from "@/lib/api";
 
@@ -19,13 +19,11 @@ export default function HomePage() {
       <TrustStrip />
       <main>
         <Hero />
-        {/* <Bero /> */}
         <ShopByBike />
         <Categories />
         <Suspense fallback={<PopularParts />}>
           <PopularPartsLoader />
         </Suspense>
-        {/* <KnowHow /> */}
       </main>
       <Footer />
       <CartBar />

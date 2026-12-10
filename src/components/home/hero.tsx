@@ -98,7 +98,7 @@ function HeroBackdrop() {
       {/* Mobile / tablet banner (hidden from lg up) */}
       <div className="absolute inset-0 lg:hidden">
         <Image
-          src="/images/mobile-banner-v2.png"
+          src="/images/hero-banner-v4.png"
           alt=""
           fill
           sizes="100vw"
@@ -319,7 +319,7 @@ export function Hero() {
 
               {/* Value proposition eyebrow: plain spacing between items, no dots */}
               <p
-                className="hero-rise mb-2 flex flex-wrap gap-x-6 gap-y-0.5 text-[12px] font-semibold tracking-[0.01em] text-ink md:mb-3 md:gap-x-8 md:text-[14px]"
+                className="hero-rise mb-2 flex flex-wrap gap-x-6 gap-y-0.5 text-[12px] font-semibold tracking-[0.01em] text-ink md:mb-5 md:gap-x-8 md:text-[14px]"
                 style={delay(150)}
               >
                 <span>100% Genuine RE OEM Parts</span>

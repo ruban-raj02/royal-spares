@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   ArrowUpRight,
+  ArrowRight,
   Plus,
   ShoppingBag,
   Check,
@@ -682,6 +683,15 @@ export function MyBikeBar() {
 /*  2. Shop by motorcycle                                              */
 /* ================================================================== */
 
+/**
+ * Some bike photos are cropped tighter than others, so they look zoomed in.
+ * Scale those down here so every bike appears the same size. 1 = no change.
+ * If another bike looks too big or small, add its slug and nudge the number.
+ */
+const BIKE_IMG_SCALE: Record<string, number> = {
+  "interceptor-650": 0.82,
+};
+
 export function ShopByBike() {
   const { myBike } = useMyBike();
 
@@ -701,48 +711,61 @@ export function ShopByBike() {
           href="/bikes"
           cta={`View all (${bikes.length})`}
         />
-        {/* Mobile: horizontal snap-scroll row. Tablet & desktop: grid */}
-        <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-1 md:mx-0 md:grid md:grid-cols-3 md:snap-none md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6 lg:gap-3">
+
+        {/* Mobile: snap-scroll row. Tablet: 3 columns. Desktop: 6 columns */}
+        <ul className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory scroll-pl-3.5 gap-2.5 overflow-x-auto px-3.5 pb-2 pt-1 md:mx-0 md:grid md:grid-cols-3 md:snap-none md:overflow-visible md:px-0 md:pb-0 md:pt-0 lg:grid-cols-6 lg:gap-3">
           {list.map((b) => {
             const mine = myBike?.slug === b.slug;
             return (
-              <li key={b.slug} className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-auto md:shrink">
+              <li key={b.slug} className="w-[62%] shrink-0 snap-start sm:w-[42%] md:w-auto md:shrink">
                 <Link
                   href={`/bikes/${b.slug}`}
-                  className="group relative block aspect-[3/4] overflow-hidden rounded-control shadow-[0_30px_50px_-34px_rgba(0,0,0,0.5)]"
+                  className={`group relative flex h-full flex-col rounded-2xl border bg-white p-3 shadow-[0_18px_36px_-28px_rgba(0,0,0,0.45)] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage ${
+                    mine
+                      ? "border-stock ring-2 ring-stock/25"
+                      : "border-ink/10 hover:-translate-y-0.5 hover:border-ink/30 hover:shadow-[0_24px_40px_-28px_rgba(0,0,0,0.5)]"
+                  }`}
                 >
-                  <Photo
-                    src={b.img}
-                    alt={b.name}
-                    className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105"
-                  />
+                  {/* Top row: engine size + status */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-mute">{b.engine}</span>
+                    {mine ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-stock px-2.5 py-1 text-[11.5px] font-semibold text-white">
+                        <Check className="size-3" />
+                        My Bike
+                      </span>
+                    ) : (
+                      <span className="grid size-6 place-items-center rounded-md border border-ink/15 text-ink/70 transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-white">
+                        <ArrowRight className="size-3.5" />
+                      </span>
+                    )}
+                  </div>
 
-                  {/* Plain gradients for text legibility, no blur */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
-                  <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-1/3 bg-gradient-to-b from-black/65 to-transparent md:block" />
+                  {/* Bike photo */}
+                  <div className="relative my-1 aspect-[3/2] w-full">
+                    <div
+                      className="h-full w-full"
+                      style={{ transform: `scale(${BIKE_IMG_SCALE[b.slug] ?? 1})` }}
+                    >
+                      <Photo
+                        src={b.img}
+                        alt={b.name}
+                        fit="contain"
+                        className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  </div>
 
-                  <p className="absolute inset-x-0 top-0 hidden truncate px-3 pt-3 pr-20 text-[12px] font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] md:block">
-                    {b.engine}
-                  </p>
+                  {/* Name + variants */}
+                  <h3 className="--font-fraunces text-[18px] font-bold leading-6 tracking-[-0.01em] text-ink md:text-[17px] lg:text-[18px]">
+                    {b.name}
+                  </h3>
+                  <p className="mt-0.5 truncate text-[13px] text-mute">{b.sub}</p>
 
-                  {mine && (
-                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-stock px-2 py-1 text-[11px] font-medium text-white">
-                      <Check className="size-3" />
-                      Your bike
-                    </span>
-                  )}
-
-                  <div className="absolute inset-x-0 bottom-0 p-3 text-white lg:p-3.5">
-                    <h3 className="--font-fraunces text-[18px] font-bold leading-5 text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] md:text-[16.5px] lg:text-[17.5px]">
-                      {b.name}
-                    </h3>
-                    <p className="mt-0.5 text-[13px] font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] md:text-[12.5px]">
-                      {b.sub}
-                    </p>
-                    <p className="mt-1.5 flex items-center justify-between text-[12px] font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] md:text-[11.5px]">
-                      <span>{b.years}</span>
-                      <span>{b.schematics} Parts</span>
-                    </p>
+                  {/* Years + parts count */}
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-[12.5px] text-mute">
+                    <span className="truncate">{b.years}</span>
+                    <span className="shrink-0 font-medium text-ink/80">{b.schematics} Parts</span>
                   </div>
                 </Link>
               </li>
@@ -775,36 +798,163 @@ export function ShopByBike() {
 /*  3. Categories: bento tiles, zoomable bike, search chips            */
 /* ================================================================== */
 
-function CatTile({ c, big, bikeSlug }: { c: Category; big?: boolean; bikeSlug?: string }) {
-  const blurb = opt<string>(c, "blurb");
+/** Fallback copy, used only when your category data has no blurb or sub text. */
+const CAT_META: Record<string, { sub: string; blurb: string }> = {
+  "engine-filters": {
+    sub: "Filters, gaskets, pistons & service kits",
+    blurb: "Cylinder heads, pistons, gaskets, high-flow air filters, oil filters & service kits.",
+  },
+  "electrical-ignition": {
+    sub: "Stators, CDI, coils, wiring & bulbs",
+    blurb: "Stators, CDI units, ignition coils, wiring and bulbs.",
+  },
+  "body-chassis": {
+    sub: "Fenders, crash guards, tanks & seats",
+    blurb: "Fenders, crash guards, tanks and seats.",
+  },
+  "brakes-hydraulics": {
+    sub: "Discs, pads, calipers & lines",
+    blurb: "Discs, pads, calipers and brake lines.",
+  },
+  "chain-sprockets": {
+    sub: "Drive chains, front & rear sprockets",
+    blurb: "Drive chains with front and rear sprockets.",
+  },
+  "cables-controls": {
+    sub: "Throttle, clutch, levers & grips",
+    blurb: "Throttle and clutch cables, levers and grips.",
+  },
+};
+
+/**
+ * Bento placement per tile (index = position after sorting by part count).
+ *  mobile  (2 cols):  hero full width, then one tall tile beside two stacked
+ *                     compact tiles, then two tiles side by side
+ *  tablet  (6 cols):  hero full width, then 3 tiles, then 2 tiles
+ *  desktop (12 cols): hero + 2 tiles on row one, 3 equal tiles on row two
+ */
+const BENTO_SPANS = [
+  "col-span-2 md:col-span-6 lg:col-span-6",
+  "col-span-1 row-span-2 md:row-span-1 md:col-span-2 lg:col-span-3",
+  "col-span-1 md:col-span-2 lg:col-span-3",
+  "col-span-1 md:col-span-2 lg:col-span-4",
+  "col-span-1 md:col-span-3 lg:col-span-4",
+  "col-span-1 md:col-span-3 lg:col-span-4",
+];
+
+/** How each tile is laid out on mobile only (tablet and up use the normal tile) */
+const MOBILE_TILE: ("tall" | "row" | undefined)[] = [undefined, "tall", "row", "row", undefined, undefined];
+
+/** The big feature tile (first, biggest category) */
+function CatFeature({ c, bikeSlug }: { c: Category; bikeSlug?: string }) {
+  const meta = CAT_META[c.slug];
+  const blurb = opt<string>(c, "blurb") ?? meta?.blurb;
+  const Icon = CAT_ICON[c.slug] ?? Wrench;
+
   return (
     <Link
       href={withBike(`/categories/${c.slug}`, bikeSlug)}
-      className="group relative block h-full w-full overflow-hidden rounded-control shadow-[0_30px_50px_-34px_rgba(0,0,0,0.5)]"
+      className="group relative flex h-full min-h-[11.5rem] overflow-hidden rounded-2xl border border-ink/10 bg-gradient-to-br from-well via-white to-white shadow-[0_24px_44px_-32px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage md:min-h-[15rem]"
     >
-      <Photo
-        src={c.img}
-        alt={c.name}
-        className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105"
-      />
-      {/* Plain gradient for text legibility, no blur */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 p-3.5 text-white md:p-4">
-        <h3
-          className={`--font-heading font-bold tracking-[-0.01em] text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] ${
-            big ? "text-[24px] leading-7 md:text-[28px] md:leading-8" : "text-[16px] leading-5 md:text-[17px]"
-          }`}
-        >
+      {/* Text */}
+      <div className="relative z-10 flex w-[56%] flex-col justify-center gap-2 p-3.5 md:w-[48%] md:gap-3 md:p-7">
+        <span className="grid size-8 place-items-center rounded-lg bg-heritage/10 text-heritage md:size-9">
+          <Icon className="size-4 md:size-[18px]" />
+        </span>
+        <h3 className="--font-heading text-[21px] font-bold leading-6 tracking-[-0.015em] text-ink md:text-[30px] md:leading-9">
           {c.name}
         </h3>
-        <p className="mt-0.5 text-[12.5px] font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">{c.parts} parts</p>
-        {big && blurb && <p className="mt-2 hidden max-w-md text-[13.5px] leading-5 text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] md:block">{blurb}</p>}
-        {big && (
-          <span className="mt-2.5 inline-flex items-center gap-1 text-[13.5px] font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">
-            Shop {c.name}
-            <ChevronRight className="size-4" />
-          </span>
+        <span className="text-[12.5px] font-medium text-stock md:text-[13.5px]">{c.parts} Genuine Parts</span>
+        {blurb && (
+          <p className="hidden text-[13.5px] leading-5 text-ink/75 sm:line-clamp-3 md:max-w-sm">{blurb}</p>
         )}
+        <span className="mt-1 inline-flex h-9 w-fit items-center gap-2 rounded-control bg-heritage px-3.5 text-[13px] font-medium text-white transition-transform group-hover:translate-x-0.5 md:mt-2 md:h-11 md:px-5 md:text-[14px]">
+          Explore Parts
+          <ArrowRight className="size-4" />
+        </span>
+      </div>
+
+      {/* Image */}
+      <div className="absolute inset-y-0 right-0 w-[48%] md:w-[54%]">
+        <Photo
+          src={c.img}
+          alt={c.name}
+          fit="contain"
+          className="h-full w-full p-2 transition-transform duration-700 group-hover:scale-105 md:p-4"
+        />
+      </div>
+
+    </Link>
+  );
+}
+
+/**
+ * Regular tile: photo on top, details below.
+ * `mobile` only changes the layout on phones:
+ *   "tall" = stretches over two rows, photo fills the space above the text
+ *   "row"  = compact, photo on the left and text on the right
+ */
+function CatTile({
+  c,
+  bikeSlug,
+  mobile,
+}: {
+  c: Category;
+  bikeSlug?: string;
+  mobile?: "tall" | "row";
+}) {
+  const sub = opt<string>(c, "sub") ?? CAT_META[c.slug]?.sub;
+  const row = mobile === "row";
+
+  const rootCls = row ? "flex-row md:flex-col" : "flex-col";
+
+  // Photo box. Desktop: grows to fill spare height so there is no blank gap under the text.
+  const imgCls =
+    mobile === "tall"
+      ? "min-h-[6.5rem] w-full flex-1 md:min-h-0 md:flex-none md:shrink-0 md:aspect-[16/9]"
+      : row
+        ? "w-[40%] shrink-0 self-stretch md:w-full md:self-auto md:aspect-[16/9]"
+        : "aspect-[16/10] w-full shrink-0 md:aspect-[16/9]";
+
+  const bodyCls = row
+    ? "flex min-w-0 flex-1 flex-col justify-center p-2.5 md:flex-none md:justify-start md:p-3.5"
+    : "flex shrink-0 flex-col p-3 md:p-3.5";
+
+  return (
+    <Link
+      href={withBike(`/categories/${c.slug}`, bikeSlug)}
+      className={`group flex h-full overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_18px_36px_-28px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:border-ink/30 hover:shadow-[0_24px_40px_-28px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage ${rootCls}`}
+    >
+      <div
+        className={`relative overflow-hidden bg-white lg:aspect-auto lg:min-h-[8rem] lg:w-full lg:flex-1 lg:shrink ${imgCls}`}
+      >
+        <Photo
+          src={c.img}
+          alt={c.name}
+          className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-105"
+        />
+      </div>
+
+      <div className={bodyCls}>
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+          <h3
+            className={`font-semibold tracking-[-0.01em] text-ink md:text-[16px] ${
+              row ? "line-clamp-2 text-[13.5px] leading-[18px] md:line-clamp-none md:leading-5" : "text-[14.5px] leading-5"
+            }`}
+          >
+            {c.name}
+          </h3>
+          <span className="shrink-0 text-[12.5px] font-medium text-mute">{c.parts} Parts</span>
+        </div>
+        {sub && <p className="mt-1 hidden line-clamp-1 text-[12.5px] text-mute sm:block">{sub}</p>}
+        <span
+          className={`mt-2.5 items-center gap-1.5 text-[13px] font-semibold text-ink ${
+            row ? "hidden md:inline-flex" : "inline-flex"
+          }`}
+        >
+          Browse
+          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
+        </span>
       </div>
     </Link>
   );
@@ -1153,17 +1303,20 @@ export function BikeDiagram({ bikeSlug }: { bikeSlug?: string }) {
 export function Categories() {
   const { myBike } = useMyBike();
   const [view, setView] = useState<"tiles" | "diagram">("tiles");
-  const ranked = useMemo(() => [...categories].sort((a, b) => Number(b.parts) - Number(a.parts)), []);
+  const ranked = useMemo(
+    () => [...categories].sort((a, b) => Number(b.parts) - Number(a.parts)).slice(0, 6),
+    [],
+  );
 
   return (
     <section className="relative isolate overflow-hidden">
       <SectionGlow side="left" />
       <div className="shell section !pt-0 lg:!pt-2">
         <Head
-          title="Find parts by category"
-          sub="Browse replacement components by system and assembly group"
+          title="Shop by Category"
+          sub="Browse genuine Royal Enfield parts by system, function & fitment"
           href="/categories"
-          cta="View all 24 sub-categories"
+          cta={`All Categories (${categories.length})`}
           art={
             <HeadArt>
               <EngineStrip className="h-full w-full" />
@@ -1171,29 +1324,40 @@ export function Categories() {
           }
         />
 
-        <Pills
-          label="Category view"
-          value={view}
-          onChange={setView}
-          items={[
-            { id: "tiles", label: "Browse tiles" },
-            { id: "diagram", label: "Explore on the bike" },
-          ]}
-        />
+        {/* Desktop only: the "Explore on the bike" switch is hidden below lg */}
+        <div className="hidden lg:block">
+          <Pills
+            label="Category view"
+            value={view}
+            onChange={setView}
+            items={[
+              { id: "tiles", label: "Browse tiles" },
+              { id: "diagram", label: "Explore on the bike" },
+            ]}
+          />
+        </div>
 
-        {view === "tiles" ? (
-          <ul
-            role="tabpanel"
-            className="grid auto-rows-[8.5rem] grid-cols-2 gap-2.5 md:auto-rows-[10rem] md:grid-cols-3 md:gap-3 lg:auto-rows-[11.5rem]"
-          >
-            {ranked.map((c, i) => (
-              <li key={c.slug} className={i === 0 ? "col-span-2 md:row-span-2" : ""}>
-                <CatTile c={c} big={i === 0} bikeSlug={myBike?.slug} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div role="tabpanel">
+        {/* Tiles: always on mobile/tablet; on desktop only while "Browse tiles" is selected */}
+        <ul
+          role={view === "tiles" ? "tabpanel" : undefined}
+          className={`grid grid-cols-2 gap-2.5 md:grid-cols-6 md:gap-3 lg:grid-cols-12 ${
+            view === "diagram" ? "lg:hidden" : ""
+          }`}
+        >
+          {ranked.map((c, i) => (
+            <li key={c.slug} className={BENTO_SPANS[i] ?? "col-span-1 md:col-span-2 lg:col-span-4"}>
+              {i === 0 ? (
+                <CatFeature c={c} bikeSlug={myBike?.slug} />
+              ) : (
+                <CatTile c={c} bikeSlug={myBike?.slug} mobile={MOBILE_TILE[i]} />
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {/* Bike diagram: rendered only on desktop */}
+        {view === "diagram" && (
+          <div role="tabpanel" className="hidden lg:block">
             <BikeDiagram bikeSlug={myBike?.slug} />
           </div>
         )}

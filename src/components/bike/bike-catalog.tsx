@@ -538,7 +538,7 @@ function BikeCatalogInner({ bike, initialParts, isLoading = false }: BikeCatalog
           </div>
 
           <div className="relative">
-            <select
+            {/* <select
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value as SortOption)}
               aria-label="Sort parts"
@@ -548,11 +548,11 @@ function BikeCatalogInner({ bike, initialParts, isLoading = false }: BikeCatalog
               <option value="price-asc">Price: low to high</option>
               <option value="price-desc">Price: high to low</option>
               <option value="discount">Biggest discount</option>
-            </select>
-            <ChevronDown
+            </select> */}
+            {/* <ChevronDown
               className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
               strokeWidth={1.5}
-            />
+            /> */}
           </div>
         </div>
       </div>

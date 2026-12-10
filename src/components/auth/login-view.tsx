@@ -336,10 +336,10 @@ export function LoginView() {
         <div className="mb-6 sm:mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-mute hover:text-ink transition-colors"
+            className="inline-flex items-center  text-sm font-medium text-mute hover:text-ink transition-colors"
           >
-            <ChevronLeft className="size-4" />
-            <span>Back to Parts Catalog</span>
+            <ChevronLeft className="size-5" />
+            <span>Back to Home</span>
           </Link>
         </div>
 
@@ -760,9 +760,9 @@ export function LoginView() {
               )}
 
               {/* Security footnote */}
-              <div className="mt-8 pt-6 border-t border-line flex items-center justify-center gap-2 text-xs text-mute">
+              <div className="mt-8 pt-6 border-t border-line flex items-center justify-center gap-1 text-xs text-mute">
                 <ShieldCheck className="size-4 text-stock shrink-0" aria-hidden="true" />
-                <span>Secured with 256-bit TLS encryption</span>
+                <span>Supabase Auth Protected</span>
               </div>
             </div>
           </div>

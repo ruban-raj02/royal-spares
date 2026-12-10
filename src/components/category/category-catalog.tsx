@@ -629,7 +629,7 @@ function CategoryCatalogInner({
           </div>
 
           <div className="relative">
-            <select
+            {/* <select
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value as SortOption)}
               aria-label="Sort parts"
@@ -643,7 +643,7 @@ function CategoryCatalogInner({
             <ChevronDown
               className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-mute"
               strokeWidth={1.5}
-            />
+            /> */}
           </div>
         </div>
       </div>
