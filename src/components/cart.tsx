@@ -350,7 +350,7 @@ export function FreeShippingBar({ subtotal }: { subtotal: number }) {
         aria-label="Progress toward free delivery"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-300 ${reached ? "bg-stock" : "bg-heritage"}`}
+          className={`h-full rounded-full transition-[width] duration-300 ${reached ? "bg-stock" : "bg-green-600"}`}
           style={{ width: `${pct}%` }}
         />
       </div>

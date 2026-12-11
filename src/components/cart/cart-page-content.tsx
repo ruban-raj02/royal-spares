@@ -505,16 +505,16 @@ export function CartPageContent() {
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.02em] md:text-[34px]">
-                Shopping bag
+                Cart
               </h1>
               {hasItems && (
                 <span className="rounded-full border border-line bg-well px-2.5 py-0.5 text-[11.5px] font-medium text-mute">
-                  {count} {count === 1 ? "part" : "parts"}
+                  {count} {count === 1 ? "item" : "items"}
                 </span>
               )}
             </div>
             <p className="mt-1 text-[13px] text-mute">
-              Review your parts, confirm where they&rsquo;re going, then check out.
+              Review your items, confirm where they&rsquo;re going, then check out.
             </p>
           </div>
           {hasItems && (
@@ -537,7 +537,7 @@ export function CartPageContent() {
                   className="mx-auto mb-4 h-14 w-auto object-contain opacity-85 dark:invert"
                 />
                 <h2 className="font-[family-name:var(--font-heading)] text-[22px] text-ink">
-                  Your bag is empty
+                  Your cart is empty
                 </h2>
                 <p className="mx-auto mt-1 max-w-sm text-[13px] text-mute">
                   Search by OEM part number or pick your motorcycle to add genuine factory parts.
@@ -669,7 +669,7 @@ export function CartPageContent() {
                             add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem }, 1, {
                               openDrawer: false,
                             });
-                            showToast(`Added ${p.name} to your bag`);
+                            showToast(`Added ${p.name} to your cart`);
                           }}
                           disabled={isInCart(p.id)}
                           className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-control px-3 text-[12px] transition-colors ${

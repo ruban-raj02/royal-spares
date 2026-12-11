@@ -124,17 +124,16 @@ function scoreAndMatchParts(
 
 export function Logo() {
   return (
-    <Link
-      href="/"
-      className="flex items-center group shrink-0"
-    >
+    <Link href="/" className="flex items-center group shrink-0">
       <Image
         src="/images/royal-spares-logo-2.png"
         alt="RoyalSpares.in – Genuine Royal Enfield spare parts"
         width={1322}
         height={518}
         priority
-        className="h-[42px] w-auto object-contain lg:h-[52px] dark:invert dark:hue-rotate-180"
+        sizes="(min-width: 1024px) 133px, 107px"
+        style={{ height: "auto" }}
+        className="w-[107px] max-w-none shrink-0 object-contain lg:w-[133px] dark:invert dark:hue-rotate-180"
       />
     </Link>
   );
