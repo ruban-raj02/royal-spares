@@ -176,19 +176,19 @@ export function WishlistButton({ productId, size = "md", className }: WishlistBu
   const iconSize =
     size === "sm" ? "size-3.5" : size === "lg" ? "size-5" : "size-4";
 
-  if (size === "lg") {
+              if (size === "lg") {
     return (
       <button
         onClick={handleClick}
         aria-label={isActive ? "Remove from wishlist" : "Save to wishlist"}
         className={`inline-flex items-center justify-center gap-2 cursor-pointer transition-colors font-medium text-[13px] border rounded-control
           ${isActive
-            ? "border-pink-400/60 bg-pink-50 text-pink-600 hover:bg-pink-100"
-            : "border-line bg-canvas text-mute hover:text-pink-500 hover:border-pink-300"
+            ? "border-gray-400 bg-gray-100 text-gray-800 hover:bg-gray-200"
+            : "border-gray-300 bg-canvas text-gray-700 hover:text-gray-900 hover:border-gray-400 hover:bg-gray-50"
           } ${className ?? ""}`}
       >
         <Heart
-          className={`${iconSize} transition-colors ${isActive ? "fill-pink-500 text-pink-500" : ""}`}
+          className={`${iconSize} transition-colors ${isActive ? "fill-gray-700 text-gray-700" : "text-gray-500"}`}
         />
         <span>{isActive ? "Saved to Wishlist" : "Save to Wishlist"}</span>
       </button>
@@ -202,14 +202,13 @@ export function WishlistButton({ productId, size = "md", className }: WishlistBu
       className={`relative z-20 inline-flex items-center justify-center cursor-pointer transition-colors rounded-full
         ${size === "sm" ? "size-6" : "size-8"}
         ${isActive
-          ? "text-pink-500"
-          : "text-mute hover:text-pink-400"
+          ? "text-gray-600"
+          : "text-gray-400 hover:text-gray-600"
         } ${className ?? ""}`}
     >
       <Heart
-        className={`${iconSize} transition-all ${isActive ? "fill-pink-500 text-pink-500 scale-110" : ""}`}
+        className={`${iconSize} transition-all ${isActive ? "fill-gray-600 text-gray-600 scale-110" : ""}`}
       />
     </button>
   );
 }
-

@@ -187,16 +187,16 @@ function CartRow({
 
         <div className="flex items-center gap-1 text-[12px]">
           <button
-            type="button"
-            onClick={onWishlist}
-            aria-pressed={wishlisted}
-            aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
-            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-well ${
-              wishlisted ? "text-pink-500" : "text-mute hover:text-pink-400"
-            }`}
-          >
-            <Heart className={`size-4 ${wishlisted ? "fill-current" : ""}`} />
-            <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save"}</span>
+              type="button"
+              onClick={onWishlist}
+              aria-pressed={wishlisted}
+              aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
+              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-well ${
+                wishlisted ? "text-gray-600" : "text-gray-400 hover:text-gray-600"
+              }`}
+            >
+              <Heart className={`size-4 ${wishlisted ? "fill-current" : ""}`} />
+              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save"}</span>
           </button>
           <button
             type="button"

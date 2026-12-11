@@ -536,9 +536,39 @@ export function Header() {
         }`}
       >
         {/* SINGLE HEADER ROW */}
-        <div className="shell flex h-14 items-center gap-4 lg:h-16 lg:gap-8">
-          {/* Logo */}
-          <Logo />
+        <div className="shell relative flex h-14 items-center gap-4 lg:h-16 lg:gap-8">
+          {/* Hamburger - Mobile only, LEFT */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="grid size-9 shrink-0 place-items-center text-ink md:hidden cursor-pointer rounded-lg hover:bg-well transition-colors"
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+          >
+            <div className="w-4 h-3.5 flex flex-col justify-between">
+              <span
+                className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
+                  isMobileMenuOpen ? "rotate-45 translate-y-[6px]" : ""
+                }`}
+              />
+
+              <span
+                className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
+                  isMobileMenuOpen ? "opacity-0" : ""
+                }`}
+              />
+
+              <span
+                className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
+                  isMobileMenuOpen ? "-rotate-45 -translate-y-[6px]" : ""
+                }`}
+              />
+            </div>
+          </button>
+
+          {/* Logo - centered on mobile, normal flow on desktop */}
+          <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:left-auto">
+            <Logo />
+          </div>
 
           {/* Desktop Search */}
           <div
@@ -812,7 +842,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => setIsBikeModalOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 rounded-control border border-line/70 bg-canvas/60 px-3 py-1.5 text-[12px] font-medium text-ink backdrop-blur-md hover:border-ink hover:bg-canvas/85 transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 rounded-control border border-line/70 bg-canvas/60 px-3 py-1.5 text-[12px] font-medium text-ink backdrop-blur-md hover:border-ink hover:bg-canvas/85 transition-colors cursor-pointer"
             >
               <Bike
                 className="size-3.5 text-heritage"
@@ -898,34 +928,6 @@ export function Header() {
                 <User className="size-4 text-mute" />
               </Link>
             )}
-
-            {/* Hamburger - Mobile and Tablet */}
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="grid size-9 place-items-center text-ink md:hidden cursor-pointer rounded-lg hover:bg-well transition-colors"
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-            >
-              <div className="w-4 h-3.5 flex flex-col justify-between">
-                <span
-                  className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
-                    isMobileMenuOpen ? "rotate-45 translate-y-[6px]" : ""
-                  }`}
-                />
-
-                <span
-                  className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
-                    isMobileMenuOpen ? "opacity-0" : ""
-                  }`}
-                />
-
-                <span
-                  className={`h-0.5 w-full bg-ink rounded-full transition-all duration-300 ${
-                    isMobileMenuOpen ? "-rotate-45 -translate-y-[6px]" : ""
-                  }`}
-                />
-              </div>
-            </button>
           </div>
         </div>
 
