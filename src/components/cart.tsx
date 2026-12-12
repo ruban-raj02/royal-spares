@@ -6,19 +6,16 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { Truck, Check } from "lucide-react";
 import { inr } from "@/lib/data";
+import { useToast } from "@/components/ui/toast";
 
 /* ------------------------------------------------------------------ */
 /* Config                                                              */
 /* ------------------------------------------------------------------ */
 
 const STORAGE_KEY = "royalspares_cart_v1";
-const CART_HREF = "/cart";
 export const FREE_SHIPPING_MIN = 999;
 export const MAX_QTY = 99;
 /** Used for the Delhivery weight when a line has no weightG. */
@@ -49,14 +46,13 @@ type Ctx = {
   last: CartLine | null;
   /** @deprecated The popup is gone. Always false, kept so old imports don't break. */
   isOpen: boolean;
-  /** @deprecated setIsOpen(true) now navigates to /cart. */
+  /** @deprecated Kept for backwards compatibility; no longer opens or navigates anywhere. */
   setIsOpen: (open: boolean) => void;
   /**
-   * Adds a part, then goes to /cart (mobile and desktop).
-   * Pass { openDrawer: false } to add silently and stay on the current page
-   * (used by the cart page's "You may also need" items and Undo).
+   * Adds a part and shows a confirmation toast.
+   * Pass { silent: true } to add without a toast (for multi-item bundles).
    */
-  add: (p: Omit<CartLine, "qty">, qty?: number, opts?: { openDrawer?: boolean }) => void;
+  add: (p: Omit<CartLine, "qty">, qty?: number, opts?: { openDrawer?: boolean; silent?: boolean }) => void;
   remove: (id: string) => void;
   updateQty: (id: string, qty: number) => void;
   clearCart: () => void;
@@ -97,20 +93,11 @@ function sanitizeLines(raw: unknown): CartLine[] {
 /* ------------------------------------------------------------------ */
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
-
-  // Ref keeps `add` stable across route changes
-  const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  const { showToast } = useToast();
 
   const [lines, setLines] = useState<CartLine[]>([]);
   const [lastId, setLastId] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
-
-  const goToCart = useCallback(() => {
-    if (pathnameRef.current !== CART_HREF) router.push(CART_HREF);
-  }, [router]);
 
   // Hydrate from localStorage on mount
   useEffect(() => {
@@ -157,7 +144,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const add = useCallback(
-    (p: Omit<CartLine, "qty">, qty: number = 1, opts?: { openDrawer?: boolean }) => {
+    (p: Omit<CartLine, "qty">, qty: number = 1, opts?: { openDrawer?: boolean; silent?: boolean }) => {
       if (!p || typeof p !== "object") return;
       const id = typeof p.id === "string" ? p.id.trim() : "";
       const name = typeof p.name === "string" ? p.name.trim() : "";
@@ -187,19 +174,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       );
       setLastId(id);
 
-      // No popup anymore: go straight to the cart page
-      if (opts?.openDrawer !== false) goToCart();
+      if (!opts?.silent) {
+        showToast(`Added "${name}" to cart`);
+      }
     },
-    [goToCart]
+    [showToast]
   );
 
   // Backwards compatibility for any code still calling setIsOpen(true)
-  const setIsOpen = useCallback(
-    (open: boolean) => {
-      if (open) goToCart();
-    },
-    [goToCart]
-  );
+  const setIsOpen = useCallback(() => {
+    // No-op: adding to the cart no longer opens a drawer or navigates away.
+  }, []);
 
   const remove = useCallback((id: string) => {
     setLines((prev) => prev.filter((l) => l.id !== id));

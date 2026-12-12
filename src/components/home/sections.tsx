@@ -18,8 +18,6 @@ import {
   ChevronRight,
   ArrowUpRight,
   ArrowRight,
-  Plus,
-  ShoppingBag,
   Check,
   Search,
   Camera,
@@ -40,7 +38,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { articles, bikes, categories, inr, Part } from "@/lib/data";
-import { useCart } from "@/components/cart";
 import { Photo } from "./photo";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
@@ -56,7 +53,6 @@ const WHATSAPP = "919940043885";
  * Front-end bundle discount (0.05 = 5%). Set to 0 to disable.
  * IMPORTANT: re-price bundles on the server at checkout, never trust cart prices.
  */
-const BUNDLE_DISCOUNT = 0.05;
 
 /** Variants shown in the "My Bike" selector. Edit to match your catalogue. */
 const VARIANTS: Record<string, string[]> = {
@@ -100,37 +96,8 @@ const POPULAR_SEARCHES = [
 ];
 
 /**
- * Service kits. Parts are picked from the catalogue by name match, preferring
- * parts that fit the saved bike. For a curated kit, list exact part ids in `ids`.
+ * Small helpers
  */
-type Kit = { id: string; title: string; sub: string; match: RegExp[]; q: string; ids?: string[] };
-const KITS: Kit[] = [
-  {
-    id: "service-10k",
-    title: "10,000 km service kit",
-    sub: "Oil filter, air filter and spark plug",
-    match: [/oil filter/i, /air filter/i, /spark plug/i],
-    q: "service",
-  },
-  {
-    id: "brake",
-    title: "Brake service kit",
-    sub: "Pads or shoes with brake hardware",
-    match: [/brake (pad|shoe)/i, /brake (fluid|caliper|disc|lever)/i],
-    q: "brake pad",
-  },
-  {
-    id: "chain",
-    title: "Chain and sprocket kit",
-    sub: "Drive chain with matching sprockets",
-    match: [/drive chain|chain (kit|set)|chain$/i, /sprocket/i],
-    q: "chain sprocket",
-  },
-];
-
-/* ================================================================== */
-/*  Types and small helpers                                            */
-/* ================================================================== */
 
 type Bike = (typeof bikes)[number];
 type Category = (typeof categories)[number];
@@ -151,7 +118,6 @@ const hair = (id: string) => ({
 });
 
 const wa = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-const disc = (price: number) => Math.round(price * (1 - BUNDLE_DISCOUNT));
 const withBike = (href: string, slug?: string) =>
   slug ? `${href}${href.includes("?") ? "&" : "?"}bike=${slug}` : href;
 const opt = <T,>(o: unknown, key: string): T | undefined => (o as Record<string, T>)[key];
@@ -267,44 +233,6 @@ function usePartsPool(initial?: Part[]) {
     };
   }, []);
   return pool;
-}
-
-function buildKit(kit: Kit, pool: Part[], slug?: string): Part[] {
-  if (kit.ids?.length) return kit.ids.map((id) => pool.find((p) => p.id === id)).filter(Boolean) as Part[];
-  const parts: Part[] = [];
-  for (const rx of kit.match) {
-    const candidates = pool.filter((p) => rx.test(p.name) && !parts.includes(p));
-    const pick = (slug ? candidates.find((p) => fitsBike(p, slug)) : undefined) ?? candidates[0];
-    if (pick) parts.push(pick);
-  }
-  return parts;
-}
-
-function useKit(id: string) {
-  const kit = KITS.find((k) => k.id === id) ?? KITS[0];
-  const pool = usePartsPool();
-  const { myBike } = useMyBike();
-  const { add } = useCart();
-  const [done, setDone] = useState(false);
-
-  const parts = useMemo(() => buildKit(kit, pool, myBike?.slug), [kit, pool, myBike?.slug]);
-  const full = parts.reduce((s, p) => s + p.price, 0);
-  const total = parts.reduce((s, p) => s + disc(p.price), 0);
-
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => setDone(false), 2200);
-    return () => clearTimeout(t);
-  }, [done]);
-
-  const addAll = () => {
-    parts.forEach((p) =>
-      add({ id: p.id, name: p.name, price: disc(p.price), img: p.img, oem: p.oem, subtext: p.fits }),
-    );
-    setDone(true);
-  };
-
-  return { kit, parts, full, total, ready: parts.length >= 2, addAll, done };
 }
 
 /* ================================================================== */
@@ -1393,10 +1321,7 @@ const SERVICE_RX = /filter|spark|oil|chain|sprocket|brake (pad|shoe|fluid)|clutc
 const idNum = (p: Part) => Number(String(p.id).replace(/\D/g, "")) || 0;
 
 function PartCard({ p, bikeName, bikeSlug }: { p: Part; bikeName?: string; bikeSlug?: string }) {
-  const { add, isInCart } = useCart();
   const mounted = useMounted();
-  // Cart state is client-only; ignore it until after hydration to avoid a mismatch.
-  const inCart = mounted && isInCart(p.id);
   const fit = mounted ? fitsBike(p, bikeSlug) : null;
 
   return (
@@ -1439,35 +1364,19 @@ function PartCard({ p, bikeName, bikeSlug }: { p: Part; bikeName?: string; bikeS
         </p>
       )}
 
-      <div className="mt-auto flex items-end justify-between pt-3">
-        <p>
-          <span className="block font-price text-[20px] font-bold leading-6 tracking-tight">{inr(p.price)}</span>
-          <span className="text-[10px] text-mute">Incl. GST</span>
-        </p>
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem, subtext: p.fits });
-          }}
-          className={`btn-add relative z-10 cursor-pointer transition-colors ${
-            inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
-          }`}
-          aria-label={`Add ${p.name} to bag`}
-        >
-          {inCart ? (
-            <>
-              <Check className="size-3.5" />
-              <span>Added</span>
-            </>
-          ) : (
-            <>
-              <Plus className="size-3.5 md:hidden lg:hidden" />
-              <ShoppingBag className="hidden size-3.5 md:block lg:block" />
-              <span>Add</span>
-            </>
-          )}
-        </button>
+      <div className="mt-auto pt-3">
+        <span className="block font-price text-[20px] font-bold leading-6 tracking-tight text-ink">
+          {inr(p.price)}
+        </span>
+        {p.mrp > p.price && (
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12px]">
+            <span className="font-price font-semibold text-ink/60 line-through">{inr(p.mrp)}</span>
+            <span className="text-stock">
+              {p.discountPct}% off, save{" "}
+              <span className="font-price font-semibold">{inr(p.mrp - p.price)}</span>
+            </span>
+          </p>
+        )}
       </div>
       {/* Stretched link to make whole card clickable */}
       <Link href={`/parts/${p.id}`} className="absolute inset-0 z-0" aria-label={p.name} />
@@ -1621,40 +1530,10 @@ export function PartFinderBand() {
 /*  7. Know your motorcycle: one compact card, shoppable guides        */
 /* ================================================================== */
 
-const guideKit = (title: string): string | null => {
-  if (/chain|sprocket/i.test(title)) return "chain";
-  if (/10,?000|service|oil|valve|engine/i.test(title)) return "service-10k";
-  return null;
-};
-
-function ShopStrip({ id }: { id: string }) {
-  const { parts, total, ready, addAll, done } = useKit(id);
-  if (!ready) return null;
-  return (
-    <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 rounded-control bg-well px-2.5 py-2">
-      <span className="min-w-0 text-[12px] leading-4">
-        <span className="block font-medium text-ink">Shop this service</span>
-        <span className="text-mute">
-          {parts.length} parts, {inr(total)}
-        </span>
-      </span>
-      <button
-        type="button"
-        onClick={addAll}
-        className={`btn-add shrink-0 ${done ? "border-stock bg-stock text-white hover:bg-stock/90" : ""}`}
-      >
-        {done ? <Check className="size-3.5" /> : <ShoppingBag className="size-3.5" />}
-        <span>{done ? "Added" : "Add all"}</span>
-      </button>
-    </div>
-  );
-}
-
 function GuideCard({ a }: { a: (typeof articles)[number] }) {
   const [kind, read] = String(a.kind)
     .split("·")
     .map((s) => s.trim());
-  const kitId = guideKit(String(a.title));
   return (
     <li>
       <div className="card card-hover relative flex h-full flex-row overflow-hidden md:flex-col">
@@ -1673,7 +1552,6 @@ function GuideCard({ a }: { a: (typeof articles)[number] }) {
             {a.title}
           </h3>
           <p className="mt-1 hidden line-clamp-2 text-[13px] leading-5 text-mute md:block">{a.body}</p>
-          {kitId && <ShopStrip id={kitId} />}
           <span className="mt-auto flex items-center justify-between pt-2.5 text-[13px] text-mute">
             {a.cta}
             <ArrowUpRight className="size-4 text-link" />

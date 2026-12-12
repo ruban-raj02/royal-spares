@@ -10,7 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
-  ShoppingBag,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -22,7 +21,6 @@ import {
   getCategoryProducts,
   inr,
 } from "@/lib/data";
-import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { isProductMatchingBike } from "@/lib/api";
 import { WishlistButton } from "@/components/wishlist";
@@ -155,13 +153,9 @@ function FilterPanel(p: FilterPanelProps) {
 function ProductCard({
   item,
   fitText,
-  inCart,
-  onAdd,
 }: {
   item: CategoryProductItem;
   fitText: string;
-  inCart: boolean;
-  onAdd: () => void;
 }) {
   return (
     <article className="card card-hover group flex min-w-0 overflow-hidden md:flex-col md:p-3">
@@ -234,26 +228,6 @@ function ProductCard({
               </p>
             )}
           </div>
-
-          <button
-            onClick={onAdd}
-            className={`btn-add min-h-9 w-full shrink-0 cursor-pointer justify-center transition-colors max-md:rounded-full max-md:!py-1.5 max-md:text-[13px] md:min-h-10 md:w-auto ${
-              inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
-            }`}
-            aria-label={inCart ? `${item.name} is in your bag. Add another` : `Add ${item.name} to bag`}
-          >
-            {inCart ? (
-              <>
-                <Check className="size-3.5" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="size-3.5" />
-                <span>Add</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
     </article>
@@ -298,7 +272,6 @@ function CategoryCatalogInner({
   initialProducts,
   isLoading = false,
 }: CategoryCatalogProps) {
-  const { add, isInCart } = useCart();
   const searchParams = useSearchParams();
 
   const allProducts = useMemo<CategoryProductItem[]>(
@@ -485,16 +458,6 @@ function CategoryCatalogInner({
     gridTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const handleAdd = (item: CategoryProductItem) =>
-    add({
-      id: item.partId,
-      name: item.name,
-      price: item.price,
-      img: item.img,
-      oem: item.oem,
-      subtext: item.description || item.fitsText,
-    });
-
   // Pagination window (never repeats a page number)
   const windowStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
   const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, i) => windowStart + i);
@@ -652,8 +615,6 @@ function CategoryCatalogInner({
                     key={item.id}
                     item={item}
                     fitText={formatShortFitText(item.fitsText, item.name, activeBikeName)}
-                    inCart={isInCart(item.partId)}
-                    onAdd={() => handleAdd(item)}
                   />
                 ))}
               </div>

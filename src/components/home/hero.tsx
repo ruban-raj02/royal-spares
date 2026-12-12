@@ -166,10 +166,11 @@ export function Hero() {
       <div className="relative isolate">
         <HeroBackdrop />
 
-        <div className="shell flex flex-col pt-1 pb-2 md:pt-2 md:pb-10 lg:min-h-[calc(100svh-12rem)] lg:max-h-[820px] lg:pb-4 lg:pt-2">
+        {/* Mobile: equal 16px top/bottom padding. md+ unchanged. */}
+        <div className="shell flex flex-col pt-4 pb-4 md:pt-2 md:pb-10 lg:min-h-[calc(100svh-12rem)] lg:max-h-[820px] lg:pb-4 lg:pt-2">
           {/* Help strip: one row on mobile */}
           <div
-            className="hero-rise mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-[12px] leading-[18px] text-mute md:mb-2 md:justify-start md:gap-x-6 md:py-1 md:text-left md:text-[13.5px]"
+            className="hero-rise mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-0 text-[12px] leading-[18px] text-mute md:mb-2 md:justify-start md:gap-x-6 md:py-1 md:text-left md:text-[13.5px]"
             style={delay(0)}
           >
             <p className="font-semibold text-black">
@@ -207,7 +208,7 @@ export function Hero() {
 
               {/* Luxury split rule: heritage forest into heritage */}
               <span
-                className="hero-line mb-3 flex h-px w-14 overflow-hidden md:mb-6 md:w-20"
+                className="hero-line mb-4 flex h-px w-14 overflow-hidden md:mb-6 md:w-20"
                 style={delay(100)}
                 aria-hidden
               >
@@ -217,7 +218,7 @@ export function Hero() {
 
               {/* Value proposition eyebrow: plain spacing between items, no dots */}
               <p
-                className="hero-rise mb-2 flex flex-wrap gap-x-6 gap-y-0.5 text-[12px] font-semibold tracking-[0.01em] text-ink md:mb-5 md:gap-x-8 md:text-[14px]"
+                className="hero-rise mb-4 flex flex-wrap gap-x-6 gap-y-0.5 text-[12px] font-semibold tracking-[0.01em] text-ink md:mb-5 md:gap-x-8 md:text-[14px]"
                 style={delay(150)}
               >
                 <span>100% Genuine RE OEM Parts</span>
@@ -233,10 +234,10 @@ export function Hero() {
               </h1>
 
               <p
-                className="hero-rise mt-2.5 max-w-[46ch] text-[13.5px] leading-[1.55] text-ink/75 md:mt-7 md:text-[17px] md:leading-[1.7] lg:mt-[clamp(1.25rem,3vh,1.75rem)] lg:text-[16.5px]"
+                className="hero-rise mt-4 max-w-[46ch] text-[13.5px] leading-[1.55] text-ink/75 md:mt-7 md:text-[17px] md:leading-[1.7] lg:mt-[clamp(1.25rem,3vh,1.75rem)] lg:text-[16.5px]"
                 style={delay(350)}
               >
-                Exact-fit parts for Classic, Bullet, Meteor, Himalayan &amp; 650 Twins—shipped across India with GST billing.
+                Exact-fit parts for Classic, Bullet, Meteor, Himalayan &amp; 650 Twins - delivered across India with GST billing.
               </p>
 
               <div
@@ -252,7 +253,7 @@ export function Hero() {
               </div>
 
               {/* Delivery PIN check, directly below the Explore parts button */}
-              <div className="hero-rise mt-3 max-w-[420px] md:mt-4" style={delay(600)}>
+              <div className="hero-rise mt-4 max-w-[420px]" style={delay(600)}>
                 <label htmlFor="hero-pin" className="sr-only">
                   Delivery PIN code
                 </label>
@@ -317,9 +318,8 @@ export function Hero() {
               </div>
             </div>
 
-            {/* Mobile/tablet spacer so the banner artwork stays visible below the text.
-                Reduced on mobile to remove the large empty gap after the PIN code check. */}
-            <div className="h-[40px] sm:h-[80px] md:h-[200px] lg:hidden" aria-hidden />
+            {/* Spacer for tablet only (sm to lg). Removed on mobile so there is no empty gap at the bottom. */}
+            <div className="hidden h-[80px] sm:block md:h-[200px] lg:hidden" aria-hidden />
           </div>
         </div>
       </div>

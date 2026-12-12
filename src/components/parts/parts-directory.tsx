@@ -9,12 +9,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
-  ShoppingBag,
   RotateCcw,
   X,
 } from "lucide-react";
 import { CatalogPartItem, formatShortFitText, inr } from "@/lib/data";
-import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
 
@@ -341,16 +339,12 @@ function PageButtons({
 function PartCard({
   item,
   fitText,
-  inCart,
   priority,
-  onAdd,
   onOpen,
 }: {
   item: CatalogPartItem;
   fitText: string;
-  inCart: boolean;
   priority: boolean;
-  onAdd: () => void;
   onOpen: () => void;
 }) {
   return (
@@ -424,26 +418,6 @@ function PartCard({
               </p>
             )}
           </div>
-
-          <button
-            onClick={onAdd}
-            className={`btn-add min-h-9 w-full shrink-0 cursor-pointer justify-center transition-colors max-md:rounded-full max-md:!py-1.5 max-md:text-[13px] md:min-h-10 md:w-auto ${
-              inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
-            }`}
-            aria-label={inCart ? `${item.name} is in your bag. Add another` : `Add ${item.name} to bag`}
-          >
-            {inCart ? (
-              <>
-                <Check className="size-3.5" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="size-3.5" />
-                <span>Add</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
     </article>
@@ -477,7 +451,6 @@ type PartsDirectoryProps = {
 };
 
 export function PartsDirectory({ initialParts = [], initialSearchParams, isLoading = false }: PartsDirectoryProps) {
-  const { add, isInCart } = useCart();
 
   /* Classify and index every part once */
   const metas = useMemo<Meta[]>(
@@ -1148,19 +1121,8 @@ export function PartsDirectory({ initialParts = [], initialSearchParams, isLoadi
                       key={item.id}
                       item={item}
                       fitText={formatShortFitText(item.fitmentLabel, item.name, modelName)}
-                      inCart={isInCart(item.partId)}
                       priority={page === 1 && i < 4}
                       onOpen={() => handlePartClick(item)}
-                      onAdd={() =>
-                        add({
-                          id: item.partId,
-                          name: item.name,
-                          price: item.price,
-                          img: item.img,
-                          oem: item.oem,
-                          subtext: item.description || item.fitmentLabel,
-                        })
-                      }
                     />
                   );
                 })}

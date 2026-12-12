@@ -16,12 +16,12 @@ import {
   ChevronRight,
   LogOut,
   Package,
-  CheckCircle2,
   Clock,
   ArrowUpRight,
 } from "lucide-react";
 
 import { useCart } from "@/components/cart";
+import { useToast } from "@/components/ui/toast";
 import { inr, bikes, Part } from "@/lib/data";
 import { resolveProductImage } from "@/lib/product-images";
 import { BikeModelSwitchModal } from "@/components/bike/bike-model-switch-modal";
@@ -167,7 +167,7 @@ export function Header() {
     user_metadata?: { full_name?: string };
   } | null>(null);
 
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useToast();
   const [searchResults, setSearchResults] = useState<Part[]>([]);
   const [totalMatches, setTotalMatches] = useState(0);
 
@@ -228,19 +228,13 @@ export function Header() {
     const flash = sessionStorage.getItem("royalspares_flash_toast");
 
     if (isDeleted || flash === "Account deleted") {
-      setToastMessage("Account deleted");
+      showToast("Account deleted", { ms: 4000 });
 
       sessionStorage.removeItem("royalspares_flash_toast");
 
       window.history.replaceState({}, document.title, window.location.pathname);
-
-      const timer = setTimeout(() => {
-        setToastMessage(null);
-      }, 4000);
-
-      return () => clearTimeout(timer);
     }
-  }, []);
+  }, [showToast]);
 
   // Supabase authentication
   useEffect(() => {
@@ -519,14 +513,6 @@ export function Header() {
 
   return (
     <>
-      {/* Toast */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-control bg-ink text-white px-4 py-2.5 text-xs font-semibold shadow-xl border border-line/40 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <CheckCircle2 className="size-4 text-stock" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <header
         className={`sticky top-0 z-40 border-b bg-[#F3F0E7] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
           isScrolled

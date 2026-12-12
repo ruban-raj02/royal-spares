@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Header, TrustStrip } from "@/components/home/header";
-import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
+import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { HelpPageContent } from "@/components/home/help";
 
 export const metadata: Metadata = {
@@ -20,7 +20,6 @@ export default function HelpPage() {
       </main>
 
       <Footer />
-      <CartBar />
       <BottomNav />
     </>
   );

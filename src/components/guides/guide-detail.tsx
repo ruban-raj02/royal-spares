@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   Share2,
   Check,
-  Plus,
-  ShoppingBag,
   ArrowRight,
   ChevronDown,
   Clock,
@@ -14,7 +12,6 @@ import {
   Wrench,
   RotateCcw,
 } from "lucide-react";
-import { useCart } from "@/components/cart";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { inr } from "@/lib/data";
 
@@ -186,8 +183,6 @@ function PartCardSkeleton() {
 /* -------------------------------------------------------------------------- */
 
 export function GuideDetail() {
-  const { add, isInCart, setIsOpen } = useCart();
-
   const [active, setActive] = useState(toc[0].id);
   const [tocOpen, setTocOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -238,29 +233,12 @@ export function GuideDetail() {
     } catch {}
   };
 
-  const addPart = useCallback(
-    (p: ApiProduct) =>
-      add({
-        id: p.id,
-        name: p.name,
-        price: p.pricing.price,
-        img: firstImage(p),
-        oem: p.oem_ref,
-      }),
-    [add]
-  );
-
   /* Bundle totals come from live prices, not hardcoded numbers */
   const bundle = useMemo(() => {
     const price = parts.reduce((s, p) => s + p.pricing.price, 0);
     const mrp = parts.reduce((s, p) => s + p.pricing.mrp, 0);
     return { price, mrp, save: mrp - price };
   }, [parts]);
-
-  const addAll = () => {
-    parts.forEach(addPart);
-    setIsOpen(true);
-  };
 
   const showBundle = status === "ready" && parts.length > 1;
 
@@ -521,7 +499,6 @@ export function GuideDetail() {
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {parts.map((p) => {
-                      const inCart = isInCart(p.id);
                       const img = firstImage(p);
                       const off = p.pricing.discountPercentage ?? 0;
                       return (
@@ -571,25 +548,6 @@ export function GuideDetail() {
                                 </p>
                               )}
                             </div>
-                            <button
-                              onClick={() => addPart(p)}
-                              aria-label={`Add ${p.name} to bag`}
-                              className={`btn-add shrink-0 cursor-pointer transition-colors ${
-                                inCart ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
-                              }`}
-                            >
-                              {inCart ? (
-                                <>
-                                  <Check className="size-3.5" />
-                                  <span>Added</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="size-3.5" />
-                                  <span>Add</span>
-                                </>
-                              )}
-                            </button>
                           </div>
                         </article>
                       );
@@ -609,24 +567,15 @@ export function GuideDetail() {
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-right">
-                          <span className="block font-price text-[20px] font-bold leading-6">
-                            {inr(bundle.price)}
+                      <div className="text-right">
+                        <span className="block font-price text-[20px] font-bold leading-6">
+                          {inr(bundle.price)}
+                        </span>
+                        {bundle.mrp > bundle.price && (
+                          <span className="font-price text-[12px] font-bold text-mute line-through">
+                            {inr(bundle.mrp)}
                           </span>
-                          {bundle.mrp > bundle.price && (
-                            <span className="font-price text-[12px] font-bold text-mute line-through">
-                              {inr(bundle.mrp)}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          onClick={addAll}
-                          className="btn-primary inline-flex h-10 cursor-pointer items-center gap-1.5 px-5 text-[13px]"
-                        >
-                          <ShoppingBag className="size-4" strokeWidth={1.5} />
-                          Add all to bag
-                        </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -728,24 +677,6 @@ export function GuideDetail() {
         </div>
       </div>
 
-      {/* Mobile bundle bar */}
-      {showBundle && (
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <span className="block text-[12px] text-mute">{parts.length} parts</span>
-              <span className="font-price text-[17px] font-bold">{inr(bundle.price)}</span>
-            </div>
-            <button
-              onClick={addAll}
-              className="btn-primary inline-flex h-10 cursor-pointer items-center gap-1.5 px-4 text-[13px]"
-            >
-              <ShoppingBag className="size-4" strokeWidth={1.5} />
-              Add all to bag
-            </button>
-          </div>
-        </div>
-      )}
     </article>
   );
 }

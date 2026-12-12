@@ -35,6 +35,7 @@ import { resolveProductImage } from "@/lib/product-images";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { LoginView } from "@/components/auth/login-view";
 import { SpeedometerLoader } from "@/components/ui/loader";
+import { useToast } from "@/components/ui/toast";
 
 const serifStyle = { fontFamily: "var(--font-heading)" };
 
@@ -227,7 +228,8 @@ function getWishlistView(item: DbWishlistItem) {
 
 export function AccountDashboard() {
   const router = useRouter();
-  const { add, setIsOpen, clearCart } = useCart();
+  const { add, clearCart } = useCart();
+  const { showToast } = useToast();
 
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -258,12 +260,6 @@ export function AccountDashboard() {
   const [addressForm, setAddressForm] = useState<AddressFormState>(EMPTY_ADDRESS_FORM);
 
   const [activeMobileModal, setActiveMobileModal] = useState<"orders" | "wishlist" | "addresses" | "help" | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   // Load authenticated user, profile, orders, and wishlist from Supabase DB
   const loadUserData = useCallback(async () => {
@@ -399,8 +395,8 @@ export function AccountDashboard() {
     router.push("/login");
   };
 
-  // Wishlist: Move item to cart and remove from Supabase DB wishlist
-  const handleAddWishlistToCart = async (item: DbWishlistItem) => {
+  // Wishlist: Move item to cart and remove from saved wishlist
+  const handleMoveWishlistToCart = async (item: DbWishlistItem) => {
     if (!currentUser) return;
     const prod = Array.isArray(item.products) ? item.products[0] : item.products;
     const name = prod?.name || "Genuine OEM Part";
@@ -409,13 +405,8 @@ export function AccountDashboard() {
     const rawImg = Array.isArray(prod?.images) && prod.images.length > 0 ? prod.images[0] : "";
     const img = resolveProductImage(name, rawImg);
 
-    add({
-      id: item.product_id,
-      name,
-      price,
-      img,
-      oem,
-    });
+    add({ id: item.product_id, name, price, img, oem }, 1, { silent: true });
+    showToast(`Moved "${name}" to cart`);
 
     try {
       const supabase = createClient();
@@ -426,16 +417,13 @@ export function AccountDashboard() {
         .eq("user_id", currentUser.id);
 
       if (error) {
-        console.error("Error deleting from wishlist:", error);
+        console.error("Error moving wishlist item:", error);
       } else {
         setWishlist((prev) => prev.filter((w) => w.product_id !== item.product_id));
       }
     } catch (err) {
-      console.error("Error deleting from wishlist:", err);
+      console.error("Error moving wishlist item:", err);
     }
-
-    setIsOpen(true);
-    showToast(`Moved ${name} to bag`);
   };
 
   // Wishlist: Remove item from Supabase DB
@@ -473,8 +461,6 @@ export function AccountDashboard() {
       img: item.img || "",
       oem: item.oem || item.id,
     });
-    setIsOpen(true);
-    showToast(`Added ${item.name} to cart`);
   };
 
   // Save profile changes in Supabase DB
@@ -806,14 +792,6 @@ export function AccountDashboard() {
 
   return (
     <div className="min-h-screen bg-offset pb-24 text-ink md:pb-20 lg:pb-16">
-      {/* Toast */}
-      {toastMessage && (
-        <div className="fixed right-4 top-20 z-[80] flex items-center gap-2 rounded-card bg-ink px-4 py-2.5 text-[13px] text-white shadow-xl animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="size-4 shrink-0 text-emerald-400" strokeWidth={1.5} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* ===== MODAL: ORDERS ===== */}
       {activeMobileModal === "orders" && (
         <ModalShell
@@ -979,11 +957,11 @@ export function AccountDashboard() {
                         <span>Remove</span>
                       </button>
                       <button
-                        onClick={() => handleAddWishlistToCart(item)}
+                        onClick={() => handleMoveWishlistToCart(item)}
                         className="btn-add shrink-0 cursor-pointer"
                       >
                         <ShoppingBag className="size-3.5" />
-                        <span>Add</span>
+                        <span>Move</span>
                       </button>
                     </div>
                   </div>

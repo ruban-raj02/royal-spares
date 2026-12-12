@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Header, TrustStrip } from "@/components/home/header";
-import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
+import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { fetchAllWorkerProducts, adaptWorkerProductToCatalogPartItem } from "@/lib/api";
 import { PartsDirectory } from "@/components/parts/parts-directory";
 
@@ -46,7 +46,6 @@ export default async function AllPartsPage() {
       </main>
 
       <Footer />
-      <CartBar />
       <BottomNav />
     </>
   );

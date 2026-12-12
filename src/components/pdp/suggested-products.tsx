@@ -1,17 +1,15 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Plus, Check, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Part, parts, inr } from "@/lib/data";
 import { resolveProductImage } from "@/lib/product-images";
-import { useCart } from "@/components/cart";
 import { Photo } from "@/components/home/photo";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { WishlistButton } from "@/components/wishlist";
 
 
 export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
-  const { add, isInCart } = useCart();
   const [suggested, setSuggested] = useState<Part[]>(() =>
     parts
       .filter((p) => p.id !== currentPart.id)
@@ -38,17 +36,6 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       })
       .catch(() => {});
   }, [currentPart.id]);
-
-  const handleAdd = (part: Part) => {
-    add({
-      id: part.id,
-      name: part.name,
-      price: part.price,
-      img: part.img,
-      oem: part.oem,
-      subtext: part.fits,
-    });
-  };
 
   return (
     <section className="mt-8 rounded-panel border border-line bg-canvas p-4 md:p-6">
@@ -77,7 +64,6 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
       {/* Grid */}
       <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-4 lg:gap-3">
         {suggested.map((p) => {
-          const isAdded = isInCart(p.id);
           return (
             <article
               key={p.id}
@@ -128,26 +114,6 @@ export function SuggestedProducts({ currentPart }: { currentPart: Part }) {
                   </span>
                   <span className="text-[11px] text-mute">Incl. GST</span>
                 </div>
-
-                <button
-                  onClick={() => handleAdd(p)}
-                  className={`btn-add shrink-0 cursor-pointer transition-colors ${
-                    isAdded ? "border-stock bg-stock text-white hover:bg-stock/90" : ""
-                  }`}
-                  aria-label={`Add ${p.name} to bag`}
-                >
-                  {isAdded ? (
-                    <>
-                      <Check className="size-3.5" />
-                      <span>Added</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="size-3.5" />
-                      <span>Add</span>
-                    </>
-                  )}
-                </button>
               </div>
             </article>
           );

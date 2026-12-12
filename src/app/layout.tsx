@@ -4,6 +4,7 @@ import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { Loader } from "@/components/ui/loader";
+import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["400", "500", "600", "700", "800", "900"] });
@@ -81,12 +82,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${fraunces.variable} ${manrope.variable} ${geist.variable}`}>
       <body>
         <Loader />
-        <CartProvider>
-          <WishlistProvider>
-            {children}
-            <ScrollReveal />
-          </WishlistProvider>
-        </CartProvider>
+        <ToastProvider>
+          <CartProvider>
+            <WishlistProvider>
+              {children}
+              <ScrollReveal />
+            </WishlistProvider>
+          </CartProvider>
+        </ToastProvider>
       </body>
     </html>
   );

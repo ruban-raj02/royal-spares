@@ -1,11 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { House, Bike, Search, BookOpen, ShoppingBag, User, ArrowRight } from "lucide-react";
-import { footerCols, inr } from "@/lib/data";
-import { useCart } from "@/components/cart";
+import { footerCols } from "@/lib/data";
 
 /* Footer background: public/images/footer-banner.png */
 function FooterBackdrop() {
@@ -116,31 +112,6 @@ export function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-/** Mobile + tablet: sticky checkout bar once something is in the bag. */
-export function CartBar() {
-  const { last, count, setIsOpen } = useCart();
-  if (!last) return null;
-  return (
-    <div className="fixed inset-x-0 bottom-3 z-40 px-3 md:bottom-4 md:px-8 lg:hidden" role="status">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-[16px] border border-line bg-white p-2 pl-3 text-black shadow-[0_8px_24px_rgba(0,0,0,.08)]">
-        <span className="grid size-6 place-items-center rounded-full bg-heritage text-[11px] font-medium text-white">
-          {count}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-          {last.name}
-          <span className="ml-2 font-price text-[12px] font-bold opacity-80">{inr(last.price)}</span>
-        </span>
-        <button
-          onClick={() => setIsOpen(true)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-control bg-heritage px-4 text-[13px] font-medium text-white cursor-pointer"
-        >
-          Checkout <ArrowRight className="size-4" />
-        </button>
-      </div>
-    </div>
   );
 }
 

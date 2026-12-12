@@ -169,7 +169,7 @@ export function ProductBuyBox({ part }: { part: Part }) {
               <>
                 <Check className="size-4" />
                 <span>
-                  In bag ({qtyInCart}) · Add +{qty} (<span className="font-price font-bold">{inr(part.price * qty)}</span>)
+                  In cart ({qtyInCart}) · Add +{qty} (<span className="font-price font-bold">{inr(part.price * qty)}</span>)
                 </span>
               </>
             ) : (

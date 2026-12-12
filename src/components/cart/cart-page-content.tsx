@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
@@ -9,18 +9,14 @@ import {
   Plus,
   Minus,
   Check,
-  CheckCircle2,
-  AlertCircle,
   ShieldCheck,
   ArrowRight,
   RefreshCw,
   PhoneCall,
   Lock,
-  Bike,
   Heart,
   MapPin,
   Truck,
-  X,
 } from "lucide-react";
 import {
   useCart,
@@ -36,6 +32,7 @@ import { inr, Part } from "@/lib/data";
 import { resolveProductImage } from "@/lib/product-images";
 import { PartOemBadge } from "@/components/ui/part-oem-badge";
 import { useWishlist } from "@/components/wishlist";
+import { useToast } from "@/components/ui/toast";
 import {
   PinDeliveryInfo,
   checkDeliveryPincode,
@@ -233,17 +230,12 @@ function CartRow({
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-type Toast = {
-  msg: string;
-  tone: "ok" | "error";
-  action?: { label: string; run: () => void };
-};
-
 export function CartPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const { lines, subtotal, count, remove, updateQty, add, isInCart } = useCart();
   const { isInWishlist, toggleWishlist, currentUser } = useWishlist();
+  const { showToast } = useToast();
 
   const [pinCode, setPinCode] = useState("");
   const [pinInfo, setPinInfo] = useState<PinDeliveryInfo | null>(null);
@@ -254,28 +246,6 @@ export function CartPageContent() {
   const [needB2bInvoice, setNeedB2bInvoice] = useState(false);
   const [gstin, setGstin] = useState("");
   const [gstinError, setGstinError] = useState<string | null>(null);
-
-  const [toast, setToast] = useState<Toast | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const showToast = useCallback(
-    (msg: string, opts?: { tone?: Toast["tone"]; action?: Toast["action"]; ms?: number }) => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-      setToast({ msg, tone: opts?.tone ?? "ok", action: opts?.action });
-      toastTimer.current = setTimeout(() => setToast(null), opts?.ms ?? 5000);
-    },
-    []
-  );
-  const closeToast = useCallback(() => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast(null);
-  }, []);
-  useEffect(
-    () => () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    },
-    []
-  );
 
   // Saved PIN + sync with other PIN widgets
   useEffect(() => {
@@ -464,41 +434,6 @@ export function CartPageContent() {
 
   return (
     <div className="min-h-screen bg-offset pb-28 text-ink lg:pb-16">
-      {toast && (
-        <div
-          role="status"
-          className="fixed inset-x-4 top-20 z-50 flex items-center gap-2.5 rounded-card border border-line bg-white px-4 py-2.5 text-[13px] text-black shadow-xl animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none sm:inset-x-auto sm:right-4 sm:max-w-sm"
-        >
-          <button
-            type="button"
-            onClick={closeToast}
-            aria-label="Close notification"
-            className="absolute -left-2 -top-2 grid size-5 cursor-pointer place-items-center rounded-full border border-line bg-white text-black shadow-sm transition-colors hover:bg-well"
-          >
-            <X className="size-3" strokeWidth={2} />
-          </button>
-
-          {toast.tone === "error" ? (
-            <AlertCircle className="size-4 shrink-0 text-danger" aria-hidden />
-          ) : (
-            <CheckCircle2 className="size-4 shrink-0 text-stock" aria-hidden />
-          )}
-          <span className="min-w-0 flex-1">{toast.msg}</span>
-          {toast.action && (
-            <button
-              type="button"
-              onClick={() => {
-                toast.action?.run();
-                closeToast();
-              }}
-              className="shrink-0 cursor-pointer font-medium text-black underline underline-offset-4"
-            >
-              {toast.action.label}
-            </button>
-          )}
-        </div>
-      )}
-
       <div className="shell pt-4 md:pt-5">
         {/* Title */}
         <div className="flex flex-col justify-between gap-2 border-b border-line pb-4 md:flex-row md:items-end">
@@ -666,10 +601,7 @@ export function CartPageContent() {
                         <button
                           type="button"
                           onClick={() => {
-                            add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem }, 1, {
-                              openDrawer: false,
-                            });
-                            showToast(`Added ${p.name} to your cart`);
+                            add({ id: p.id, name: p.name, price: p.price, img: p.img, oem: p.oem }, 1);
                           }}
                           disabled={isInCart(p.id)}
                           className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-control px-3 text-[12px] transition-colors ${

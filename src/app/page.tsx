@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Header, TrustStrip } from "@/components/home/header";
 import { Hero } from "@/components/home/hero";
 import { ShopByBike, Categories, PopularParts } from "@/components/home/sections";
-import { Footer, CartBar, BottomNav } from "@/components/home/footer-and-bars";
+import { Footer, BottomNav } from "@/components/home/footer-and-bars";
 import { getPopularParts } from "@/lib/api";
 
 export const revalidate = 86400;
@@ -26,7 +26,6 @@ export default function HomePage() {
         </Suspense>
       </main>
       <Footer />
-      <CartBar />
       <BottomNav />
     </>
   );
